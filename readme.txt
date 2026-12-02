@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.58.1
+Stable tag: 0.58.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,11 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.58.2 =
+* Unfollow someone: in People, under each person you follow, or from "You're following" when you tap Follow on their page. Nobody is told.
+* A site you follow keeps its current name and picture. If another site's picture no longer loads, the first letter of the name shows instead.
+* Photos of posts in the bin no longer appear in Jetpack's image sitemap.
+
 = 0.58.1 =
 * Ready for WordPress 7.2. Photos added in the WordPress Media Library are turned the right way up again: 7.2 resizes them in the browser, and the full-size photo could stay sideways.
 
@@ -172,9 +177,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.52.5 =
 * Safety: the "can stubli.app reach your site?" check is now limited per visitor, so one visitor can no longer use it up for everyone.
-
-= 0.52.4 =
-* From your Stubli: when you follow, write to or comment on another Stubli, the screen names that Stubli by its address instead of saying "they".
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

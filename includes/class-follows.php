@@ -190,6 +190,17 @@ class Follows {
 		if ( is_array( $data ) && ! empty( $data['moved_to'] ) && Move::follow_moved( $follow, $data ) ) {
 			return;
 		}
+		// Keep their name and picture current: a picture they replaced no longer loads (2 Dec).
+		if ( is_array( $data ) && ! empty( $data['url'] ) && self::origin( (string) $data['url'] ) === $origin ) {
+			$fresh = array(
+				'name'       => mb_substr( sanitize_text_field( (string) ( $data['name'] ?? '' ) ), 0, 190 ),
+				'avatar_url' => esc_url_raw( (string) ( $data['avatar'] ?? '' ) ),
+			);
+			$fresh = array_filter( $fresh, static fn( $v, $k ) => '' !== $v && (string) ( $follow[ $k ] ?? '' ) !== $v, ARRAY_FILTER_USE_BOTH );
+			if ( $fresh ) {
+				$wpdb->update( Install::follows_table(), $fresh, array( 'id' => (int) $follow['id'] ) );
+			}
+		}
 		if ( is_array( $data ) && ! empty( $data['following'] ) && self::origin( $data['following'] ) === $origin ) {
 			$endpoint = esc_url_raw( $data['following'] );
 		}

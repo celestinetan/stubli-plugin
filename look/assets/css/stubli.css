@@ -1125,3 +1125,8 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 .st-visitor-link a { color: var(--st-muted); }
 .st-visitor-bar { margin: 0; padding: 10px 16px; text-align: center; font: 500 14px var(--st-sans); background: var(--st-ink); color: var(--st-bg); }
 .st-visitor-bar a { color: inherit; font-weight: 700; margin-left: 6px; }
+
+/* A picture from another site that no longer loads shows the first letter of the name (0.2.142). */
+.st-face-ini { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; background: var(--st-field); color: var(--st-muted); font: 650 15px/1 var(--st-sans); }
+.st-gb-sig .st-face-ini, .st-face-ini.st-comment-avatar { font-size: 13px; }
+

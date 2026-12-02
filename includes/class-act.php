@@ -116,6 +116,13 @@ class Act {
 				$back_to = in_array( $do, array( 'follow', 'accept' ), true ) ? add_query_arg( 'stubli_following', '1', $target ) : $target;
 				?>
 				<p><a class="<?php echo esc_attr( $btn ); ?>" href="<?php echo esc_url( $back_to ); ?>"><?php /* translators: %s: site */ printf( esc_html__( 'Back to %s', 'stubli' ), esc_html( $host ) ); ?></a></p>
+				<?php
+				// Already following: the way out, like Instagram's Following button (0.58.2, Celestine 2 Dec).
+				$row = 'already' === $done ? self::follow_of( $target ) : null;
+				if ( $row ) :
+					?>
+					<p><a href="<?php echo esc_url( home_url( '/app/#discover/unfollow/' . (int) $row['id'] ) ); ?>"><?php /* translators: %s: site */ printf( esc_html__( 'Unfollow %s', 'stubli' ), esc_html( $host ) ); ?></a></p>
+				<?php endif; ?>
 			<?php else : ?>
 				<h1>
 					<?php
@@ -227,5 +234,21 @@ class Act {
 		}
 		wp_safe_redirect( add_query_arg( $back, $base ) );
 		exit;
+	}
+
+	/**
+	 * The follow row for any address on a followed site.
+	 *
+	 * @param string $url Any URL.
+	 * @return array|null
+	 */
+	private static function follow_of( $url ) {
+		$origin = Follows::origin( $url );
+		foreach ( Follows::all() as $follow ) {
+			if ( $origin && Follows::origin( $follow['site_url'] ) === $origin ) {
+				return $follow;
+			}
+		}
+		return null;
 	}
 }

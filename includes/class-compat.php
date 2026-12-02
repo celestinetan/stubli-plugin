@@ -50,6 +50,8 @@ class Compat {
 		add_filter( 'rest_request_before_callbacks', array( self::class, 'note_request' ), 10, 3 );
 		add_action( 'transition_post_status', array( self::class, 'quiet_publish' ), 1, 3 );
 		add_filter( 'publicize_should_publicize_published_post', array( self::class, 'no_publicize' ), 99 );
+		// Jetpack's image sitemap kept photos of posts in the bin (stubli.app ?p=743, 19 Nov – 2 Dec).
+		add_filter( 'jetpack_sitemap_image_skip_post', array( self::class, 'skip_binned_image' ), 10, 2 );
 		// Stubli opens photos itself; Jetpack's lightbox brings its own comment box.
 		add_filter( 'jp_carousel_maybe_disable', '__return_true', 99 );
 		// No Gravatar profile pop-ups: they load scripts from gravatar.com for every visitor.
@@ -129,5 +131,22 @@ class Compat {
 	public static function drop_jetpack_modules() {
 		remove_filter( 'the_content', 'sharing_display', 19 );
 		remove_filter( 'the_excerpt', 'sharing_display', 19 );
+	}
+
+	/**
+	 * Leave a photo out of Jetpack's image sitemap when its post is in the bin.
+	 * WordPress reports such a photo as published (the status the post had before
+	 * it was binned), so Jetpack listed a page that answers 404.
+	 *
+	 * @param bool          $skip Whether Jetpack already skips it.
+	 * @param \WP_Post|null $post The photo (attachment).
+	 * @return bool
+	 */
+	public static function skip_binned_image( $skip, $post = null ) {
+		if ( $skip || ! $post instanceof \WP_Post || ! $post->post_parent ) {
+			return (bool) $skip;
+		}
+		$parent = get_post( $post->post_parent );
+		return ! $parent || 'publish' !== $parent->post_status;
 	}
 }

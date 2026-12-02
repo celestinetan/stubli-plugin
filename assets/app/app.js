@@ -522,7 +522,9 @@
 		if ( /^letters\//.test( h ) ) { return viewThread( decodeURIComponent( h.slice( 8 ) ) ); }
 		if ( h === 'feedback' ) { return viewFeedback(); }
 		if ( h === 'import' ) { if ( imp && ( imp.state === 'done' || imp.state === 'empty' ) ) { imp = null; } return viewImport(); }
-		if ( h === 'discover' ) { return viewDiscover(); }
+		if ( h === 'discover' ) { pp.ask = 0; return viewDiscover(); }
+		// From the 'You're following' screen: People with that site's Unfollow open (0.58.2).
+		if ( /^discover\/unfollow\/\d+$/.test( h ) ) { pp.ask = +h.split( '/' )[ 2 ]; pp.open = true; return viewDiscover(); }
 		if ( h === 'whatsnew' ) { return viewWhatsNew(); }
 		if ( h === 'setup' ) { return viewSetup(); }
 		if ( /^edit\/\d+$/.test( h ) ) { return viewEdit( +h.split( '/' )[ 1 ] ); }
@@ -1402,14 +1404,17 @@
 	}
 
 	/* ── Your people: who you follow, and who is a friend (Q44) ── */
-	var pp = { loaded: false, loading: false, list: [], open: false, msg: '' };
+	var pp = { loaded: false, loading: false, list: [], open: false, msg: '', ask: 0, busy: false };
 	function peopleCard() {
 		var list = pp.list || [], shown = pp.open ? list : list.slice( 0, 6 );
 		return ( '<section class="a-card" data-people><h2>' + __( 'Your people', 'stubli' ) ) + helpLink( 'friends-and-privacy/friends-only', __( 'friends only posts', 'stubli' ) ) + '</h2>' +
 			( list.length ? ( '<p class="muted">' + __( 'Tick your friends. They see your posts marked "Friends only", in their own Stubli; nobody else does.', 'stubli' ) + '</p><ul class="a-people">' ) + shown.map( function ( f ) {
 				var host = hostOf( f.site_url ), name = f.name || host;
-				return '<li><span class="a-people-who"><strong>' + esc( name ) + '</strong><small class="muted">' + esc( host ) + ( f.list_name ? ' · ' + esc( f.list_name ) : '' ) + '</small><span class="a-people-links"><a class="a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 14 ) + __( 'Write', 'stubli' ) + '</a><a class="a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 14 ) + __( 'Library', 'stubli' ) + '</a></span></span>' +
-					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label></li>';
+				return '<li><span class="a-people-who"><strong>' + esc( name ) + '</strong><small class="muted">' + esc( host ) + ( f.list_name ? ' · ' + esc( f.list_name ) : '' ) + '</small><span class="a-people-links"><a class="a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 14 ) + __( 'Write', 'stubli' ) + '</a><a class="a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 14 ) + __( 'Library', 'stubli' ) + '</a>' +
+					'<button type="button" class="a-people-lib a-people-off" data-unfollow-ask="' + f.id + '" aria-expanded="' + ( +pp.ask === +f.id ? 'true' : 'false' ) + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span></span>' +
+					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label></li>' +
+					( +pp.ask === +f.id ? '<li class="a-people-ask" data-unfollow-box><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
+						'<div class="a-actions"><button type="button" class="a-btn" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button></div></li>' : '' );
 			} ).join( '' ) + '</ul>' + ( list.length > 6 && ! pp.open ? '<button type="button" class="a-btn quiet wide" data-people-all>' + _f( __( 'Show all %s', 'stubli' ), list.length ) + '</button>' : '' ) : ( pp.loaded ? ( '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' ) : '' ) ) +
 			( pp.msg ? '<p class="a-help" role="status">' + esc( pp.msg ) + '</p>' : '' ) +
 			( '<p class="a-label">' + __( 'Follow someone', 'stubli' ) + '</p><p class="muted" style="margin:0 0 8px">' + __( 'Know someone with a Stubli? Type their address.', 'stubli' ) + '</p>' ) + followForm( 'you' ) + '</section>';
@@ -1417,6 +1422,24 @@
 	function redrawPeople() { swap( '[data-people]', peopleCard(), function () { bindPeople(); bindFollow(); } ); }
 	function bindPeople() {
 		var all = $( '[data-people-all]' ); if ( all ) { all.addEventListener( 'click', function () { pp.open = true; redrawPeople(); } ); }
+		$$( '[data-unfollow-ask]' ).forEach( function ( x ) { x.addEventListener( 'click', function () {
+			var id = +x.dataset.unfollowAsk; pp.ask = pp.ask === id ? 0 : id; pp.msg = ''; redrawPeople();
+			var y = $( '[data-unfollow]' ); if ( y ) { y.focus(); }
+		} ); } );
+		var keep = $( '[data-unfollow-keep]' ); if ( keep ) { keep.addEventListener( 'click', function () {
+			var id = pp.ask; pp.ask = 0; redrawPeople(); var back = $( '[data-unfollow-ask="' + id + '"]' ); if ( back ) { back.focus(); }
+		} ); }
+		var go = $( '[data-unfollow]' ); if ( go ) { go.addEventListener( 'click', function () {
+			var id = +go.dataset.unfollow, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ], name = f ? ( f.name || hostOf( f.site_url ) ) : '';
+			pp.busy = true; redrawPeople();
+			send( 'DELETE', 'follows/' + id, null ).then( function () {
+				pp.list = pp.list.filter( function ( x ) { return +x.id !== id; } );
+				B.friends = pp.list.filter( function ( x ) { return x.friend; } ).length;
+				pp.ask = 0; pp.busy = false; pp.msg = _f( __( 'You no longer follow %s.', 'stubli' ), name ); feed.loaded = false; feed.items = []; feed.page = 1; feed.more = true;
+				if ( /^#discover\/unfollow\//.test( location.hash ) ) { history.replaceState( null, '', '#discover' ); }
+				redrawPeople();
+			}, function ( e ) { pp.busy = false; pp.msg = e.message; redrawPeople(); } );
+		} ); }
 		$$( '[data-friend]' ).forEach( function ( cb ) {
 			cb.addEventListener( 'change', function () {
 				var id = +cb.dataset.friend, on = cb.checked, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ];
@@ -2126,7 +2149,7 @@
 	function viewDiscover() {
 		renderDiscover();
 		disc.error = '';
-		send( 'GET', 'discover', null ).then( function ( l ) { disc.list = Array.isArray( l ) ? l : []; disc.loaded = true; disc.error = ''; }, function ( e ) { disc.loaded = true; disc.error = ( e && e.message ) || __( 'Couldn\'t load suggestions.', 'stubli' ); } ).then( function () { if ( location.hash === '#discover' ) { renderDiscover(); } } );
+		send( 'GET', 'discover', null ).then( function ( l ) { disc.list = Array.isArray( l ) ? l : []; disc.loaded = true; disc.error = ''; }, function ( e ) { disc.loaded = true; disc.error = ( e && e.message ) || __( 'Couldn\'t load suggestions.', 'stubli' ); } ).then( function () { if ( /^#discover/.test( location.hash ) ) { renderDiscover(); } } );
 	}
 	function viaText( v ) { return v.length > 2 ? _f( __( '%s and %s more', 'stubli' ), v.slice( 0, 2 ).join( ', ' ), v.length - 2 ) : v.length === 2 ? _f( __( '%s and %s', 'stubli' ), v[ 0 ], v[ 1 ] ) : v.join( '' ); }
 	function renderDiscover() {

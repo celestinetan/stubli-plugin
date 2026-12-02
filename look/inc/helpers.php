@@ -922,3 +922,16 @@ function stubli_favourite_sections() {
 		),
 	) : array();
 }
+
+/**
+ * First letter of someone's name, shown in place of their picture when it no longer
+ * loads (another site changed or took it down; theme 0.2.142, 2 Dec).
+ *
+ * @param string $name Name or address.
+ * @return string
+ */
+function stubli_face_initial( $name ) {
+	$name = preg_replace( '/^(https?:\/\/)?(www\.)?/i', '', trim( wp_strip_all_tags( (string) $name ) ) );
+	return '' === $name ? '' : mb_strtoupper( mb_substr( $name, 0, 1 ) );
+}
+

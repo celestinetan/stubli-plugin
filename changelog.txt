@@ -2,6 +2,9 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.52.4 =
+* From your Stubli: when you follow, write to or comment on another Stubli, the screen names that Stubli by its address instead of saying "they".
+
 = 0.52.2 =
 * Guest book: one form to sign it or, with Private ticked, to write privately. A way to reach you is now optional.
 * Letters: delete a whole conversation, and reply to people without a Stubli by email, text or call.

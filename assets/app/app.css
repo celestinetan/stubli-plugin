@@ -939,6 +939,10 @@ a:hover > .stw *, a:focus-visible > .stw *, .stw:hover *, .stw:hover .stw-l { an
 .a-lib-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .a-people-lib { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 600; margin-top: 2px; color: var(--accent); }
 .a-people-lib svg { width: 14px; height: 14px; }
+button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.a-people-off { color: var(--muted); }
+.a-people li.a-people-ask { display: block; min-height: 0; border-top: 0; padding: 2px 0 14px; }
+.a-people-ask p { margin: 0 0 6px; }
 .a-lib-covers { margin-top: 8px; }
 .a-lib-covers .a-lib-pick { align-items: center; text-align: center; }
 .a-lib-covers .a-lib-pick[aria-pressed="true"] .a-lib-cover { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -986,7 +990,7 @@ a:hover > .stw *, a:focus-visible > .stw *, .stw:hover *, .stw:hover .stw-l { an
 .a-lt-first { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 40px 16px 8px; }
 .a-lt-first img, .a-lt-first .a-av { border-radius: 50%; margin-bottom: 8px; }
 .a-lt-first p { margin: 0; max-width: 34ch; }
-.a-people-links { display: flex; gap: 14px; }
+.a-people-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 
 /* Letters look like letters (0.56.0, Celestine 21 Nov): full-width cards, From and when, a page for writing. */
 .a-lt-thread { gap: 12px; padding-bottom: 32px; }

@@ -141,7 +141,9 @@ function stubli_topbar( $back_url = '', $back_text = '' ) {
 	);
 	// Pages ordered 90 or later stay out of the top bar (stubli.app keeps Privacy in its footer).
 	// WordPress's starter "Sample Page" never shows (audit #12).
-	$pages = array_values( array_filter( $pages, static fn( $p ) => (int) $p->menu_order < 90 && 'sample-page' !== $p->post_name && ! stubli_is_starter_page( $p ) ) );
+	// WordPress's fixed front page is the Stubli itself here, so it isn't listed again (19 Nov, Pink Pony's 'Profile').
+	$front = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+	$pages = array_values( array_filter( $pages, static fn( $p ) => (int) $p->menu_order < 90 && 'sample-page' !== $p->post_name && ! stubli_is_starter_page( $p ) && (int) $p->ID !== $front ) );
 	/**
 	 * Filters the pages listed in the top bar.
 	 *
@@ -493,7 +495,7 @@ function stubli_comments( $post_id ) {
 		<?php endif; ?>
 		<?php foreach ( $comments as $c ) : ?>
 			<div class="st-comment<?php echo $c['parent'] ? ' is-reply' : ''; ?>">
-				<img class="st-comment-avatar" src="<?php echo esc_url( stubli_img_src( $c['author']['avatar'] ), array( 'http', 'https', 'data' ) ); ?>" alt="" width="32" height="32" loading="lazy">
+				<img class="st-comment-avatar" src="<?php echo esc_url( stubli_img_src( $c['author']['avatar'] ), array( 'http', 'https', 'data' ) ); ?>" alt="" width="32" height="32" loading="lazy" data-st-face="<?php echo esc_attr( stubli_face_initial( $c['author']['name'] ) ); ?>">
 				<div>
 					<p class="st-comment-meta"><a href="<?php echo esc_url( $c['author']['url'] ); ?>"><strong><?php echo esc_html( $c['author']['name'] ); ?></strong></a> <span class="st-muted"><?php echo esc_html( (string) wp_parse_url( $c['author']['url'], PHP_URL_HOST ) ); ?> · <?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $c['date'] ) ) ); ?></span></p>
 					<p class="st-comment-text"><?php echo esc_html( $c['text'] ); ?></p>
@@ -1037,7 +1039,7 @@ function stubli_view_guestbook() {
 			echo '<footer class="st-gb-sig"><span class="st-gb-ini" aria-hidden="true">' . esc_html( $ini ) . '</span>';
 			echo '<span><strong>' . esc_html( $e['author']['name'] ) . '</strong><span class="st-muted">' . esc_html( $sub ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ) ) ) . '</span></span>';
 		} else {
-			echo '<footer class="st-gb-sig"><img src="' . esc_url( stubli_img_src( $e['author']['avatar'] ), array( 'http', 'https', 'data' ) ) . '" alt="" width="28" height="28" loading="lazy">';
+			echo '<footer class="st-gb-sig"><img src="' . esc_url( stubli_img_src( $e['author']['avatar'] ), array( 'http', 'https', 'data' ) ) . '" alt="" width="28" height="28" loading="lazy" data-st-face="' . esc_attr( stubli_face_initial( $e['author']['name'] ) ) . '">';
 			echo '<span><a href="' . esc_url( $e['author']['url'] ) . '">' . esc_html( $e['author']['name'] ) . '</a><span class="st-muted">' . esc_html( $host ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ) ) ) . '</span></span>';
 		}
 		if ( $owner ) {
@@ -1307,7 +1309,7 @@ function stubli_view_links() {
 	echo '<div class="st-link-list">';
 	foreach ( $sites as $s ) {
 		echo '<a class="st-site-row" href="' . esc_url( $s['url'] ) . '">';
-		echo '<img src="' . esc_url( stubli_img_src( $s['avatar'] ), array( 'http', 'https', 'data' ) ) . '" alt="" width="40" height="40" loading="lazy">';
+		echo '<img src="' . esc_url( stubli_img_src( $s['avatar'] ), array( 'http', 'https', 'data' ) ) . '" alt="" width="40" height="40" loading="lazy" data-st-face="' . esc_attr( stubli_face_initial( '' !== trim( (string) $s['name'] ) ? $s['name'] : (string) wp_parse_url( $s['url'], PHP_URL_HOST ) ) ) . '">';
 		// Just the Stubli's name; its address stays in the link (Celestine 20 Nov: it ran past the card). No name: the address.
 		$host = (string) wp_parse_url( $s['url'], PHP_URL_HOST );
 		echo '<span><span><strong>' . esc_html( '' !== trim( (string) $s['name'] ) ? $s['name'] : $host ) . '</strong></span>';

@@ -101,7 +101,7 @@ add_action(
 		$pref = 'paper' === $pref ? 'paper' : 'light'; // No dark mode since 0.2.117 (Celestine 8 Nov).
 		wp_register_script( 'stubli-mode', false, array(), (string) filemtime( stubli_look_dir() . '/assets/js/stubli.js' ), false );
 		wp_enqueue_script( 'stubli-mode' );
-		wp_add_inline_script( 'stubli-mode', "(function(){document.documentElement.classList.add('st-js');try{var p=localStorage.getItem('stubli-mode')||" . wp_json_encode( $pref ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-mode-pref',m);}catch(e){document.documentElement.setAttribute('data-mode','light');}})();" );
+		wp_add_inline_script( 'stubli-mode', "(function(){document.documentElement.classList.add('st-js');document.addEventListener('error',function(e){var i=e.target;if(!i||i.tagName!=='IMG'||!i.hasAttribute('data-st-face'))return;var s=document.createElement('span');s.className='st-face-ini '+(i.className||'');s.setAttribute('aria-hidden','true');s.textContent=i.getAttribute('data-st-face');s.style.width=s.style.height=(i.getAttribute('width')||40)+'px';i.replaceWith(s);},true);try{var p=localStorage.getItem('stubli-mode')||" . wp_json_encode( $pref ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-mode-pref',m);}catch(e){document.documentElement.setAttribute('data-mode','light');}})();" );
 	},
 	1
 );
