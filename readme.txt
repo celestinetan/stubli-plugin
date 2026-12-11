@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.58.2
+Stable tag: 0.58.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.58.3 =
+* Privacy fix: a photo's location and other camera details are now removed on every host. On hosts whose image library is Imagick, photos could keep them.
+
 = 0.58.2 =
 * Unfollow someone: in People, under each person you follow, or from "You're following" when you tap Follow on their page. Nobody is told.
 * A site you follow keeps its current name and picture. If another site's picture no longer loads, the first letter of the name shows instead.
@@ -171,12 +174,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.52.7 =
 * Home: when you comment on someone's post, the notes under the comment box name their Stubli instead of saying "they".
-
-= 0.52.6 =
-* Safety: Move to another site accepts its secret link only the way Stubli sends it, never in a web address that could end up in server logs, and gives up sooner on a photo that doesn't arrive.
-
-= 0.52.5 =
-* Safety: the "can stubli.app reach your site?" check is now limited per visitor, so one visitor can no longer use it up for everyone.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

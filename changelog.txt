@@ -2,6 +2,12 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.52.6 =
+* Safety: Move to another site accepts its secret link only the way Stubli sends it, never in a web address that could end up in server logs, and gives up sooner on a photo that doesn't arrive.
+
+= 0.52.5 =
+* Safety: the "can stubli.app reach your site?" check is now limited per visitor, so one visitor can no longer use it up for everyone.
+
 = 0.52.4 =
 * From your Stubli: when you follow, write to or comment on another Stubli, the screen names that Stubli by its address instead of saying "they".
 

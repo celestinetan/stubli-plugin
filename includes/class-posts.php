@@ -1051,7 +1051,65 @@ class Posts {
 		}
 		$editor->set_quality( 90 );
 		$editor->save( $upload['file'], 'image/jpeg' );
+		// Saving through GD drops a photo's details, but Imagick keeps them, GPS included
+		// (seen in GitHub's tests, 26 Nov – 4 Dec). Remove them from the file itself, whichever
+		// library saved it, without saving the picture again (12 Dec).
+		self::strip_jpeg_details( $upload['file'] );
 
 		return $upload;
+	}
+
+	/**
+	 * Remove every block of details from a JPEG file without touching the picture: Exif
+	 * (camera, time, GPS position), XMP, IPTC and comments. The colour profile (APP2), JFIF
+	 * (APP0) and Adobe (APP14) blocks stay, so colours look the same.
+	 *
+	 * @param string $file Path to a JPEG.
+	 * @return bool True when the file holds no such details afterwards.
+	 */
+	public static function strip_jpeg_details( $file ) {
+		$data = is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$len  = strlen( $data );
+		if ( $len < 4 || "\xFF\xD8" !== substr( $data, 0, 2 ) ) {
+			return false;
+		}
+		$keep    = array( 0xE0, 0xE2, 0xEE ); // JFIF, ICC colour profile, Adobe.
+		$out     = "\xFF\xD8";
+		$pos     = 2;
+		$changed = false;
+		$picture = false;
+		while ( $pos + 4 <= $len ) {
+			if ( "\xFF" !== $data[ $pos ] ) {
+				return false; // Not a marker where one should be: leave the file as it is.
+			}
+			$marker = ord( $data[ $pos + 1 ] );
+			if ( 0xFF === $marker ) { // Fill byte.
+				++$pos;
+				continue;
+			}
+			if ( 0xDA === $marker || 0xD9 === $marker ) { // Start of the picture data: copy the rest.
+				$out   .= substr( $data, $pos );
+				$picture = true;
+				break;
+			}
+			$size = ( ord( $data[ $pos + 2 ] ) << 8 ) | ord( $data[ $pos + 3 ] );
+			if ( $size < 2 || $pos + 2 + $size > $len ) {
+				return false;
+			}
+			$is_details = ( $marker >= 0xE1 && $marker <= 0xEF && ! in_array( $marker, $keep, true ) ) || 0xFE === $marker;
+			if ( $is_details ) {
+				$changed = true;
+			} else {
+				$out .= substr( $data, $pos, 2 + $size );
+			}
+			$pos += 2 + $size;
+		}
+		if ( ! $picture ) {
+			return false; // No picture data found: leave the file as it is.
+		}
+		if ( $changed ) {
+			file_put_contents( $file, $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		}
+		return true;
 	}
 }
