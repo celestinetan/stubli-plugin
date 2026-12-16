@@ -244,7 +244,10 @@ class Notes {
 		wp_add_privacy_policy_content(
 			'Stubli',
 			'<p>' . esc_html__( 'Notes: if you leave a note on this site without a Stubli of your own, we keep your name, the way to reach you that you give us, and your message, so the owner can read it and write back. Only the owner sees it; it never appears on the site. Notes from visitors are deleted after 90 days, or sooner if you ask. To stop spam, a one-way code made from your network address is kept with the note; the address itself is not stored.', 'stubli' ) . '</p>' .
-			'<p>' . esc_html__( 'If you send a note from your own Stubli, this site receives your site\'s address, name and photo along with the note.', 'stubli' ) . '</p>'
+			'<p>' . esc_html__( 'If you send a note from your own Stubli, this site receives your site\'s address, name and photo along with the note.', 'stubli' ) . '</p>' .
+			'<p>' . esc_html__( 'Guest book: if you sign the guest book without a Stubli, your name, your message and, if you give it, where you\'re from are shown on this site once the owner accepts them. No email address is asked for, so to have an entry removed, ask the owner and say which entry is yours. To stop spam, a one-way code made from your network address is kept; the address itself is not stored.', 'stubli' ) . '</p>' .
+			'<p>' . esc_html__( 'Comments, guest book entries and Library requests from other Stublis: this site keeps the name, site address and photo of the Stubli that sent them, as that Stubli shows them.', 'stubli' ) . '</p>' .
+			'<p>' . esc_html__( 'Your rights: to get a copy of the letters you left here, or to have them deleted, ask the owner with the email address you gave. The owner can find them with Tools → Export Personal Data and Tools → Erase Personal Data.', 'stubli' ) . '</p>'
 		);
 	}
 
@@ -277,22 +280,38 @@ class Notes {
 	}
 
 	/**
-	 * Guest notes left with this email address.
+	 * Letters from visitors without a Stubli whose way to reach them holds this email
+	 * address, in any letter case and with anything around it ("Ana, ana@x.ch" too).
+	 * Letters waiting for the owner's OK count as well.
 	 *
 	 * @param string $email Email.
 	 * @return int[]
 	 */
-	private static function by_contact( $email ) {
-		return get_posts(
-			array(
-				'post_type'      => self::POST_TYPE,
-				'post_status'    => 'private',
-				'posts_per_page' => 200,
-				'fields'         => 'ids',
-				'meta_key'       => '_stubli_contact', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value'     => (string) $email, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+	public static function by_contact( $email ) {
+		$email = strtolower( trim( (string) $email ) );
+		if ( ! is_email( $email ) ) {
+			return array();
+		}
+		global $wpdb;
+		$like = '%' . $wpdb->esc_like( $email ) . '%';
+		// LIKE in MySQL ignores letter case for the usual collations; the check below makes sure.
+		$ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				"SELECT p.ID FROM %i p JOIN %i m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key = '_stubli_contact' AND LOWER( m.meta_value ) LIKE %s",
+				$wpdb->posts,
+				$wpdb->postmeta,
+				self::POST_TYPE,
+				$like
 			)
 		);
+		$out = array();
+		foreach ( array_map( 'intval', (array) $ids ) as $id ) {
+			$contact = strtolower( (string) get_post_meta( $id, '_stubli_contact', true ) );
+			if ( preg_match( '/(^|[^a-z0-9._%+-])' . preg_quote( $email, '/' ) . '($|[^a-z0-9.-])/', $contact ) ) {
+				$out[] = $id;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	/**
@@ -301,13 +320,16 @@ class Notes {
 	 * @param string $email Email.
 	 * @return array
 	 */
-	public static function export( $email ) {
+	public static function export( $email, $page = 1 ) {
 		$data = array();
 		foreach ( self::by_contact( $email ) as $id ) {
-			$p      = get_post( $id );
+			$p = get_post( $id );
+			if ( ! $p ) {
+				continue;
+			}
 			$data[] = array(
 				'group_id'    => 'stubli-notes',
-				'group_label' => __( 'Notes', 'stubli' ),
+				'group_label' => __( 'Letters left on this Stubli', 'stubli' ),
 				'item_id'     => 'stubli-note-' . $id,
 				'data'        => array(
 					array(
@@ -315,12 +337,16 @@ class Notes {
 						'value' => (string) get_post_meta( $id, '_stubli_name', true ),
 					),
 					array(
-						'name'  => __( 'Note', 'stubli' ),
-						'value' => $p ? (string) $p->post_content : '',
+						'name'  => __( 'How to reach you', 'stubli' ),
+						'value' => (string) get_post_meta( $id, '_stubli_contact', true ),
+					),
+					array(
+						'name'  => __( 'Letter', 'stubli' ),
+						'value' => (string) $p->post_content,
 					),
 					array(
 						'name'  => __( 'Date', 'stubli' ),
-						'value' => $p ? (string) $p->post_date : '',
+						'value' => (string) $p->post_date,
 					),
 				),
 			);

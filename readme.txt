@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.58.3
+Stable tag: 0.59.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.59.0 =
+* Privacy: Tools → Export Personal Data and Erase Personal Data now find letters by the email address wherever it appears in "how to reach you", in any letter case. The suggested privacy-policy text now also covers the guest book and other Stublis.
+
 = 0.58.3 =
 * Privacy fix: a photo's location and other camera details are now removed on every host. On hosts whose image library is Imagick, photos could keep them.
 
@@ -165,15 +168,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 * News from Stubli: short notes about new features and safety updates, in What's new. Off unless you turn it on: in setup, once in What's new, or in You → Settings and more. When on, your site checks stubli.app once a day and sends nothing about you or your visitors.
 * Tell a friend about Stubli: share a link from People or Settings and more, so a friend can make their own. Stubli doesn't see who you send it to.
 * The Library card and the thank-you after a note show "Make your Stubli" only if you said yes to "Help friends find Stubli?", like the "Made with Stubli" line.
-
-= 0.52.8 =
-* Videos: YouTube and Vimeo videos in your journal play again when you press play.
-* Videos: only a YouTube or Vimeo link on a line of its own becomes a video. A link inside a sentence stays a link, as in WordPress.
-* Posts made before Stubli: WordPress shortcodes such as [video] and [audio] work again.
-* With Stubli's look on, a background picture or colour from your old theme no longer shows behind your Stubli.
-
-= 0.52.7 =
-* Home: when you comment on someone's post, the notes under the comment box name their Stubli instead of saying "they".
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

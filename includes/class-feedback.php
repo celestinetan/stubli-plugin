@@ -65,7 +65,120 @@ class Feedback {
 			add_action( 'init', array( self::class, 'register_type' ) );
 			add_filter( 'manage_' . self::TYPE . '_posts_columns', array( self::class, 'columns' ) );
 			add_action( 'manage_' . self::TYPE . '_posts_custom_column', array( self::class, 'column' ), 10, 2 );
+			// Tools → Export / Erase Personal Data find feedback by the reply address (0.59.0).
+			add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'add_exporter' ) );
+			add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'add_eraser' ) );
 		}
+	}
+
+	/**
+	 * @param array $list Exporters.
+	 * @return array
+	 */
+	public static function add_exporter( $list ) {
+		$list['stubli-feedback'] = array(
+			'exporter_friendly_name' => __( 'Stubli feedback', 'stubli' ),
+			'callback'               => array( self::class, 'export' ),
+		);
+		return $list;
+	}
+
+	/**
+	 * @param array $list Erasers.
+	 * @return array
+	 */
+	public static function add_eraser( $list ) {
+		$list['stubli-feedback'] = array(
+			'eraser_friendly_name' => __( 'Stubli feedback', 'stubli' ),
+			'callback'             => array( self::class, 'erase' ),
+		);
+		return $list;
+	}
+
+	/**
+	 * Feedback notes whose reply address is this email, in any letter case.
+	 *
+	 * @param string $email Email.
+	 * @return int[]
+	 */
+	public static function by_email( $email ) {
+		$email = strtolower( trim( (string) $email ) );
+		if ( ! is_email( $email ) ) {
+			return array();
+		}
+		global $wpdb;
+		return array_map(
+			'intval',
+			(array) $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->prepare(
+					"SELECT p.ID FROM %i p JOIN %i m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key = '_stubli_reply_to' AND LOWER( TRIM( m.meta_value ) ) = %s",
+					$wpdb->posts,
+					$wpdb->postmeta,
+					self::TYPE,
+					$email
+				)
+			)
+		);
+	}
+
+	/**
+	 * Export.
+	 *
+	 * @param string $email Email.
+	 * @return array
+	 */
+	public static function export( $email ) {
+		$data = array();
+		foreach ( self::by_email( $email ) as $id ) {
+			$p = get_post( $id );
+			if ( ! $p ) {
+				continue;
+			}
+			$shot   = (int) get_post_meta( $id, '_stubli_screenshot', true );
+			$fields = array(
+				array( 'name' => __( 'Kind', 'stubli' ), 'value' => (string) get_post_meta( $id, '_stubli_kind', true ) ),
+				array( 'name' => __( 'Note', 'stubli' ), 'value' => (string) $p->post_content ),
+				array( 'name' => __( 'Reply to', 'stubli' ), 'value' => (string) get_post_meta( $id, '_stubli_reply_to', true ) ),
+				array( 'name' => __( 'Version and device', 'stubli' ), 'value' => trim( get_post_meta( $id, '_stubli_version', true ) . ' · ' . get_post_meta( $id, '_stubli_device', true ), ' ·' ) ),
+				array( 'name' => __( 'Date', 'stubli' ), 'value' => (string) $p->post_date ),
+			);
+			if ( $shot && wp_get_attachment_url( $shot ) ) {
+				$fields[] = array( 'name' => __( 'Screenshot', 'stubli' ), 'value' => (string) wp_get_attachment_url( $shot ) );
+			}
+			$data[] = array(
+				'group_id'    => 'stubli-feedback',
+				'group_label' => __( 'Feedback sent to Stubli', 'stubli' ),
+				'item_id'     => 'stubli-feedback-' . $id,
+				'data'        => $fields,
+			);
+		}
+		return array(
+			'data' => $data,
+			'done' => true,
+		);
+	}
+
+	/**
+	 * Erase: the feedback notes and their screenshots.
+	 *
+	 * @param string $email Email.
+	 * @return array
+	 */
+	public static function erase( $email ) {
+		$ids = self::by_email( $email );
+		foreach ( $ids as $id ) {
+			$shot = (int) get_post_meta( $id, '_stubli_screenshot', true );
+			if ( $shot ) {
+				wp_delete_attachment( $shot, true );
+			}
+			wp_delete_post( $id, true );
+		}
+		return array(
+			'items_removed'  => count( $ids ) > 0,
+			'items_retained' => false,
+			'messages'       => array(),
+			'done'           => true,
+		);
 	}
 
 	/**
