@@ -13,6 +13,8 @@ A kinder social network for everyone, on your own WordPress site. Share photos, 
 
 == Description ==
 
+Stubli is an Instagram alternative for people who miss sharing with friends.
+
 **Stubli is in beta.** Anyone is welcome to try it. The feedback button in the app goes straight to the people who make Stubli.
 
 Stubli turns your WordPress site into a calm, familiar place for your photos and the people you like. If you know Instagram, you know where to tap. But everything lives on your own site, and Stubli sites talk to each other directly with RSS and Webmention.
