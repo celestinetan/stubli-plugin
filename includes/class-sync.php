@@ -296,6 +296,7 @@ class Sync {
 				}
 				return array(
 					'id'           => (int) $row['id'],
+					'follow'       => (int) $row['follow_id'],
 					'permalink'    => $row['permalink'],
 					'caption_html' => $row['caption'],
 					'caption'      => html_entity_decode( wp_strip_all_tags( $row['caption'] ), ENT_QUOTES, 'UTF-8' ),

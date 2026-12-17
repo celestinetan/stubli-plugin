@@ -79,6 +79,7 @@
 		down: '<path d="M6 9l6 6 6-6"/>',
 		pin: '<path d="M12 17v5"/><path d="M8 3h8l-1 6 3 4H6l3-4z"/>',
 		menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+		dots: '<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
 		mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
 		trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 		page: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M9 11h6M9 15h4"/>',
@@ -2060,14 +2061,27 @@
 		var a = ( it && it.author ) || {}, n = unent( a.name || '' ).trim();
 		return n || hostOf( a.url ) || __( 'the other Stubli', 'stubli' );
 	}
+	// The follow behind a Home post: its id from the feed, else matched by address (posts cached before 0.60.0).
+	function followOf( it ) {
+		if ( it && +it.follow ) { return +it.follow; }
+		var o = originOf( it && it.author && it.author.url ), f = o && ( feed.follows || [] ).filter( function ( x ) { return originOf( x.site_url ) === o; } )[ 0 ];
+		return f ? +f.id : 0;
+	}
 	function item( it ) {
+		if ( it.gone ) { return '<p class="a-help a-item-gone" role="status">' + esc( _f( __( 'You no longer follow %s.', 'stubli' ), it.gone ) ) + '</p>'; }
 		var imgs = ( it.images && it.images.length ? it.images : ( it.image ? [ { url: it.image, alt: '' } ] : [] ) );
 		var isNew = Date.parse( it.published ) > ( feed.seenBefore || 0 ) && feed.seenBefore;
 		var note = it.content_note && ! feed.open[ it.id ];
 		var c = feed.open[ 'c' + it.id ];
+		var fid = followOf( it ), asked = fid && feed.ask === String( it.id ), who = whoOf( it );
 		return '<article class="a-item" data-item="' + it.id + '">' +
 			'<header class="a-item-head">' + face( it.author.avatar, it.author.name, 32 ) +
-			'<span><a href="' + esc( it.author.url ) + '"><strong>' + esc( unent( it.author.name ) ) + '</strong></a> <span class="muted">' + esc( gentle( it.published ) ) + '</span>' + ( it.audience === 'friends' ? ( ' <span class="a-friends-tag">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + ( isNew ? ( ' <span class="a-new">' + __( 'New', 'stubli' ) + '</span>' ) : '' ) + '</span></header>' +
+			'<span><a href="' + esc( it.author.url ) + '"><strong>' + esc( unent( it.author.name ) ) + '</strong></a> <span class="muted">' + esc( gentle( it.published ) ) + '</span>' + ( it.audience === 'friends' ? ( ' <span class="a-friends-tag">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + ( isNew ? ( ' <span class="a-new">' + __( 'New', 'stubli' ) + '</span>' ) : '' ) + '</span>' +
+			// Unfollow from the post itself (0.60.0, Celestine 17 Dec: "via the home feed… it's more direct"): the post's ⋯ asks in place, like People's Unfollow.
+			( fid ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-expanded="' + ( asked ? 'true' : 'false' ) + '" aria-label="' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) + '</header>' +
+			( asked ? '<div class="a-item-ask" data-item-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), who ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), who ) ) + '</p>' +
+				'<div class="a-actions"><button type="button" class="a-btn" data-item-unfollow="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + ( feed.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-item-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
+				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
 			( imgs.length ? '<div class="a-photos' + ( note ? ' has-note' : '' ) + '"><div class="a-track" tabindex="0" aria-label="' + esc( __( 'Photos', 'stubli' ) ) + '">' + imgs.map( function ( im ) {
 					if ( im.video && /^https?:\/\//.test( im.video ) ) {
 						return '<button type="button" class="a-play" data-play="' + esc( im.video ) + '" data-type="' + esc( im.type || 'video/mp4' ) + '" aria-label="' + esc( note ? __( 'Play video', 'stubli' ) : ( im.alt ? _f( __( 'Play video: %s', 'stubli' ), im.alt ) : __( 'Play video', 'stubli' ) ) ) + '"><img src="' + esc( im.url ) + '" alt="" loading="lazy"><span class="a-play-icon" aria-hidden="true">' + icon( 'play', 28 ) + '</span></button>';
@@ -2082,6 +2096,30 @@
 			'</article>';
 	}
 	function bindItems() {
+		var stay = function () { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); };
+		$$( '[data-item-more]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var id = b.dataset.itemMore; feed.ask = feed.ask === id ? '' : id; feed.askMsg = ''; stay();
+			var go = $( '[data-item-unfollow]' ) || $( '[data-item-more="' + id + '"]' ); if ( go ) { go.focus( { preventScroll: true } ); }
+		} ); } );
+		var keep = $( '[data-item-keep]' ); if ( keep ) { keep.addEventListener( 'click', function () {
+			var id = feed.ask; feed.ask = ''; feed.askMsg = ''; stay();
+			var back = $( '[data-item-more="' + id + '"]' ); if ( back ) { back.focus( { preventScroll: true } ); }
+		} ); }
+		var un = $( '[data-item-unfollow]' ); if ( un ) { un.addEventListener( 'click', function () {
+			var it = feed.items.filter( function ( x ) { return String( x.id ) === String( un.dataset.itemUnfollow ); } )[ 0 ], fid = followOf( it ), name = whoOf( it ), o = originOf( it && it.author && it.author.url );
+			if ( ! fid ) { return; }
+			feed.askBusy = true; feed.askMsg = ''; stay();
+			send( 'DELETE', 'follows/' + fid, null ).then( function () {
+				// The post becomes a quiet line; that person's other posts leave Home.
+				var theirs = function ( x ) { return ! x.gone && ( +x.follow === fid || ( o && originOf( x.author && x.author.url ) === o ) ); };
+				feed.items = feed.items.map( function ( x ) { return x === it ? { id: 'gone-' + fid, gone: name } : x; } ).filter( function ( x ) { return ! theirs( x ); } );
+				feed.follows = ( feed.follows || [] ).filter( function ( x ) { return +x.id !== fid; } );
+				pp.list = ( pp.list || [] ).filter( function ( x ) { return +x.id !== fid; } ); pp.loaded = false;
+				store.set( 'stubli-feed-cache', JSON.stringify( feed.items.filter( function ( x ) { return ! x.gone; } ).slice( 0, 20 ) ) );
+				feed.ask = ''; feed.askBusy = false; stay();
+				var g = $( '.a-item-gone' ); if ( g ) { g.setAttribute( 'tabindex', '-1' ); g.focus( { preventScroll: true } ); }
+			}, function ( e ) { feed.askBusy = false; feed.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
+		} ); }
 		$$( '[data-reveal]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.open[ b.dataset.reveal ] = true; renderHome(); } ); } );
 		$$( '[data-comment]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { var k = 'c' + b.dataset.comment; feed.open[ k ] = feed.open[ k ] ? null : { text: '' }; var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); var t = $( '#a-cm-' + b.dataset.comment ); if ( t ) { t.focus( { preventScroll: true } ); } } ); } );
 		$$( '.a-comment-box textarea' ).forEach( function ( t ) { t.addEventListener( 'input', function () { var k = 'c' + t.id.replace( 'a-cm-', '' ); if ( feed.open[ k ] ) { feed.open[ k ].text = t.value; } } ); } );
