@@ -23,7 +23,11 @@
 	// A friend's invite, brought along from stubli.app's Make your Stubli: the setup uses it at "Your people".
 	try {
 		var qInv = new URLSearchParams( location.search ).get( 'stubli_invite' );
-		if ( qInv && /^https?:\/\/[^\s]+$/i.test( qInv ) ) { store.set( 'stubli-pending-invite', qInv ); history.replaceState( null, '', location.pathname + location.hash ); }
+		if ( qInv && /^https?:\/\/[^\s]+$/i.test( qInv ) ) { store.set( 'stubli-pending-invite', qInv ); }
+		// The answers given on stubli.app before Stubli was added by hand (0.61.0): name, likes and colour.
+		var qMe = new URLSearchParams( location.search ).get( 'stubli_me' );
+		if ( qMe && qMe.length < 2000 ) { store.set( 'stubli-pending-me', qMe ); }
+		if ( qInv || qMe ) { history.replaceState( null, '', location.pathname + location.hash ); }
 	} catch ( e ) {}
 
 	/* ── Helpers ── */
@@ -2453,9 +2457,20 @@
 		su.loading = true;
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() + ( '<div class="a-feed-skel" aria-hidden="true"><span style="height:280px"></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p></main>' );
 		send( 'GET', 'setup', null ).then( function ( d ) {
+			// Answers brought from stubli.app: save them once, if the setup hasn't got that far yet.
+			var pm = null;
+			try { pm = JSON.parse( store.get( 'stubli-pending-me' ) || 'null' ); } catch ( x ) {}
+			store.del( 'stubli-pending-me' );
+			if ( ! pm || d.done || ( d.step || 0 ) >= 3 || 'string' !== typeof pm.n || ! pm.n.trim() ) { return d; }
+			var c = { name: pm.n.trim().slice( 0, 60 ), interests: Array.isArray( pm.l ) ? pm.l.filter( function ( x ) { return 'string' === typeof x; } ).slice( 0, 8 ) : [], step: 3 };
+			if ( ( d.accents || [] ).some( function ( a ) { return a.key === pm.c && 'custom' !== a.key; } ) ) { c.accent = pm.c; }
+			return send( 'POST', 'setup', c ).catch( function () { return d; } );
+		} ).then( function ( d ) {
 			su.d = d; su.loaded = true; su.loading = false; su.step = d.done ? 0 : Math.min( 4, d.step || 0 );
 			su.picked = d.interests.map( function ( i ) { return i.name; } );
 			renderSetup();
+			// Opened straight at Your people (Stubli Setup on stubli.app saves the first steps): fetch suggestions too.
+			if ( 3 === su.step && ! su.sugg ) { loadSugg(); }
 		}, function ( e ) {
 			su.loading = false;
 			root.innerHTML = '<main class="a-main" id="main"><div class="a-top">' + wordmark() + '</div><div class="a-notice" role="alert"><p>' + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#home">' + __( 'Go to Home', 'stubli' ) + '</a></div></main>' );

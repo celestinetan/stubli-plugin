@@ -444,11 +444,11 @@ p { margin: 0 0 .75em; }
 /* ── Remote form ── */
 .st-remote { display: grid; gap: 6px; margin: 18px 0 24px; }
 .st-remote label { font-weight: 600; font-size: 14px; }
-.st-remote input {
+.st-remote input, .st-gs-me-form input[type="text"] {
 	min-height: 48px; padding: 0 14px; border: 1px solid var(--st-field); border-radius: 12px;
 	background: var(--st-bg); color: var(--st-ink); font: 400 16px var(--st-sans);
 }
-.st-remote input:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
+.st-remote input:focus, .st-gs-me-form input[type="text"]:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
 .st-remote .st-button { justify-self: start; margin-top: 10px; }
 .st-error { color: var(--st-ink); background: var(--st-field); padding: 8px 12px; border-radius: 10px; font-size: 14px; margin: 4px 0 0; }
 .st-no-stubli { display: block; }
@@ -1130,3 +1130,44 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 .st-face-ini { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; background: var(--st-field); color: var(--st-muted); font: 650 15px/1 var(--st-sans); }
 .st-gb-sig .st-face-ini, .st-face-ini.st-comment-avatar { font-size: 13px; }
 
+
+/* Stubli Setup (theme 0.2.144): the questions first, then Connect, then Making your Stubli. */
+.st-gs-me-form { display: grid; gap: 6px; margin-top: 12px; }
+.st-gs-me-form .st-small { margin: 0 0 8px; }
+.st-gs-me-form > .st-button { margin-top: 10px; }
+.st-gs-photo { display: flex; align-items: center; gap: 14px; margin: 4px 0; }
+.st-gs-photo .st-small { margin: 4px 0 0; }
+.st-gs-photo label.st-button { cursor: pointer; }
+.st-gs-av, .st-gs-me-av { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: var(--st-bg); font: 650 20px/1 var(--st-sans); color: var(--st-muted); cursor: pointer; }
+.st-gs-av span, .st-gs-me-av { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.st-gs-av img, .st-gs-me-av img { width: 100%; height: 100%; object-fit: cover; }
+.st-gs-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.st-gs-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--st-field); background: var(--st-bg); color: var(--st-ink); font: 500 15px/1 var(--st-sans); cursor: pointer; }
+.st-gs-chip[aria-pressed="true"] { background: var(--st-ink); border-color: var(--st-ink); color: var(--st-bg); }
+.st-gs-chip[aria-pressed="true"]::before { content: "✓ "; }
+.st-gs-me { --gs-accent: #4f6a4a; --gs-accent-ink: #fff; display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--st-bg); }
+.st-gs-me-av { width: 56px; height: 56px; background: var(--gs-accent); color: var(--gs-accent-ink); font-size: 18px; cursor: default; }
+.st-gs-me p { margin: 0; }
+.st-gs-me-name { font: 650 18px/1.3 var(--st-sans); }
+.st-gs-me-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px !important; }
+.st-gs-me-tabs span { padding: 3px 10px; border-radius: 8px 8px 0 0; font-size: 13px; background: var(--st-surface); color: var(--st-muted); }
+.st-gs-me-tabs span.is-on { background: var(--gs-accent); color: var(--gs-accent-ink); }
+.st-gs-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.st-gs-swatch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--st-bg); cursor: pointer; font-size: 15px; }
+.st-gs-swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.st-gs-swatch span { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.st-gs-swatch:has(input:checked) { outline: 2px solid var(--st-ink); outline-offset: -2px; font-weight: 650; }
+.st-gs-swatch:has(input:focus-visible) { outline: 3px solid var(--st-ink); }
+.st-gs-tasks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.st-gs-tasks li { display: flex; align-items: center; gap: 12px; color: var(--st-muted); font-size: 16px; }
+.st-gs-tasks li.is-now, .st-gs-tasks li.is-done { color: var(--st-ink); }
+.st-gs-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--st-field); display: inline-flex; align-items: center; justify-content: center; font: 650 13px/1 var(--st-sans); }
+.st-gs-tasks li.is-now .st-gs-tick { border-color: var(--st-ink); border-right-color: transparent; animation: st-gs-spin .9s linear infinite; }
+.st-gs-tasks li.is-done .st-gs-tick { border-color: var(--st-accent); background: var(--st-accent); color: var(--st-accent-ink); }
+.st-gs-tasks li.is-done .st-gs-tick::before { content: "✓"; }
+.st-gs-tasks li.is-bad .st-gs-tick { border-color: var(--st-ink); }
+.st-gs-tasks li.is-bad .st-gs-tick::before { content: "!"; color: var(--st-ink); }
+@keyframes st-gs-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .st-gs-tasks li.is-now .st-gs-tick { animation: none; border-right-color: var(--st-ink); } }
+.st-gs-fail { margin-top: 16px; display: grid; gap: 10px; }
+.st-gs-fail .st-error { margin: 0; }

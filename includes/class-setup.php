@@ -46,6 +46,74 @@ class Setup {
 		add_action( 'admin_init', array( self::class, 'maybe_open' ) );
 		add_action( 'admin_notices', array( self::class, 'notice' ) );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_accent' ), 100 );
+		add_action( 'application_password_did_authenticate', array( self::class, 'note_key' ), 10, 2 );
+		add_action( Install::CRON_HOOK, array( self::class, 'sweep_keys' ) );
+	}
+
+	/**
+	 * Stubli Setup on stubli.app connects with an application password under this app id and deletes it when done
+	 * (0.61.0). If that last step fails (a closed tab, a lost connection), Stubli deletes the key itself.
+	 */
+	const SETUP_APP_ID = '5b0f2c7e-1d3a-4e8b-9f6a-2c4d8e1b7a35';
+
+	/** Keys younger than this may still be in use by a running Stubli Setup. */
+	const KEY_GRACE = 15 * MINUTE_IN_SECONDS;
+
+	/**
+	 * A request signed with Stubli Setup's key: remember to look for leftovers.
+	 *
+	 * @param \WP_User $user The user.
+	 * @param array    $item The application password.
+	 */
+	public static function note_key( $user, $item ) {
+		if ( is_array( $item ) && isset( $item['app_id'] ) && self::SETUP_APP_ID === $item['app_id'] && ! get_option( 'stubli_key_watch' ) ) {
+			update_option( 'stubli_key_watch', time(), false );
+		}
+	}
+
+	/**
+	 * Called on activation: Stubli Setup's key installed the plugin before this plugin could notice it.
+	 */
+	public static function watch_keys() {
+		if ( self::sweep_keys( true ) ) {
+			update_option( 'stubli_key_watch', time(), false );
+		}
+	}
+
+	/**
+	 * Delete Stubli Setup's keys older than KEY_GRACE, for every user. Runs on the 15-minute schedule while
+	 * a key may be left.
+	 *
+	 * @param bool $force Look even when no key was noticed.
+	 * @return int How many of Stubli Setup's keys are still there (too young to delete).
+	 */
+	public static function sweep_keys( $force = false ) {
+		if ( ( ! $force && ! get_option( 'stubli_key_watch' ) ) || ! class_exists( 'WP_Application_Passwords' ) ) {
+			return 0;
+		}
+		$left  = 0;
+		$users = get_users(
+			array(
+				'meta_key' => \WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- runs only while a key may be left.
+				'fields'   => 'ID',
+			)
+		);
+		foreach ( $users as $uid ) {
+			foreach ( \WP_Application_Passwords::get_user_application_passwords( (int) $uid ) as $k ) {
+				if ( empty( $k['app_id'] ) || self::SETUP_APP_ID !== $k['app_id'] ) {
+					continue;
+				}
+				if ( time() - (int) $k['created'] >= self::KEY_GRACE ) {
+					\WP_Application_Passwords::delete_application_password( (int) $uid, $k['uuid'] );
+				} else {
+					++$left;
+				}
+			}
+		}
+		if ( ! $left ) {
+			delete_option( 'stubli_key_watch' );
+		}
+		return $left;
 	}
 
 	/**

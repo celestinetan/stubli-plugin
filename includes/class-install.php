@@ -46,6 +46,7 @@ class Install {
 		Guestbook::ensure_page();
 		flush_rewrite_rules();
 		Setup::flag_open();
+		Setup::watch_keys();
 
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
 			wp_schedule_event( time() + MINUTE_IN_SECONDS, 'stubli_fifteen_minutes', self::CRON_HOOK );

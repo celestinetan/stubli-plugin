@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.60.0
+Stable tag: 0.61.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,12 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.61.0 =
+* Setup: when the first questions were answered before Stubli was added (Stubli Setup on stubli.app), the app's setup opens at Your people with suggestions ready.
+* The Stubli look: Make your Stubli asks the questions first, then connects your site and sets Stubli up for you (used on stubli.app).
+* Stubli Setup's one-time key: if it is ever left on your site (a closed tab, a lost connection), Stubli deletes it by itself after 15 minutes.
+* Added Stubli by hand after answering on stubli.app? Your name, collections and colour come along into the app's setup.
+
 = 0.60.0 =
 * Home: unfollow someone straight from one of their posts. Tap ⋯ next to their name, and Stubli asks first. Nobody is told.
 
@@ -164,15 +170,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.53.2 =
 * A Stubli you follow now says "Following" when you visit it, instead of "Follow". It works it out on your own device; the Stubli you visit isn't told.
 * Tapping Follow on a Stubli you already follow says so, instead of asking again.
-
-= 0.53.1 =
-* Your page's top bar no longer shows starter pages you never edited, such as WordPress.com's example About page. Edit one and it shows again.
-* Wording: "leave a tip", and the setup's Say hello says "so Celestine knows you've joined".
-
-= 0.53.0 =
-* News from Stubli: short notes about new features and safety updates, in What's new. Off unless you turn it on: in setup, once in What's new, or in You → Settings and more. When on, your site checks stubli.app once a day and sends nothing about you or your visitors.
-* Tell a friend about Stubli: share a link from People or Settings and more, so a friend can make their own. Stubli doesn't see who you send it to.
-* The Library card and the thank-you after a note show "Make your Stubli" only if you said yes to "Help friends find Stubli?", like the "Made with Stubli" line.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

@@ -59,7 +59,7 @@
 	var gs = document.querySelector( '[data-st-gs]' );
 	if ( gs ) {
 		var steps = gs.querySelectorAll( '[data-gs-step]' ), prog = gs.querySelector( '[data-gs-progress]' );
-		var names = { 1: T.gs1 || 'Get a WordPress site', 2: T.gs2 || 'Add the Stubli plugin', 3: T.gs3 || 'Answer five quick questions', 4: T.gs4 || 'Invite your people' };
+		var names = { 1: T.gs1 || 'You', 2: T.gs2 || 'A home', 3: T.gs3 || 'Your Stubli' };
 		gs.classList.add( 'is-live' );
 		// Remembered on this device only: the step you reached, and a friend's invite.
 		var mem = { get: function ( k ) { try { return localStorage.getItem( k ); } catch ( e ) { return null; } }, set: function ( k, v ) { try { localStorage.setItem( k, v ); } catch ( e ) {} } };
@@ -92,14 +92,17 @@
 				if ( pick ) { pick.hidden = true; }
 			}
 		};
-		var where = { start: 1, host: 1, check: 1, noplugins: 1, install: 2, setup: 3, invite: 4 };
-		var firstOf = { 1: 'start', 2: 'install', 3: 'setup', 4: 'invite' };
+		// Where a step can be picked up again later. Making your Stubli (doing) isn't: coming back opens Connect.
+		var where = { start: 1, likes: 1, colour: 1, home: 2, host: 2, check: 2, noplugins: 2, connect: 2, install: 2, setup: 3, invite: 3, ready: 3 };
+		var firstOf = { 1: 'start', 2: 'home', 3: 'connect' };
 		var show = function ( focus ) {
 			var id = ( location.hash || '' ).replace( '#gs-', '' ), cur = gs.querySelector( '[data-gs-step="' + id + '"]' ) || gs.querySelector( '[data-gs-step="start"]' );
 			steps.forEach( function ( s ) { s.hidden = s !== cur; } );
 			if ( focus ) { cur.classList.remove( 'is-in' ); void cur.offsetWidth; cur.classList.add( 'is-in' ); }
 			var n = +cur.getAttribute( 'data-gs-n' );
 			var sid = cur.getAttribute( 'data-gs-step' );
+			// Making your Stubli needs the key from the Approve screen: without it (a reload, Back, a bookmark) go to Connect.
+			if ( 'doing' === sid && ! gs.hasAttribute( 'data-gs-running' ) ) { history.replaceState( null, '', location.pathname + '#gs-connect' ); return show( focus ); }
 			gs.setAttribute( 'data-at', sid ); document.documentElement.setAttribute( 'data-gs-at', sid );
 			if ( where[ sid ] ) { mem.set( 'stubli-gs-step', sid ); }
 			paintInvite();
@@ -116,7 +119,7 @@
 			prog.hidden = false;
 			prog.innerHTML = '';
 			var list = document.createElement( 'ol' ); list.className = 'st-gs-list';
-			[ 1, 2, 3, 4 ].forEach( function ( k ) {
+			[ 1, 2, 3 ].forEach( function ( k ) {
 				var li = document.createElement( 'li' );
 				li.className = k < n ? 'is-done' : ( k === n ? 'is-now' : '' );
 				if ( k === n ) { li.setAttribute( 'aria-current', 'step' ); }
@@ -128,18 +131,18 @@
 				list.appendChild( li );
 			} );
 			var now = document.createElement( 'p' ); now.className = 'st-gs-now';
-			now.textContent = ( T.stepOf || 'Step %1$s of 4' ).replace( '%1$s', n ) + ' · ' + names[ n ];
+			now.textContent = ( T.stepOf || 'Step %1$s of 3' ).replace( '%1$s', n ) + ' · ' + names[ n ];
 			prog.appendChild( list ); prog.appendChild( now );
 			if ( focus ) { var h = cur.querySelector( 'h2' ); h.setAttribute( 'tabindex', '-1' ); h.focus(); window.scrollTo( 0, Math.max( 0, gs.getBoundingClientRect().top + window.scrollY - 80 ) ); }
 		};
 		var resumed = gs.querySelector( '[data-gs-resumed]' );
 		window.addEventListener( 'hashchange', function () { if ( /^#gs-/.test( location.hash ) || ! location.hash ) { if ( resumed ) { resumed.hidden = true; } show( true ); } } );
 		// Older links from the welcome page (?have=yes|no): skip the first question.
-		try { var have = new URLSearchParams( location.search ).get( 'have' ); if ( ! location.hash && ( 'yes' === have || 'no' === have ) ) { history.replaceState( null, '', '#gs-' + ( 'yes' === have ? 'check' : 'host' ) ); } } catch ( e ) {}
+		try { var have = new URLSearchParams( location.search ).get( 'have' ); if ( ! location.hash && ( 'yes' === have || 'no' === have ) ) { history.replaceState( null, '', '#gs-' + ( 'yes' === have ? 'connect' : 'host' ) ); } } catch ( e ) {}
 		// Coming back later: open where you stopped, with a way to start again.
 		try {
 			var saved = mem.get( 'stubli-gs-step' );
-			if ( ! location.hash && saved && where[ saved ] && 'start' !== saved ) { history.replaceState( null, '', '#gs-' + saved ); if ( resumed ) { resumed.hidden = false; } }
+			if ( ! location.hash && ! /[?&]gs=/.test( location.search ) && saved && where[ saved ] && 'start' !== saved ) { history.replaceState( null, '', '#gs-' + saved ); if ( resumed ) { resumed.hidden = false; } }
 		} catch ( e ) {}
 		var restart = gs.querySelector( '[data-gs-restart]' );
 		if ( restart ) { restart.addEventListener( 'click', function () { mem.set( 'stubli-gs-step', 'start' ); } ); }
@@ -186,6 +189,234 @@
 		};
 		var savedSite = siteOf( mem.get( 'stubli-gs-site' ) );
 		if ( savedSite ) { gs.querySelectorAll( '[data-gs-site] input[name="addr"]' ).forEach( function ( i ) { if ( ! i.value ) { i.value = savedSite.host; } } ); }
+
+		/* Stubli Setup (theme 0.2.144, Celestine 18 Dec): the questions first, kept on this device only; then the
+		   person's own site is connected once with WordPress's Approve screen (application passwords, WordPress 5.6+)
+		   and this page adds Stubli from WordPress.org, switches it on, saves the answers and deletes its key.
+		   The key lives in this page's memory only, never in storage, and stubli.app's server never uses it. */
+		var me = { name: '', likes: [], colour: 'moss', photo: '' };
+		try { var m0 = JSON.parse( mem.get( 'stubli-gs-me' ) || 'null' ); if ( m0 && 'object' === typeof m0 ) { me.name = String( m0.name || '' ).slice( 0, 60 ); me.likes = Array.isArray( m0.likes ) ? m0.likes.slice( 0, 8 ) : []; me.colour = String( m0.colour || 'moss' ); me.photo = /^data:image\/jpeg;base64,/.test( m0.photo || '' ) ? m0.photo : ''; } } catch ( e ) {}
+		var keepMe = function () {
+			try { localStorage.setItem( 'stubli-gs-me', JSON.stringify( me ) ); } catch ( e ) {
+				// A full storage: keep everything but the photo.
+				try { localStorage.setItem( 'stubli-gs-me', JSON.stringify( { name: me.name, likes: me.likes, colour: me.colour, photo: '' } ) ); } catch ( x ) {}
+			}
+		};
+		var initials = function ( n ) { return String( n || '' ).trim().split( /\s+/ ).slice( 0, 2 ).map( function ( w ) { return w.charAt( 0 ).toUpperCase(); } ).join( '' ) || '☺'; };
+		var paintMe = function () {
+			gs.querySelectorAll( '[data-gs-av]' ).forEach( function ( a ) {
+				a.textContent = '';
+				if ( me.photo ) { var im = document.createElement( 'img' ); im.src = me.photo; im.alt = ''; a.appendChild( im ); } else { a.textContent = initials( me.name ); }
+			} );
+			var pick = gs.querySelector( '[data-gs-colours] input[value="' + me.colour + '"]' ) || gs.querySelector( '[data-gs-colours] input' );
+			if ( pick ) { pick.checked = true; }
+			var pv = gs.querySelector( '[data-gs-preview]' );
+			if ( pv && pick ) { pv.style.setProperty( '--gs-accent', pick.getAttribute( 'data-hex' ) ); pv.style.setProperty( '--gs-accent-ink', pick.getAttribute( 'data-ink' ) ); }
+			var nm = gs.querySelector( '[data-gs-me-name]' ); if ( nm ) { nm.textContent = me.name || ( T.yourName || 'Your name' ); }
+			var tb = gs.querySelector( '[data-gs-me-tabs]' );
+			if ( tb ) { tb.textContent = ''; ( me.likes.length ? me.likes.slice( 0, 4 ) : [ T.allTab || 'All' ] ).forEach( function ( l, i ) { var t = document.createElement( 'span' ); t.textContent = l; if ( ! i ) { t.className = 'is-on'; } tb.appendChild( t ); } ); }
+			gs.querySelectorAll( '[data-like]' ).forEach( function ( c ) { c.setAttribute( 'aria-pressed', me.likes.indexOf( c.getAttribute( 'data-like' ) ) > -1 ? 'true' : 'false' ); } );
+		};
+		var meForm = gs.querySelector( '[data-gs-me]' );
+		if ( meForm ) {
+			if ( me.name ) { meForm.name.value = me.name; }
+			meForm.name.addEventListener( 'input', function () { me.name = meForm.name.value.trim().slice( 0, 60 ); keepMe(); paintMe(); } );
+			// The photo is made small here (a square JPEG, 512 pixels at most), like the app's own setup does.
+			var file = gs.querySelector( '#st-gs-photo' );
+			if ( file ) {
+				file.addEventListener( 'change', function () {
+					var f = file.files && file.files[ 0 ];
+					if ( ! f || ! /^image\//.test( f.type ) ) { return; }
+					var url = URL.createObjectURL( f ), img = new Image();
+					img.onload = function () {
+						var side = Math.min( img.naturalWidth, img.naturalHeight ), out = Math.min( 512, side ), c = document.createElement( 'canvas' );
+						c.width = c.height = out;
+						c.getContext( '2d' ).drawImage( img, ( img.naturalWidth - side ) / 2, ( img.naturalHeight - side ) / 2, side, side, 0, 0, out, out );
+						me.photo = c.toDataURL( 'image/jpeg', 0.85 ); URL.revokeObjectURL( url ); keepMe(); paintMe();
+					};
+					img.src = url;
+				} );
+			}
+			meForm.addEventListener( 'submit', function ( e ) {
+				e.preventDefault();
+				var err = meForm.querySelector( '.st-error' );
+				me.name = meForm.name.value.trim().slice( 0, 60 );
+				if ( ! me.name ) { err.textContent = T.needName || 'Add the name people should see.'; err.hidden = false; meForm.name.focus(); return; }
+				err.hidden = true; keepMe(); location.hash = '#gs-likes';
+			} );
+		}
+		gs.querySelectorAll( '[data-like]' ).forEach( function ( c ) {
+			c.addEventListener( 'click', function () {
+				var l = c.getAttribute( 'data-like' ), i = me.likes.indexOf( l ), max = gs.querySelector( '[data-gs-likes-max]' );
+				if ( i > -1 ) { me.likes.splice( i, 1 ); } else if ( me.likes.length < 8 ) { me.likes.push( l ); }
+				if ( max ) { max.hidden = me.likes.length < 8; }
+				keepMe(); paintMe();
+			} );
+		} );
+		gs.querySelectorAll( '[data-gs-colours] input' ).forEach( function ( r ) { r.addEventListener( 'change', function () { me.colour = r.value; keepMe(); paintMe(); } ); } );
+		paintMe();
+
+		var conn = gs.querySelector( '[data-gs-conn]' ), connFound = gs.querySelector( '[data-gs-conn-found]' ), connWait = gs.querySelector( '[data-gs-conn-wait]' );
+		var cs = null; // { host, base, rest, auth }
+		var connState = function ( st ) {
+			connFound.hidden = ! st; conn.hidden = !! st;
+			connFound.querySelectorAll( '[data-gs-conn-state]' ).forEach( function ( d ) { d.hidden = d.getAttribute( 'data-gs-conn-state' ) !== st; } );
+			if ( cs ) { connFound.querySelector( '[data-gs-conn-host]' ).textContent = cs.host; }
+		};
+		// The REST address: /wp-json/ on most sites, ?rest_route=/ where pretty addresses are off.
+		var restUrl = function ( root, path ) { return root.indexOf( '?' ) > -1 ? root + path.replace( '?', '&' ) : root + path; };
+		var getJson = function ( url ) { return fetch( url, { credentials: 'omit' } ).then( function ( r ) { if ( ! r.ok ) { throw new Error( r.status ); } return r.json(); } ); };
+		var look = function ( s ) {
+			cs = { host: s.host, base: s.base };
+			conn.hidden = true; connFound.hidden = true; if ( connWait ) { connWait.hidden = false; }
+			var tries = [ s.base + '/wp-json/', s.base + '/?rest_route=/' ];
+			var next = function ( i ) {
+				if ( i >= tries.length ) { return Promise.reject( new Error( 'none' ) ); }
+				return getJson( tries[ i ] ).then( function ( j ) { if ( ! j || ! j.namespaces ) { throw new Error( 'notwp' ); } return { j: j, root: tries[ i ] }; } ).catch( function () { return next( i + 1 ); } );
+			};
+			return next( 0 ).then( function ( r ) {
+				cs.rest = r.root;
+				cs.stubli = r.j.namespaces.indexOf( 'stubli/v1' ) > -1;
+				var ap = r.j.authentication && r.j.authentication[ 'application-passwords' ];
+				cs.auth = ap && ap.endpoints && ap.endpoints.authorization;
+				mem.set( 'stubli-gs-site', s.base );
+				connState( cs.auth && /^https?:\/\//.test( cs.auth ) ? 'approve' : 'manual' );
+			}, function () { connState( 'none' ); } ).then( function () { if ( connWait ) { connWait.hidden = true; } } );
+		};
+		var approveHref = function () {
+			var back = location.origin + location.pathname;
+			return cs.auth + ( cs.auth.indexOf( '?' ) > -1 ? '&' : '?' ) + 'app_name=' + encodeURIComponent( T.setupName || 'Stubli Setup' ) +
+				'&app_id=5b0f2c7e-1d3a-4e8b-9f6a-2c4d8e1b7a35&success_url=' + encodeURIComponent( back + '?gs=connected' ) + '&reject_url=' + encodeURIComponent( back + '?gs=declined' );
+		};
+		if ( conn ) {
+			conn.addEventListener( 'submit', function ( e ) {
+				e.preventDefault();
+				var err = conn.querySelector( '.st-error' ), s = siteOf( conn.addr.value );
+				if ( ! s ) { err.textContent = T.badAddress || 'That doesn\'t look like a web address. Try something like yourname.com.'; err.hidden = false; conn.addr.focus(); return; }
+				err.hidden = true; look( s );
+			} );
+			connFound.querySelector( '[data-gs-conn-change]' ).addEventListener( 'click', function () { cs = null; connState( null ); conn.addr.focus(); } );
+			// The address goes into the approve link only when tapped, so a changed address is never sent to the old one.
+			connFound.querySelectorAll( '[data-gs-approve]' ).forEach( function ( a ) { a.addEventListener( 'click', function ( e ) { if ( ! cs || ! cs.auth ) { return; } e.preventDefault();
+				// Remember, for this tab only, which site we sent to its Approve screen: the way back is accepted only from it.
+				try { sessionStorage.setItem( 'stubli-gs-pending', JSON.stringify( { base: cs.base, host: cs.host, at: Date.now() } ) ); } catch ( x ) {}
+				location.href = approveHref(); } ); } );
+		}
+
+		// Back from the Approve screen. WordPress adds site_url, user_login and password to our address: take them
+		// into memory and wipe them from the address bar and history straight away.
+		var key = null, back = null;
+		try {
+			var q = new URLSearchParams( location.search );
+			back = q.get( 'gs' );
+			// Only a way back that this tab started, from the same site, within half an hour, over https (or a
+			// computer's own test address). Anything else, such as a link someone sent, is ignored.
+			var pend = null;
+			try { pend = JSON.parse( sessionStorage.getItem( 'stubli-gs-pending' ) || 'null' ); sessionStorage.removeItem( 'stubli-gs-pending' ); } catch ( x ) {}
+			var from = siteOf( q.get( 'site_url' ) );
+			var safe = function ( b ) { return /^https:\/\//.test( b ) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test( b ); };
+			if ( 'connected' === back && q.get( 'password' ) && q.get( 'user_login' ) && from && pend && pend.base && pend.host === from.host &&
+				Date.now() - ( pend.at || 0 ) < 30 * 60 * 1000 && safe( pend.base ) ) {
+				// The site we looked at ourselves, not the address in the link.
+				key = { user: q.get( 'user_login' ), pass: q.get( 'password' ), site: siteOf( pend.base ) };
+			}
+			if ( back ) { history.replaceState( null, '', location.pathname + ( key && key.site ? '#gs-doing' : '#gs-connect' ) ); }
+		} catch ( e ) {}
+
+
+		var run = function () {
+			gs.setAttribute( 'data-gs-running', '' );
+			var keptOld = false, base = key.site.base, auth = 'Basic ' + btoa( unescape( encodeURIComponent( key.user + ':' + key.pass ) ) );
+			var root = base + '/wp-json/', tick = function ( t, st ) { var li = gs.querySelector( '[data-task="' + t + '"]' ); if ( li ) { li.className = st; } };
+			var api = function ( method, path, body, form ) {
+				var o = { method: method, credentials: 'omit', headers: { Authorization: auth } };
+				if ( form ) { o.body = form; } else if ( body ) { o.headers[ 'Content-Type' ] = 'application/json'; o.body = JSON.stringify( body ); }
+				return fetch( restUrl( root, path ), o ).then( function ( r ) {
+					return r.json().catch( function () { return {}; } ).then( function ( j ) { if ( ! r.ok ) { var e = new Error( ( j && j.message ) || r.status ); e.status = r.status; e.code = j && j.code; throw e; } return j; } );
+				} );
+			};
+			var fail = function ( msg ) {
+				gs.removeAttribute( 'data-gs-running' );
+				gs.querySelectorAll( '[data-task].is-now' ).forEach( function ( li ) { li.className = 'is-bad'; } );
+				var f = gs.querySelector( '[data-gs-fail]' ); f.hidden = false; f.querySelector( '[data-gs-fail-text]' ).textContent = msg;
+				// Whatever happened, take the key back if we can, and say so if we couldn't.
+				dropKey().then( function ( gone ) {
+					if ( ! gone ) { f.querySelector( '[data-gs-fail-text]' ).textContent = msg + ' ' + ( T.keyLeft || 'A key named Stubli Setup may still be on your site. You can delete it in WordPress under Users → Profile → Application Passwords.' ); }
+				} );
+			};
+			var dropKey = function () {
+				// True only when the site confirms the key is gone.
+				return api( 'GET', 'wp/v2/users/me/application-passwords/introspect' ).then( function ( k ) {
+					if ( ! k || ! k.uuid ) { return false; }
+					return api( 'DELETE', 'wp/v2/users/me/application-passwords/' + k.uuid ).then( function ( d ) { return !! ( d && d.deleted ); } );
+				} ).catch( function () { return false; } );
+			};
+			var findStubli = function () {
+				return api( 'GET', 'wp/v2/plugins?search=stubli&context=edit' ).then( function ( list ) { return ( list || [] ).filter( function ( p ) { return /^stubli\//.test( p.plugin ); } )[ 0 ] || null; } );
+			};
+			var photoBlob = function () {
+				var b = atob( me.photo.split( ',' )[ 1 ] ), a = new Uint8Array( b.length );
+				for ( var i = 0; i < b.length; i++ ) { a[ i ] = b.charCodeAt( i ); }
+				return new Blob( [ a ], { type: 'image/jpeg' } );
+			};
+			// A site without pretty addresses answers on ?rest_route=/.
+			getJson( base + '/wp-json/' ).catch( function () { root = base + '/?rest_route=/'; } ).then( function () {
+				tick( 'add', 'is-now' );
+				return findStubli();
+			} ).then( function ( p ) {
+				if ( p ) { return p; }
+				return api( 'POST', 'wp/v2/plugins', { slug: 'stubli', status: 'active' } ).catch( function ( e ) {
+					// Installed but the answer went wrong? Look before giving up.
+					return findStubli().then( function ( p2 ) { if ( p2 ) { return p2; } throw e; } );
+				} );
+			} ).catch( function ( e ) {
+				// 401: the site didn't take the key at all (often a host or security plugin). 403: the key works, but
+				// this account may not add plugins (not an administrator, or a WordPress.com plan without plugins).
+				if ( 401 === e.status ) { throw new Error( T.keyRefused || 'Your site didn\'t accept Stubli Setup\'s key. Some hosts and security plugins block it. You can still add Stubli by hand.' ); }
+				if ( 403 === e.status || 'rest_cannot_install_plugin' === e.code ) { throw new Error( T.cantInstall || 'Your site didn\'t let this account add plugins. You need to be the site\'s administrator, and on WordPress.com plugins need a paid plan. You can still add Stubli by hand.' ); }
+				throw new Error( T.installFailed || 'Stubli couldn\'t be added to your site this time. You can add it by hand instead.' );
+			} ).then( function ( p ) {
+				tick( 'add', 'is-done' ); tick( 'on', 'is-now' );
+				return 'active' === p.status ? p : api( 'POST', 'wp/v2/plugins/' + p.plugin, { status: 'active' } );
+			} ).then( function () {
+				tick( 'on', 'is-done' ); tick( 'me', 'is-now' );
+				return api( 'GET', 'stubli/v1/setup' );
+			} ).then( function ( st ) {
+				if ( st && st.done ) { keptOld = true; return null; }
+				if ( ! me.name ) { return null; }
+				var c = { name: me.name, interests: me.likes, step: 3 };
+				if ( st && st.accents && st.accents.some( function ( a ) { return a.key === me.colour; } ) ) { c.accent = me.colour; }
+				return api( 'POST', 'stubli/v1/setup', c ).then( function () {
+					if ( ! me.photo ) { return null; }
+					var fd = new FormData(); fd.append( 'photo', photoBlob(), 'photo.jpg' );
+					return api( 'POST', 'stubli/v1/setup/photo', null, fd ).catch( function () {} );
+				} );
+			} ).then( function () {
+				tick( 'me', 'is-done' ); tick( 'key', 'is-now' );
+				return dropKey();
+			} ).then( function ( gone ) {
+				tick( 'key', gone ? 'is-done' : 'is-bad' );
+				gs.querySelector( '[data-gs-key-left]' ).hidden = !! gone;
+				var kept = keptOld;
+				key = null;
+				// The answers did their job: nothing of them stays on this device but the address.
+				try { localStorage.removeItem( 'stubli-gs-me' ); } catch ( e ) {}
+				mem.set( 'stubli-gs-site', base ); mem.set( 'stubli-gs-step', 'ready' );
+				gs.querySelector( '[data-gs-ready-host]' ).textContent = base.replace( /^https?:\/\//, '' );
+				gs.querySelector( '[data-gs-ready-kept]' ).hidden = ! kept;
+				gs.querySelector( '[data-gs-app]' ).href = base + '/app/' + ( invite && ! kept ? '?stubli_invite=' + encodeURIComponent( invite.url ) : '' ) + '#' + ( kept ? 'home' : 'setup' );
+				gs.removeAttribute( 'data-gs-running' );
+				location.hash = '#gs-ready';
+			} ).catch( function ( e ) { fail( e.message ); } );
+		};
+		if ( key && key.site ) { run(); }
+		else if ( 'declined' === back && conn ) { var sv = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv ) { cs = sv; conn.addr.value = sv.host; look( sv ).then( function () { if ( cs && cs.auth ) { connState( 'declined' ); } } ); } }
+		else if ( conn ) { var sv2 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv2 ) { conn.addr.value = sv2.host; } }
+		// Back from the Approve screen: show Making your Stubli (or Connect) now; the page first showed where it was.
+		if ( back ) { show( false ); }
+		// Ready, coming back later: the address is all we know.
+		var rh = gs.querySelector( '[data-gs-ready-host]' );
+		if ( rh && ! rh.textContent ) { var sv3 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv3 ) { rh.textContent = sv3.host; gs.querySelector( '[data-gs-app]' ).href = sv3.base + '/app/'; } }
 		if ( wp ) {
 			var find = wp.querySelector( '[data-gs-find]' ), found = wp.querySelector( '[data-gs-found]' ), site = null, checking = false;
 			var setState = function ( on ) {
@@ -206,7 +437,11 @@
 				found.querySelector( '[data-gs-host]' ).textContent = site.host;
 				// Their own address, not wordpress.com: that would open the WordPress or Jetpack app on a phone that has it.
 				found.querySelector( '[data-gs-add]' ).href = site.base + '/wp-admin/plugin-install.php?tab=plugin-information&plugin=stubli';
-				var open = site.base + '/app/' + ( invite ? '?stubli_invite=' + encodeURIComponent( invite.url ) : '' ) + '#setup';
+				// Your answers ride along (name, likes, colour; not the photo), for the app to fill in.
+				var qs = [];
+				if ( invite ) { qs.push( 'stubli_invite=' + encodeURIComponent( invite.url ) ); }
+				if ( me.name ) { qs.push( 'stubli_me=' + encodeURIComponent( JSON.stringify( { n: me.name, l: me.likes, c: me.colour } ) ) ); }
+				var open = site.base + '/app/' + ( qs.length ? '?' + qs.join( '&' ) : '' ) + '#setup';
 				found.querySelector( '[data-gs-open]' ).href = open;
 				setState( false );
 				check();

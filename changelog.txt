@@ -2,6 +2,15 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.53.1 =
+* Your page's top bar no longer shows starter pages you never edited, such as WordPress.com's example About page. Edit one and it shows again.
+* Wording: "leave a tip", and the setup's Say hello says "so Celestine knows you've joined".
+
+= 0.53.0 =
+* News from Stubli: short notes about new features and safety updates, in What's new. Off unless you turn it on: in setup, once in What's new, or in You → Settings and more. When on, your site checks stubli.app once a day and sends nothing about you or your visitors.
+* Tell a friend about Stubli: share a link from People or Settings and more, so a friend can make their own. Stubli doesn't see who you send it to.
+* The Library card and the thank-you after a note show "Make your Stubli" only if you said yes to "Help friends find Stubli?", like the "Made with Stubli" line.
+
 = 0.52.8 =
 * Videos: YouTube and Vimeo videos in your journal play again when you press play.
 * Videos: only a YouTube or Vimeo link on a line of its own becomes a video. A link inside a sentence stays a link, as in WordPress.
