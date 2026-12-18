@@ -1059,3 +1059,21 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-you-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; color: var(--accent-text, var(--accent)); font-weight: 600; text-decoration: none; }
 .a-you-link a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
 .a-ab-sub { margin-top: 10px; }
+
+/* Find in Libraries (0.62.0): a search box on the Library screen, results as rows that open in place. */
+.a-find-form { display: flex; gap: 8px; align-items: center; }
+.a-find-form .a-field { flex: 1; min-width: 0; }
+.a-find-card .a-help { margin: 8px 0 0; }
+.a-find-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.a-find-row { background: var(--surface); border-radius: 14px; }
+.a-find-pick { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px; min-height: 44px; cursor: pointer; color: var(--ink); border-radius: 14px; }
+.a-find-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.a-find-pick .a-lib-cover { width: 48px; flex-shrink: 0; }
+.a-find-pick .a-lib-nocover { font-size: 20px; }
+.a-find-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 15px; line-height: 1.3; }
+.a-find-txt .a-lib-t { font-weight: 600; overflow-wrap: anywhere; }
+.a-find-txt .muted { font-size: 13px; overflow-wrap: anywhere; }
+.a-find-more { padding: 0 12px 12px; }
+.a-find-more p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.a-find-more .a-actions { flex-wrap: wrap; }
+.a-find-end { text-align: center; margin: 16px 0 0; }

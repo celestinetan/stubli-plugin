@@ -582,6 +582,7 @@
 		if ( ! /^library\/of\//.test( h ) ) { lib.of = null; lib.ofSel = 0; }
 		if ( ! /^library\/(new|\d+\/edit)/.test( h ) ) { lib.draft = null; }
 		if ( h === 'library' ) { return viewLibrary(); }
+		if ( h === 'library/find' ) { return viewLibraryFind(); }
 		if ( h === 'library/where' ) { return viewLibraryWhere(); }
 		if ( h === 'library/order' ) { return viewLibraryOrder(); }
 		if ( h === 'library/add' ) { return viewLibraryKinds(); }
@@ -2730,7 +2731,7 @@
 		return out.filter( function ( s ) { return s.idx.length; } );
 	}
 	/* ── Library (0.46.0, Celestine 9–10 Nov): the things you're happy to lend. 0.47.0: games, tools and more; Now reading; friends only ── */
-	var lib = { loaded: false, settings: { on: false, area: '', handover: '' }, books: [], people: [], msg: '', found: null, scanning: null, kind: 'all', photo: null, of: null, news: { incoming: [], borrowed: [] } };
+	var lib = { loaded: false, settings: { on: false, area: '', handover: '' }, books: [], people: [], msg: '', found: null, scanning: null, kind: 'all', photo: null, of: null, news: { incoming: [], borrowed: [] }, find: { q: '', kind: '', res: null, busy: false, err: '', open: '', msg: '' } };
 	// Asking to borrow between Stublis (0.48.0): requests that came in, and what you asked for or have.
 	function libNews() {
 		return send( 'GET', 'library/news' ).then( function ( r ) { lib.news = r && r.incoming ? r : { incoming: [], borrowed: [] }; return lib.news; }, function () { return lib.news; } );
@@ -2955,8 +2956,9 @@
 					} ).join( '' ) + '</ul><p class="a-help">' + __( 'Only you see who has something. Visitors see "On loan".', 'stubli' ) + '</p>' : '<p class="muted">' + __( 'Nothing on the shelf yet. Add a book, a game, a tool or something else to start.', 'stubli' ) + '</p>' ) +
 				'</section>';
 		}
-		root.innerHTML = arrangeHead( '#you', __( 'Library', 'stubli' ) ) + '<main class="a-main" id="main">' + libBorrowedCard() + body + '</main>';
+		root.innerHTML = arrangeHead( '#you', __( 'Library', 'stubli' ) ) + '<main class="a-main" id="main">' + libFindForm( '' ) + libBorrowedCard() + body + '</main>';
 		lib.msg = '';
+		libBindFindForm();
 		libBindBorrowed( viewLibrary );
 		var on = $( '[data-lib-on]' ); if ( on ) { on.addEventListener( 'click', function () { on.disabled = true; libSaveSettings( { on: true }, __( 'Your Library is on. Add the first thing you\'d lend.', 'stubli' ), function () { location.hash = '#library/where'; } ); } ); }
 		$$( '[data-lib-kind]' ).forEach( function ( c ) { c.addEventListener( 'click', function () { lib.kind = c.dataset.libKind; viewLibrary(); } ); } );
@@ -3176,6 +3178,91 @@
 			e.target.disabled = true;
 			send( 'DELETE', 'library/' + id ).then( function () { lib.books = lib.books.filter( function ( x ) { return x.id !== id; } ); lib.msg = _f( __( 'Took %s off your shelf.', 'stubli' ), b.title ); location.hash = '#library'; } );
 		} );
+	}
+	// Find in Libraries (0.62.0): search the Libraries of the people you follow and the people they follow.
+	function libFindForm( q ) {
+		return '<section class="a-card a-find-card"><form class="a-find-form" role="search" data-find-form><label class="sr" for="a-find-q">' + __( 'Find something nearby', 'stubli' ) + '</label>' +
+			'<input id="a-find-q" class="a-field" type="search" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="' + esc( __( 'Find something nearby', 'stubli' ) ) + '" value="' + esc( q ) + '">' +
+			'<button type="submit" class="a-btn quiet">' + __( 'Find', 'stubli' ) + '</button></form>' +
+			'<p class="a-help">' + __( 'Searches the Libraries of the people you follow, and the people they follow.', 'stubli' ) + '</p></section>';
+	}
+	function libBindFindForm() {
+		var f = $( '[data-find-form]' );
+		if ( ! f ) { return; }
+		f.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			var q = $( '#a-find-q' ).value.trim();
+			if ( q.length < 2 && ! lib.find.kind ) { $( '#a-find-q' ).focus(); return; }
+			libFindRun( q, lib.find.kind );
+		} );
+	}
+	function libFindRun( q, kind, keepMsg ) {
+		var fd = lib.find;
+		if ( ! keepMsg ) { fd.msg = ''; }
+		fd.q = q; fd.kind = kind || ''; fd.res = null; fd.err = ''; fd.open = ''; fd.busy = true;
+		if ( location.hash !== '#library/find' ) { location.hash = '#library/find'; } else { viewLibraryFind(); }
+		send( 'GET', 'library/find?q=' + encodeURIComponent( q ) + '&kind=' + encodeURIComponent( fd.kind ) ).then( function ( r ) {
+			if ( fd.q !== q || fd.kind !== ( kind || '' ) ) { return; }
+			fd.busy = false; fd.res = ( r && r.results ) || [];
+			if ( location.hash === '#library/find' ) { viewLibraryFind(); }
+		}, function ( e ) {
+			fd.busy = false; fd.err = e.message;
+			if ( location.hash === '#library/find' ) { viewLibraryFind(); }
+		} );
+	}
+	function viewLibraryFind() {
+		var fd = lib.find, res = fd.res || [];
+		if ( ! pp.loaded && ! fd.ppAsked ) { fd.ppAsked = true; loadFollows().then( function () { if ( location.hash === '#library/find' ) { viewLibraryFind(); } } ); }
+		var kinds = '<div class="a-chips a-lib-chips" role="group" aria-label="' + esc( __( 'Show', 'stubli' ) ) + '"><button type="button" class="a-chip" aria-pressed="' + ( ! fd.kind ) + '" data-find-kind="">' + __( 'All', 'stubli' ) + '</button>' +
+			libKinds().map( function ( k ) { var on = fd.kind === k[ 0 ]; return '<button type="button" class="a-chip a-lib-chip' + ( on ? ' is-on' : '' ) + '" aria-pressed="' + on + '" data-find-kind="' + k[ 0 ] + '"' + ( on ? '' : ' aria-label="' + esc( k[ 3 ] ) + '" title="' + esc( k[ 3 ] ) + '"' ) + '><span aria-hidden="true">' + k[ 5 ] + '</span>' + ( on ? ' ' + esc( k[ 3 ] ) : '' ) + '</button>'; } ).join( '' ) + '</div>';
+		var list = '';
+		if ( fd.busy ) {
+			list = '<p class="muted" role="status">' + __( 'Looking…', 'stubli' ) + '</p>';
+		} else if ( fd.err ) {
+			list = '<div class="a-notice" role="alert">' + esc( fd.err ) + '</div>';
+		} else if ( fd.res && ! res.length ) {
+			list = '<section class="a-card"><p><strong>' + ( fd.q ? esc( _f( __( 'Nobody you follow has “%s” listed.', 'stubli' ), fd.q ) ) : __( 'Nothing like that in the Libraries of the people you follow.', 'stubli' ) ) + '</strong></p>' +
+				( pp.loaded && ! pp.list.length ? '<p class="muted">' + __( 'Follow some people first: this searches their Libraries.', 'stubli' ) + '</p><a class="a-btn quiet" href="#discover">' + __( 'Open People', 'stubli' ) + '</a>' : '<p class="muted">' + __( 'Try another word, or write to the people you follow.', 'stubli' ) + '</p>' ) + '</section>';
+		} else if ( res.length ) {
+			list = '<ul class="a-find-list">' + res.map( function ( r ) {
+				var b = r.item, key = originOf( r.site ) + '|' + b.id, open = fd.open === key, first = libFirst( r.name ) || hostOf( r.site );
+				var badge = b.onLoan ? __( 'On loan', 'stubli' ) : ( b.reading ? __( 'Now reading', 'stubli' ) : ( b.friends ? __( 'For friends', 'stubli' ) : '' ) );
+				var who = [ first, r.area ].filter( Boolean ).join( ' · ' ) + ( r.via && r.via.length ? ' · ' + _f( __( 'via %s', 'stubli' ), r.via.join( ', ' ) ) : '' );
+				var more = '';
+				if ( open ) {
+					more = '<div class="a-find-more">' + ( b.note ? '<p>' + esc( b.note ) + '</p>' : '' );
+					if ( r.follow ) {
+						more += b.onLoan ? '<p class="muted">' + __( 'On loan just now.', 'stubli' ) + '</p>' : '';
+						more += '<div class="a-actions"><a class="a-btn" href="#library/of/' + r.follow + '" data-find-of="' + b.id + '">' + ( b.onLoan || b.reading ? esc( _f( __( 'Open %s\'s Library', 'stubli' ), first ) ) : __( 'Ask to borrow', 'stubli' ) ) + '</a></div>';
+					} else {
+						more += '<p class="a-help">' + esc( _f( __( 'Follow %1$s to ask. Once %1$s follows you back, you can ask from here.', 'stubli' ), first ) ) + '</p>' +
+							'<div class="a-actions"><button type="button" class="a-btn" data-find-follow="' + esc( r.site ) + '">' + esc( _f( __( 'Follow %s', 'stubli' ), first ) ) + '</button><a class="a-btn quiet" href="' + esc( r.site.replace( /\/?$/, '/' ) + 'library/' ) + '" target="_blank" rel="noopener">' + esc( _f( __( 'See %s\'s Library', 'stubli' ), first ) ) + '</a></div>';
+					}
+					more += '</div>';
+				}
+				return '<li class="a-find-row' + ( open ? ' is-open' : '' ) + '"><button type="button" class="a-find-pick" aria-expanded="' + open + '" data-find-open="' + esc( key ) + '">' + libCover( b ) +
+					'<span class="a-find-txt"><span class="a-lib-t">' + esc( b.title ) + '</span><span class="muted">' + esc( b.author || libKind( b.kind )[ 4 ] ) + ( badge ? ' · ' + esc( badge ) : '' ) + '</span><span class="muted">' + esc( who ) + '</span></span></button>' + more + '</li>';
+			} ).join( '' ) + '</ul><p class="muted a-find-end">' + __( 'That\'s everything for now.', 'stubli' ) + '</p>';
+		}
+		root.innerHTML = arrangeHead( '#library', __( 'Find nearby', 'stubli' ) ) + '<main class="a-main" id="main">' + libFindForm( fd.q ) + kinds +
+			( fd.msg ? '<div class="a-notice calm" role="status">' + esc( fd.msg ) + '</div>' : '' ) + list + '</main>';
+		libBindFindForm();
+		$$( '[data-find-kind]' ).forEach( function ( c ) { c.addEventListener( 'click', function () {
+			var q = $( '#a-find-q' ).value.trim(), k = c.dataset.findKind;
+			if ( q.length < 2 && ! k ) { lib.find.kind = ''; lib.find.res = null; viewLibraryFind(); return; }
+			libFindRun( q, k );
+		} ); } );
+		$$( '[data-find-open]' ).forEach( function ( c ) { c.addEventListener( 'click', function () { fd.open = fd.open === c.dataset.findOpen ? '' : c.dataset.findOpen; viewLibraryFind(); var row = $( '.a-find-row.is-open' ); if ( row ) { row.scrollIntoView( { block: 'nearest' } ); } } ); } );
+		$$( '[data-find-of]' ).forEach( function ( a ) { a.addEventListener( 'click', function () { lib.of = null; lib.ofSel = +a.dataset.findOf; } ); } );
+		$$( '[data-find-follow]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			b.disabled = true;
+			var r = res.filter( function ( x ) { return x.site === b.dataset.findFollow; } )[ 0 ], first = r ? ( libFirst( r.name ) || hostOf( r.site ) ) : '';
+			send( 'POST', 'follows', { url: b.dataset.findFollow } ).then( function () {
+				pp.loaded = false;
+				fd.msg = _f( __( 'You\'re following %1$s. Once %1$s follows you back, you can ask to borrow.', 'stubli' ), first );
+				libFindRun( fd.q, fd.kind, true );
+			}, function ( e ) { b.disabled = false; fd.msg = e.message; viewLibraryFind(); } );
+		} ); } );
 	}
 	// What you can do with one of their things: ask to borrow it (0.48.0), or write to them.
 	function libAskBits( o, sel, fid, first ) {

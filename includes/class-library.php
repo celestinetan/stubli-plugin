@@ -579,6 +579,18 @@ class Library {
 		if ( empty( $data['on'] ) ) {
 			return $base + array( 'on' => false );
 		}
+		return $base + self::clean_shelf( $data, $base['name'] );
+	}
+
+	/**
+	 * Another site's shelf (its GET /library/shelf answer), cut down to what the app shows, every field cleaned.
+	 * Used for one person's Library and for Find in Libraries (0.62.0).
+	 *
+	 * @param array  $data Their answer, already checked to be an array with 'on'.
+	 * @param string $name Name to use when they give none.
+	 * @return array { on, name, area, handover, friend, items }
+	 */
+	public static function clean_shelf( array $data, $name = '' ) {
 		$items = array();
 		foreach ( array_slice( (array) ( $data['items'] ?? array() ), 0, self::MAX ) as $b ) {
 			if ( ! is_array( $b ) ) {
@@ -599,9 +611,9 @@ class Library {
 				'just'    => ! empty( $b['just'] ),
 			);
 		}
-		return $base + array(
+		return array(
 			'on'       => true,
-			'name'     => sanitize_text_field( (string) ( $data['name'] ?? $base['name'] ) ),
+			'name'     => sanitize_text_field( (string) ( $data['name'] ?? $name ) ),
 			'area'     => mb_substr( sanitize_text_field( (string) ( $data['area'] ?? '' ) ), 0, 80 ),
 			'handover' => mb_substr( sanitize_text_field( (string) ( $data['handover'] ?? '' ) ), 0, 140 ),
 			'friend'   => ! empty( $data['friend'] ),
