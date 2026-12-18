@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * Routes under /wp-json/og/v1/.
  *
  * Public:  GET profile, following, journal, guestbook, posts/{id}/comments
- * Owner:   follows, sync, feed, comments, posts, journal (write), queue,
+ * Owner:   follows, friend, sync, feed, comments, posts, journal (write), queue,
  *          guest book pins, blocks, settings, activity
  */
 class Rest {
@@ -410,6 +410,8 @@ class Rest {
 				),
 			)
 		);
+		// A friend's page in the app (0.63.0): their name, picture, bio and recent posts, from what Home keeps.
+		self::route( '/friend/(?P<id>\d+)', WP_REST_Server::READABLE, static fn( WP_REST_Request $r ) => self::respond( Follows::page( (int) $r['id'] ) ), false, $id );
 		self::route( '/sync', WP_REST_Server::CREATABLE, static fn() => rest_ensure_response( array( 'new_items' => Sync::poll_all() ) ) );
 		self::route(
 			'/feed',

@@ -276,6 +276,8 @@ label.a-tool { position: relative; }
 .a-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--surface); }
 .a-track::-webkit-scrollbar { display: none; }
 .a-track img { flex: 0 0 100%; width: 100%; max-height: 80vh; object-fit: contain; scroll-snap-align: center; }
+/* Room kept for a photo before it loads (4:5, the usual shape; its own shape once loaded), so going Back lands where you were (0.63.0). */
+.a-track img { aspect-ratio: auto 4 / 5; }
 .a-photos.has-note img { filter: blur(28px) saturate(.7); }
 .a-count-pill { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(28,25,22,.62); color: #fff; font-size: 12px; font-weight: 600; }
 .a-reveal { position: absolute; inset: 0; border: 0; background: transparent; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; }
@@ -1071,3 +1073,28 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-find-more p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .a-find-more .a-actions { flex-wrap: wrap; }
 .a-find-end { text-align: center; margin: 16px 0 0; }
+
+/* A friend's page in the app (0.63.0, DESIGN.md §29): the bar stays, no slide between screens, tiles keep their place while photos load. */
+.a-item-face { display: inline-flex; flex: none; border-radius: 50%; }
+.a-item-who { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
+.a-people-name { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 -14px; max-width: 100%; color: inherit; text-decoration: none; }
+.a-people-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-fr-top h1 { min-width: 0; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-fr-out { font-size: 20px; line-height: 1; color: var(--ink); }
+.a-fr-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
+.a-fr-head > img, .a-fr-head > .a-av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; background: var(--field); font-size: 20px; }
+.a-fr-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.a-fr-who strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.a-fr-who small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-fr-state { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; }
+.a-fr-bio { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.a-fr-grid { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.a-fr-grid li { position: relative; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--field); }
+.a-fr-grid a { display: block; width: 100%; height: 100%; }
+.a-fr-grid a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 6px; }
+.a-fr-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.a-fr-grid img.is-noted { filter: blur(12px); transform: scale(1.1); }
+.a-fr-play { position: absolute; top: 6px; right: 6px; display: inline-flex; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.a-fr-none { margin: 18px 0 0; text-align: center; }
+.a-fr-skel { aspect-ratio: 4 / 5; margin: 0 -20px; background: var(--surface); }
+.a-fr-one .a-item { margin-top: 4px; }

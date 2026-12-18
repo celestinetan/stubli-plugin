@@ -2,6 +2,9 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.55.0 =
+* Letters now sit in the app's bottom bar, where a new letter is easier to notice. People moved to the top right corner.
+
 = 0.54.0 =
 * Letters are quicker to write: New letter in the app's Letters, and Write next to each person you follow.
 * On someone's page, the envelope, Follow and the other "from your own Stubli" links open your own app straight away once your device knows your Stubli. No address form in between.

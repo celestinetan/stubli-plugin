@@ -260,9 +260,10 @@ class Sync {
 	 * @param string $list_name Optional tab; '' for All.
 	 * @param int    $page      1-based page.
 	 * @param int    $per_page  Items per page.
+	 * @param int    $follow_id Optional: one followed site only (a friend's page in the app, 0.63.0), with the same rules as Home.
 	 * @return array[]
 	 */
-	public static function reader_feed( $list_name = '', $page = 1, $per_page = 20 ) {
+	public static function reader_feed( $list_name = '', $page = 1, $per_page = 20, $follow_id = 0 ) {
 		global $wpdb;
 		$items   = Install::items_table();
 		$follows = Install::follows_table();
@@ -275,13 +276,15 @@ class Sync {
 			$wpdb->prepare(
 				"SELECT i.*, f.name AS author_name, f.avatar_url AS author_avatar, f.site_url AS author_url, f.list_name AS list_name
 				FROM %i i INNER JOIN %i f ON f.id = i.follow_id
-				WHERE f.muted = 0 AND ( %s = '' OR f.list_name = %s )
+				WHERE f.muted = 0 AND ( %s = '' OR f.list_name = %s ) AND ( %d = 0 OR f.id = %d )
 				ORDER BY i.published DESC
 				LIMIT %d OFFSET %d",
 				$items,
 				$follows,
 				$list_name,
 				$list_name,
+				(int) $follow_id,
+				(int) $follow_id,
 				(int) $per_page,
 				$offset
 			),

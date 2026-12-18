@@ -17,6 +17,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class Follows {
 
+	/** Posts on a friend's page in the app (0.63.0): the newest, as many as Home keeps per site. */
+	const PAGE_ITEMS = 30;
+
+	/** Bios of the sites we follow, follow ID => text, read from their profile when it's refreshed. */
+	const BIOS = 'stubli_their_bios';
+
 	/**
 	 * Discover a Stubli site from any of its URLs.
 	 *
@@ -200,6 +206,13 @@ class Follows {
 			if ( $fresh ) {
 				$wpdb->update( Install::follows_table(), $fresh, array( 'id' => (int) $follow['id'] ) );
 			}
+			// Their bio, for their page in the app (0.63.0). Plain text only.
+			$bios = (array) get_option( self::BIOS, array() );
+			$bio  = mb_substr( sanitize_textarea_field( (string) ( $data['bio'] ?? '' ) ), 0, 300 );
+			if ( ( $bios[ (int) $follow['id'] ] ?? '' ) !== $bio ) {
+				$bios[ (int) $follow['id'] ] = $bio;
+				update_option( self::BIOS, array_filter( $bios, 'strlen' ), false );
+			}
 		}
 		if ( is_array( $data ) && ! empty( $data['following'] ) && self::origin( $data['following'] ) === $origin ) {
 			$endpoint = esc_url_raw( $data['following'] );
@@ -257,7 +270,63 @@ class Follows {
 			Friends::forget( $row['site_url'] );
 		}
 		$wpdb->delete( Install::items_table(), array( 'follow_id' => (int) $id ), array( '%d' ) );
+		$bios = (array) get_option( self::BIOS, array() );
+		if ( isset( $bios[ (int) $id ] ) ) {
+			unset( $bios[ (int) $id ] );
+			update_option( self::BIOS, $bios, false );
+		}
 		return (bool) $wpdb->delete( Install::follows_table(), array( 'id' => (int) $id ), array( '%d' ) );
+	}
+
+	/**
+	 * A friend's page in the app (0.63.0, Celestine 18 Dec): who they are and their recent posts, only from
+	 * what this site already keeps for Home. Nothing is fetched from their site. Blocked sites have no page.
+	 *
+	 * @param int $id Follow ID.
+	 * @return array|WP_Error { id, name, address, avatar, bio, site_url, following, items }
+	 */
+	public static function page( $id ) {
+		$follow = self::get( (int) $id );
+		if ( ! $follow || Moderation::is_blocked( $follow['site_url'] ) ) {
+			return new WP_Error( 'stubli_not_found', __( 'You don\'t follow that site.', 'stubli' ), array( 'status' => 404 ) );
+		}
+		$demo  = Demo::on() && Demo::person( $follow['site_url'] );
+		$bios  = (array) get_option( self::BIOS, array() );
+		$bio   = (string) ( $bios[ (int) $follow['id'] ] ?? ( $demo ? ( Demo::person( $follow['site_url'] )['bio'] ?? '' ) : '' ) );
+		$items = Sync::reader_feed( '', 1, self::PAGE_ITEMS, (int) $follow['id'] );
+		return array(
+			'id'        => (int) $follow['id'],
+			'name'      => (string) $follow['name'],
+			'address'   => (string) wp_parse_url( $follow['site_url'], PHP_URL_HOST ),
+			'avatar'    => (string) $follow['avatar_url'],
+			'bio'       => $bio,
+			'site_url'  => (string) $follow['site_url'],
+			'following' => true,
+			'items'     => self::page_items( $items, (int) $follow['id'], $demo || '' !== Friends::key_from( $follow['site_url'] ) ),
+		);
+	}
+
+	/**
+	 * Which of Home's posts go on a friend's page: only that site's, only photo posts, and friends-only
+	 * posts only while that site still lets us see them (it gave us its key), as in Home.
+	 *
+	 * @param array[] $items        Posts from Sync::reader_feed(), newest first.
+	 * @param int     $follow_id    The followed site.
+	 * @param bool    $friends_open That site still gives us its friends-only posts.
+	 * @return array[]
+	 */
+	public static function page_items( array $items, $follow_id, $friends_open ) {
+		$out = array();
+		foreach ( $items as $it ) {
+			if ( (int) ( $it['follow'] ?? 0 ) !== (int) $follow_id || '' === (string) ( $it['image'] ?? '' ) ) {
+				continue;
+			}
+			if ( 'friends' === (string) ( $it['audience'] ?? '' ) && ! $friends_open ) {
+				continue;
+			}
+			$out[] = $it;
+		}
+		return $out;
 	}
 
 	/**

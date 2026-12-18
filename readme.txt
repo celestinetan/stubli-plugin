@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.62.1
+Stable tag: 0.63.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.63.0 =
+* App: tap the name of someone you follow to see their page inside the app: their picture, bio and recent photos, with the bottom bar still there. Tap a photo to see it larger and comment. Their Journal, Guest book, Favourites and Library open on their own site.
+
 = 0.62.1 =
 * A quieter look: every tab is the same calm colour and always shows its name, in normal capitals, and the row slides sideways on a phone. Collection tabs can have up to 10 characters. Visitors see your page in the Light or Paper you chose.
 
@@ -174,9 +177,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.55.1 =
 * Letters are now written and read in the same font as the rest of the app, which is easier to read on a phone.
-
-= 0.55.0 =
-* Letters now sit in the app's bottom bar, where a new letter is easier to notice. People moved to the top right corner.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

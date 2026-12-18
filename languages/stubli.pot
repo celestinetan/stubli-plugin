@@ -547,6 +547,7 @@ msgid "With %s"
 msgstr ""
 
 #: includes/class-archive.php:412
+#: assets/app/app.js:2415
 msgid "No photos yet."
 msgstr ""
 
@@ -7007,4 +7008,9 @@ msgstr ""
 #: assets/app/app.js:4899
 #: assets/app/app.js:4916
 msgid "Sign in"
+msgstr ""
+
+#. translators: %s: the name of someone you follow. Label of the ↗ link to their own website, on their page in the app.
+#: assets/app/app.js:2400
+msgid "See %s's page"
 msgstr ""
