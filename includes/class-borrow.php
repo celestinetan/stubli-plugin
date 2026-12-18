@@ -29,7 +29,7 @@ class Borrow {
 	const OUT      = 'stubli_lib_borrowed';
 	const MAX      = 200;
 	const NOTE_MAX = 280;
-	const TYPES    = array( 'ask', 'yes', 'no', 'given', 'back' );
+	const TYPES    = array( 'ask', 'yes', 'no', 'given', 'back', 'help' );
 
 	/**
 	 * Hooks.
@@ -215,6 +215,8 @@ class Borrow {
 				return self::asked( $who, $item, (string) ( $p['note'] ?? '' ) );
 			case 'given':
 				return self::given_back( $who, $item );
+			case 'help':
+				return self::answered( $who, $item, 'yes', array( 'skill' => true ) + $p );
 			default:
 				return self::answered( $who, $item, $type, $p );
 		}
@@ -275,8 +277,11 @@ class Borrow {
 		);
 		self::keep( self::IN, $list );
 		self::push(
-			/* translators: 1: a name, 2: what they'd like to borrow */
-			sprintf( __( '%1$s asks to borrow %2$s', 'stubli' ), $who['name'], $b['title'] ),
+			'skill' === $b['kind']
+				/* translators: 1: a name, 2: a skill, like Bike repairs */
+				? sprintf( __( '%1$s would like help with %2$s', 'stubli' ), $who['name'], $b['title'] )
+				/* translators: 1: a name, 2: what they'd like to borrow */
+				: sprintf( __( '%1$s asks to borrow %2$s', 'stubli' ), $who['name'], $b['title'] ),
 			'#whatsnew'
 		);
 		return array( 'ok' => true );
@@ -326,7 +331,22 @@ class Borrow {
 		}
 		$r    = $list[ $at ];
 		$book = get_post( $r['item'] );
-		if ( 'lend' === $action && 'open' === $r['state'] ) {
+		if ( 'help' === $action && 'open' === $r['state'] ) {
+			// A skill (0.64.0): nothing is lent. Their site hears you're happy to help, and you write to them to agree a
+			// time. A site from before 0.64.0 doesn't know this message; your letter still reaches them, so that's no error.
+			self::send(
+				$r['site'],
+				array(
+					'type'  => 'help',
+					'item'  => $r['item'],
+					'title' => $r['title'],
+				)
+			);
+			$list[ $at ]['state'] = 'helping';
+		} elseif ( 'lend' === $action && 'open' === $r['state'] ) {
+			if ( 'skill' === ( $r['kind'] ?? '' ) ) {
+				return new \WP_Error( 'stubli_loan_skill', __( 'A skill isn\'t lent: write to whoever asked instead.', 'stubli' ), array( 'status' => 400 ) );
+			}
 			if ( ! $book || Library::TYPE !== $book->post_type ) {
 				return new \WP_Error( 'stubli_borrow_gone', __( 'That isn\'t on your shelf any more.', 'stubli' ), array( 'status' => 404 ) );
 			}
@@ -512,25 +532,32 @@ class Borrow {
 			if ( 'asked' !== $e['state'] ) {
 				return array( 'ok' => true );
 			}
-			$list[ $k ]['state'] = 'yes' === $type ? 'borrowed' : 'declined';
+			$skill               = ! empty( $p['skill'] ) || 'skill' === ( $e['kind'] ?? '' );
+			$list[ $k ]['state'] = 'yes' === $type ? ( $skill ? 'helped' : 'borrowed' ) : 'declined';
 			$list[ $k ]['name']  = $who['name'];
 			$list[ $k ]['seen']  = false;
 			$list[ $k ]['since'] = gmdate( 'Y-m-d' );
-			if ( 'yes' === $type ) {
+			if ( 'yes' === $type && ! $skill ) {
 				$list[ $k ]['title']    = mb_substr( sanitize_text_field( (string) ( $p['title'] ?? $e['title'] ) ), 0, 200 );
 				$list[ $k ]['author']   = mb_substr( sanitize_text_field( (string) ( $p['author'] ?? $e['author'] ) ), 0, 200 );
 				$list[ $k ]['cover']    = esc_url_raw( (string) ( $p['cover'] ?? $e['cover'] ), array( 'https', 'http' ) );
 				$list[ $k ]['handover'] = mb_substr( sanitize_text_field( (string) ( $p['handover'] ?? '' ) ), 0, 140 );
 			}
 			self::keep( self::OUT, $list );
-			self::push(
-				'yes' === $type
+			if ( $skill ) {
+				$title = 'yes' === $type
+					/* translators: 1: a name, 2: a skill, like Bike repairs */
+					? sprintf( __( '%1$s is happy to help with %2$s', 'stubli' ), $who['name'], $list[ $k ]['title'] )
+					/* translators: 1: a name, 2: a skill, like Bike repairs */
+					: sprintf( __( '%1$s can\'t help with %2$s right now', 'stubli' ), $who['name'], $list[ $k ]['title'] );
+			} else {
+				$title = 'yes' === $type
 					/* translators: 1: a name, 2: the thing */
 					? sprintf( __( '%1$s said yes: %2$s', 'stubli' ), $who['name'], $list[ $k ]['title'] )
 					/* translators: 1: a name, 2: the thing */
-					: sprintf( __( '%1$s can\'t lend %2$s right now', 'stubli' ), $who['name'], $list[ $k ]['title'] ),
-				'#whatsnew'
-			);
+					: sprintf( __( '%1$s can\'t lend %2$s right now', 'stubli' ), $who['name'], $list[ $k ]['title'] );
+			}
+			self::push( $title, '#whatsnew' );
 			return array( 'ok' => true );
 		}
 		return array( 'ok' => true );
@@ -575,7 +602,8 @@ class Borrow {
 			if ( '' !== $key && $e['key'] !== $key ) {
 				continue;
 			}
-			if ( 'declined' === $e['state'] ) {
+			// An answer you've read goes: 'can't right now', and 'happy to help' with a skill (0.64.0), which you agree by letter.
+			if ( in_array( $e['state'], array( 'declined', 'helped' ), true ) ) {
 				unset( $list[ $k ] );
 			} else {
 				$list[ $k ]['seen'] = true;

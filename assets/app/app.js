@@ -587,7 +587,7 @@
 		if ( h === 'library/order' ) { return viewLibraryOrder(); }
 		if ( h === 'library/add' ) { return viewLibraryKinds(); }
 		if ( h === 'library/add/book' ) { return viewLibraryAdd(); }
-		if ( /^library\/new\/(game|tool|electronics|other)$/.test( h ) ) { return viewLibraryBookForm( 0, h.split( '/' )[ 2 ] ); }
+		if ( /^library\/new\/(game|tool|electronics|other|skill)$/.test( h ) ) { return viewLibraryBookForm( 0, h.split( '/' )[ 2 ] ); }
 		if ( /^library\/of\/\d+$/.test( h ) ) { return viewLibraryOf( +h.split( '/' )[ 2 ] ); }
 		if ( /^library\/of\/\d+\/ask\/\d+$/.test( h ) ) { return viewLibraryAsk( +h.split( '/' )[ 2 ], +h.split( '/' )[ 4 ] ); }
 		if ( h === 'library/scan' ) { return viewLibraryScan(); }
@@ -2843,6 +2843,7 @@
 			[ 'game', __( 'A game', 'stubli' ), __( 'Board games, card games, puzzles', 'stubli' ), __( 'Games', 'stubli' ), __( 'Game', 'stubli' ), '🎲' ],
 			[ 'tool', __( 'A tool', 'stubli' ), __( 'Drills, ladders, garden tools', 'stubli' ), __( 'Tools', 'stubli' ), __( 'Tool', 'stubli' ), '🔧' ],
 			[ 'electronics', __( 'Electronics', 'stubli' ), __( 'Cameras, projectors, speakers', 'stubli' ), __( 'Electronics', 'stubli' ), __( 'Electronics', 'stubli' ), '🔌' ],
+			[ 'skill', __( 'A skill', 'stubli' ), __( 'Something you can help with', 'stubli' ), __( 'Skills', 'stubli' ), __( 'Skill', 'stubli' ), '🤝' ],
 			[ 'other', __( 'Something else', 'stubli' ), __( 'A tent, a fondue set, a sewing machine', 'stubli' ), __( 'Other things', 'stubli' ), __( 'Something else', 'stubli' ), '✦' ]
 		];
 	}
@@ -2883,7 +2884,8 @@
 		var day = function ( d ) { return d ? new Date( d + 'T12:00:00' ).toLocaleDateString( undefined, { day: 'numeric', month: 'short' } ) : ''; };
 		return '<section class="a-card"><h2 class="a-caps">' + __( 'Borrowed', 'stubli' ) + '</h2><ul class="a-lib-out">' + mine.map( function ( e ) {
 			var who = libFirst( e.name ) || hostOf( e.site ), line, act = '';
-			if ( e.state === 'asked' ) { line = _f( __( 'You asked %s. Waiting for an answer.', 'stubli' ), who ); }
+			if ( e.state === 'asked' && e.kind === 'skill' ) { line = _f( __( 'You asked %s for help. Waiting for an answer.', 'stubli' ), who ); }
+			else if ( e.state === 'asked' ) { line = _f( __( 'You asked %s. Waiting for an answer.', 'stubli' ), who ); }
 			else if ( e.state === 'returning' ) { line = _f( __( 'You said you\'ve given it back. Waiting for %s to confirm.', 'stubli' ), who ); }
 			else { line = _f( __( 'From %s', 'stubli' ), who ) + ( e.since ? ' · ' + _f( __( 'since %s', 'stubli' ), day( e.since ) ) : '' ); act = '<button type="button" class="a-btn quiet" data-lib-given="' + esc( e.key ) + '">' + __( 'I\'ve given it back', 'stubli' ) + '</button>'; }
 			return '<li><div class="a-lib-book">' + libCover( e ) + '<div><strong>' + esc( e.title ) + '</strong><p class="muted">' + esc( line ) + '</p>' + act + '</div></div></li>';
@@ -2902,7 +2904,12 @@
 		var n = lib.news, cards = [];
 		var who = function ( name, site ) { return '<span class="a-lib-who"><span class="a-lib-av" aria-hidden="true">' + esc( chars( libFirst( name ) || hostOf( site ), 1 ) ) + '</span><strong>' + esc( unent( name ) || hostOf( site ) ) + '</strong></span>'; };
 		n.incoming.forEach( function ( r ) {
-			if ( r.state === 'open' ) {
+			if ( r.state === 'open' && r.kind === 'skill' ) {
+				// A skill (0.64.0): nothing to lend. Write to them agrees a time by letter; Not now says no, no reason needed.
+				cards.push( '<li class="a-lib-req">' + libCover( r ) + '<div>' + who( r.name, r.site ) + ' ' + __( 'would like help with', 'stubli' ) + '<p><strong>' + esc( r.title ) + '</strong></p>' + ( r.note ? '<p class="a-wn-quote">' + esc( r.note ) + '</p>' : '' ) +
+					'<div class="a-actions"><button type="button" class="a-btn" data-lib-act="help" data-lib-id="' + esc( r.id ) + '" data-lib-site="' + esc( r.site ) + '">' + esc( _f( __( 'Write to %s', 'stubli' ), libFirst( r.name ) ) ) + '</button><button type="button" class="a-btn quiet" data-lib-act="decline" data-lib-id="' + esc( r.id ) + '">' + __( 'Not now', 'stubli' ) + '</button></div>' +
+					'<p class="a-help">' + esc( _f( __( '%s hears you\'re happy to help, and you agree a time in Letters.', 'stubli' ), libFirst( r.name ) ) ) + '</p></div></li>' );
+			} else if ( r.state === 'open' ) {
 				cards.push( '<li class="a-lib-req">' + libCover( r ) + '<div>' + who( r.name, r.site ) + ' ' + __( 'asks to borrow', 'stubli' ) + '<p><strong>' + esc( r.title ) + '</strong></p>' + ( r.note ? '<p class="a-wn-quote">' + esc( r.note ) + '</p>' : '' ) +
 					'<div class="a-actions"><button type="button" class="a-btn" data-lib-act="lend" data-lib-id="' + esc( r.id ) + '">' + __( 'Lend it', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-lib-act="decline" data-lib-id="' + esc( r.id ) + '">' + __( 'Not now', 'stubli' ) + '</button></div>' +
 					'<p class="a-help">' + esc( _f( __( 'Lend it marks it "With %s" and sends your hand-over line.', 'stubli' ), libFirst( r.name ) ) ) + '</p></div></li>' );
@@ -2913,7 +2920,14 @@
 		} );
 		n.borrowed.forEach( function ( e ) {
 			if ( e.seen ) { return; }
-			if ( e.state === 'borrowed' ) {
+			if ( e.state === 'helped' ) {
+				cards.push( '<li class="a-lib-req">' + libCover( e ) + '<div>' + who( e.name, e.site ) + ' ' + __( 'is happy to help with', 'stubli' ) + '<p><strong>' + esc( e.title ) + '</strong></p>' +
+					'<div class="a-actions"><a class="a-btn quiet" href="#letters/' + encodeURIComponent( e.site ) + '">' + esc( _f( __( 'Write to %s', 'stubli' ), libFirst( e.name ) ) ) + '</a><button type="button" class="a-text-btn" data-lib-ok="' + esc( e.key ) + '">' + __( 'OK', 'stubli' ) + '</button></div>' +
+					'<p class="a-help">' + esc( _f( __( '%s will write to you to agree a time.', 'stubli' ), libFirst( e.name ) ) ) + '</p></div></li>' );
+			} else if ( e.state === 'declined' && e.kind === 'skill' ) {
+				cards.push( '<li class="a-lib-req is-quiet">' + libCover( e ) + '<div>' + who( e.name, e.site ) + ' ' + __( 'can\'t help with it right now', 'stubli' ) + '<p><strong>' + esc( e.title ) + '</strong></p><p class="a-help">' + __( 'No reason needed. You can ask again another time.', 'stubli' ) + '</p>' +
+					'<button type="button" class="a-text-btn" data-lib-ok="' + esc( e.key ) + '">' + __( 'OK', 'stubli' ) + '</button></div></li>' );
+			} else if ( e.state === 'borrowed' ) {
 				cards.push( '<li class="a-lib-req">' + libCover( e ) + '<div>' + who( e.name, e.site ) + ' ' + __( 'said yes', 'stubli' ) + '<p><strong>' + esc( e.title ) + '</strong></p>' + ( e.handover ? '<p class="a-wn-quote">' + esc( e.handover ) + '</p>' : '' ) +
 					'<div class="a-actions"><a class="a-btn quiet" href="#letters/' + encodeURIComponent( e.site ) + '">' + esc( _f( __( 'Write to %s', 'stubli' ), libFirst( e.name ) ) ) + '</a></div><p class="a-help">' + __( 'It\'s in your Library now, under Borrowed.', 'stubli' ) + '</p></div></li>' );
 			} else if ( e.state === 'declined' ) {
@@ -2928,7 +2942,9 @@
 		$$( '[data-lib-act]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 			$$( '[data-lib-id="' + b.dataset.libId + '"]' ).forEach( function ( x ) { x.disabled = true; } );
 			send( 'POST', 'library/asks/' + b.dataset.libId, { action: b.dataset.libAct } ).then( function ( r ) {
-				lib.news.incoming = lib.news.incoming.filter( function ( x ) { return x.id !== r.id; } ); lib.loaded = false; again();
+				lib.news.incoming = lib.news.incoming.filter( function ( x ) { return x.id !== r.id; } ); lib.loaded = false;
+				if ( b.dataset.libAct === 'help' && b.dataset.libSite ) { location.hash = '#letters/' + encodeURIComponent( b.dataset.libSite ); return; }
+				again();
 			}, function ( err ) { $$( '[data-lib-id="' + b.dataset.libId + '"]' ).forEach( function ( x ) { x.disabled = false; } ); b.insertAdjacentHTML( 'afterend', '<p class="a-help" role="alert">' + esc( err.message ) + '</p>' ); } );
 		} ); } );
 		$$( '[data-lib-ok]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
@@ -3032,7 +3048,7 @@
 	}
 	function viewLibrary() {
 		if ( ! lib.loaded ) { libLoad( function () { if ( location.hash === '#library' ) { viewLibrary(); } } ); return; }
-		if ( ! lib.newsLoaded ) { lib.newsLoaded = true; libNews().then( function () { if ( location.hash === '#library' ) { viewLibrary(); } } ); }
+		if ( ! lib.newsLoaded ) { var kept = lib.msg; lib.newsLoaded = true; libNews().then( function () { if ( location.hash === '#library' ) { lib.msg = lib.msg || kept; viewLibrary(); } } ); } // Keep a just-shown note (Added …) when What's new redraws the screen.
 		var s = lib.settings, body;
 		if ( ! s.on ) {
 			body = '<section class="a-card"><h2>' + __( 'Lend your things?', 'stubli' ) + '</h2><p>' + __( 'Add a Library tab to your page: the books, games and tools you\'re happy to lend, so people nearby can see them. Visitors see when something is on loan, never who has it.', 'stubli' ) + '</p>' +
@@ -3085,7 +3101,7 @@
 		libStopScan();
 		root.innerHTML = arrangeHead( '#library', __( 'Add something', 'stubli' ) ) + '<main class="a-main" id="main"><ul class="a-lib-kinds">' +
 			libKinds().map( function ( k ) { return '<li><a href="' + ( k[ 0 ] === 'book' ? '#library/add/book' : '#library/new/' + k[ 0 ] ) + '"><span class="a-lib-kind-i" aria-hidden="true">' + k[ 5 ] + '</span><span><strong>' + esc( k[ 1 ] ) + '</strong><small class="muted">' + esc( k[ 2 ] ) + '</small></span></a></li>'; } ).join( '' ) +
-			'</ul><p class="a-help">' + __( 'Everything you add can be lent, marked On loan and kept for friends only.', 'stubli' ) + '</p></main>';
+			'</ul><p class="a-help">' + __( 'Things can be lent and marked On loan. A skill is help people can ask you for. Anything can be for friends only.', 'stubli' ) + '</p></main>';
 	}
 	// Adding a book: scan the barcode, type its ISBN, or type it all in.
 	function viewLibraryAdd() {
@@ -3162,23 +3178,23 @@
 		var b = id ? libBook( id ) : ( kind && kind !== 'book' ? { kind: kind, title: '', author: '', year: '', note: '', coverUrl: '' } : ( lib.found || { isbn: '', title: '', author: '', year: '', coverUrl: '', note: '' } ) );
 		if ( ! b ) { location.replace( '#library' ); return; }
 		kind = b.kind || kind || 'book';
-		var isBook = kind === 'book', k = libKind( kind );
+		var isBook = kind === 'book', isSkill = kind === 'skill', k = libKind( kind );
 		if ( ! lib.draft || lib.draft.key !== ( id || kind ) ) { lib.draft = { key: id || kind, friends: !! b.friends, just: false, photo: null, f: null }; }
 		var d = lib.draft;
 		if ( d.f ) { b = Object.assign( {}, b, d.f ); }
 		var cover = d.photo ? d.photo.url : ( d.pick ? d.pick : ( id ? b.cover : b.coverUrl ) );
-		var addLabel = { book: __( 'Add a book', 'stubli' ), game: __( 'Add a game', 'stubli' ), tool: __( 'Add a tool', 'stubli' ), other: __( 'Add something else', 'stubli' ) }[ kind ];
+		var addLabel = { book: __( 'Add a book', 'stubli' ), game: __( 'Add a game', 'stubli' ), tool: __( 'Add a tool', 'stubli' ), electronics: __( 'Add electronics', 'stubli' ), skill: __( 'Add a skill', 'stubli' ), other: __( 'Add something else', 'stubli' ) }[ kind ];
 		root.innerHTML = arrangeHead( id ? '#library/' + id : ( isBook ? '#library/add/book' : '#library/add' ), id ? __( 'Change details', 'stubli' ) : addLabel ) + '<main class="a-main" id="main">' +
 			( lib.msg ? '<div class="a-notice" role="status">' + esc( lib.msg ) + '</div>' : '' ) +
 			'<section class="a-card">' +
 			( isBook ? '' :
 				'<div class="a-lib-photo">' + ( cover ? '<img src="' + esc( cover ) + '" alt="">' : '<span aria-hidden="true">' + k[ 5 ] + '</span>' ) + '</div>' +
-				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( cover ? __( 'Change the photo', 'stubli' ) : __( 'Take a photo or choose one', 'stubli' ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
+				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( cover ? __( 'Change the photo', 'stubli' ) : ( isSkill ? __( 'Add a photo (optional)', 'stubli' ) : __( 'Take a photo or choose one', 'stubli' ) ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
 				'<p class="a-help" data-lib-photo-msg>' + __( 'Tip: check what else is in the picture before you add it.', 'stubli' ) + '</p>' ) +
-			'<label class="a-label" for="a-lb-title">' + ( isBook ? __( 'Title', 'stubli' ) : __( 'Name', 'stubli' ) ) + '</label><input id="a-lb-title" class="a-field" maxlength="200" value="' + esc( b.title ) + '"' + ( isBook ? '' : ' placeholder="' + esc( kind === 'tool' ? __( 'e.g. Cordless drill', 'stubli' ) : kind === 'electronics' ? __( 'e.g. A projector', 'stubli' ) : ( kind === 'game' ? __( 'e.g. a board game\'s name', 'stubli' ) : __( 'e.g. A two-person tent', 'stubli' ) ) ) + '"' ) + '>' +
+			'<label class="a-label" for="a-lb-title">' + ( isBook ? __( 'Title', 'stubli' ) : ( isSkill ? __( 'What can you help with?', 'stubli' ) : __( 'Name', 'stubli' ) ) ) + '</label><input id="a-lb-title" class="a-field" maxlength="200" value="' + esc( b.title ) + '"' + ( isBook ? '' : ' placeholder="' + esc( isSkill ? __( 'e.g. Bike repairs', 'stubli' ) : kind === 'tool' ? __( 'e.g. Cordless drill', 'stubli' ) : kind === 'electronics' ? __( 'e.g. A projector', 'stubli' ) : ( kind === 'game' ? __( 'e.g. a board game\'s name', 'stubli' ) : __( 'e.g. A two-person tent', 'stubli' ) ) ) + '"' ) + '>' +
 			( isBook ? '<label class="a-label" for="a-lb-author">' + __( 'Author (optional)', 'stubli' ) + '</label><input id="a-lb-author" class="a-field" maxlength="200" value="' + esc( b.author ) + '">' +
 				'<label class="a-label" for="a-lb-year">' + __( 'Year (optional)', 'stubli' ) + '</label><input id="a-lb-year" class="a-field" inputmode="numeric" maxlength="4" value="' + esc( b.year ) + '">' : '' ) +
-			'<label class="a-label" for="a-lb-note">' + __( 'A note for borrowers (optional)', 'stubli' ) + '</label><textarea id="a-lb-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( isBook ? __( 'e.g. Lovely for a slow weekend', 'stubli' ) : ( kind === 'tool' ? __( 'e.g. Comes with two batteries', 'stubli' ) : kind === 'electronics' ? __( 'e.g. Charger and cables included', 'stubli' ) : ( kind === 'game' ? __( 'e.g. 2–5 players, ages 8 and up', 'stubli' ) : __( 'e.g. Fits in a backpack', 'stubli' ) ) ) ) + '">' + esc( b.note ) + '</textarea></section>' +
+			'<label class="a-label" for="a-lb-note">' + ( isSkill ? __( 'A short note (optional)', 'stubli' ) : __( 'A note for borrowers (optional)', 'stubli' ) ) + '</label><textarea id="a-lb-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( isBook ? __( 'e.g. Lovely for a slow weekend', 'stubli' ) : isSkill ? __( 'e.g. Punctures, brakes, gears. Weekends, bring the bike.', 'stubli' ) : ( kind === 'tool' ? __( 'e.g. Comes with two batteries', 'stubli' ) : kind === 'electronics' ? __( 'e.g. Charger and cables included', 'stubli' ) : ( kind === 'game' ? __( 'e.g. 2–5 players, ages 8 and up', 'stubli' ) : __( 'e.g. Fits in a backpack', 'stubli' ) ) ) ) + '">' + esc( b.note ) + '</textarea></section>' +
 			( isBook ? '<section class="a-card"><h2 class="a-label">' + __( 'Cover', 'stubli' ) + '</h2>' + ( cover ? '<img class="a-lib-cover a-lib-cover-big" src="' + esc( cover ) + '" alt="">' + ( id || d.photo ? '' : '<p class="a-help">' + __( 'Cover from Open Library. Your Stubli keeps a copy, so visitors load it from your site.', 'stubli' ) + '</p>' ) : '' ) +
 				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( d.photo ? __( 'Change the photo', 'stubli' ) : ( cover ? __( 'Use my own photo of the cover', 'stubli' ) : __( 'Take a photo of the cover', 'stubli' ) ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
 				'<p class="a-help" data-lib-photo-msg>' + ( cover ? '' : ( ! id && lib.found ? __( 'Open Library has no cover for this one. A photo of the front works well.', 'stubli' ) : __( 'Optional. A photo of the front works well.', 'stubli' ) ) ) + '</p>' +
@@ -3237,7 +3253,7 @@
 		var since = b.loan ? day( b.loan.since ) : '', readSince = day( b.reading );
 		var readCard = ! isBook ? '' : ( b.reading ? '<section class="a-card"><p><strong>' + __( 'Now reading', 'stubli' ) + '</strong>' + ( readSince ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), readSince ) ) : '' ) + '</p><button type="button" class="a-btn" data-lb-finish>' + __( 'Finished', 'stubli' ) + '</button><p class="a-help">' + ( b.just ? __( 'It leaves your Library: you were just reading it.', 'stubli' ) : __( 'It goes back on your shelf, ready to lend.', 'stubli' ) ) + '</p></section>' :
 			( b.loan ? '' : '<section class="a-card"><button type="button" class="a-btn quiet" data-lb-read>' + __( 'I\'m reading this', 'stubli' ) + '</button><p class="a-help">' + __( 'It shows under Now reading. While you read it, it isn\'t offered to borrow.', 'stubli' ) + '</p></section>' ) );
-		var lendCard = b.just ? '' : ( b.loan ? '<section class="a-card"><p><strong>' + esc( _f( __( 'With %s', 'stubli' ), b.loan.name ) ) + '</strong>' + ( since ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), since ) ) : '' ) + '</p><p class="a-help">' + __( 'Only you see this. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-back>' + __( 'It\'s back', 'stubli' ) + '</button></section>' :
+		var lendCard = kind === 'skill' ? '<section class="a-card"><p class="a-help">' + __( 'People you follow back can ask you for help with this. You\'ll see it in What\'s new, and you agree the rest in Letters.', 'stubli' ) + '</p></section>' : b.just ? '' : ( b.loan ? '<section class="a-card"><p><strong>' + esc( _f( __( 'With %s', 'stubli' ), b.loan.name ) ) + '</strong>' + ( since ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), since ) ) : '' ) + '</p><p class="a-help">' + __( 'Only you see this. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-back>' + __( 'It\'s back', 'stubli' ) + '</button></section>' :
 			( b.reading ? '' : '<section class="a-card"><h2>' + __( 'Lend it', 'stubli' ) + '</h2><label class="a-label" for="a-lb-who">' + __( 'Who has it? A first name is enough.', 'stubli' ) + '</label><input id="a-lb-who" class="a-field" maxlength="80" list="a-lb-people" autocomplete="off">' +
 				'<datalist id="a-lb-people">' + lib.people.map( function ( p ) { return '<option value="' + esc( p.name ) + '">'; } ).join( '' ) + '</datalist>' +
 				'<p class="a-help">' + __( 'Only you see the name. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-lend>' + __( 'Mark as on loan', 'stubli' ) + '</button></section>' ) );
@@ -3246,7 +3262,7 @@
 			'<section class="a-card"><div class="a-lib-book">' + libCover( b, 'a-lib-cover a-lib-cover-big' ) + '<div><h2>' + esc( b.title ) + '</h2>' + ( b.author || b.year ? '<p class="muted">' + esc( [ b.author, b.year ].filter( Boolean ).join( ' · ' ) ) + '</p>' : '' ) + ( b.note ? '<p>' + esc( b.note ) + '</p>' : '' ) + '</div></div></section>' +
 			readCard + lendCard +
 			'<section class="a-card">' + libAudience( b.friends ) + '</section>' +
-			'<section class="a-card"><div class="a-actions"><a class="a-btn quiet" href="#library/' + id + '/edit">' + __( 'Change details', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-lb-remove>' + __( 'Take it off the shelf', 'stubli' ) + '</button></div></section></main>';
+			'<section class="a-card"><div class="a-actions"><a class="a-btn quiet" href="#library/' + id + '/edit">' + __( 'Change details', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-lb-remove>' + ( kind === 'skill' ? __( 'Take it out of my Library', 'stubli' ) : __( 'Take it off the shelf', 'stubli' ) ) + '</button></div></section></main>';
 		lib.msg = '';
 		var done = function ( saved, msg ) { lib.books = lib.books.map( function ( x ) { return x.id === id ? saved : x; } ); lib.msg = msg; viewLibraryBook( id ); };
 		var fail = function ( e ) { lib.msg = e.message; viewLibraryBook( id ); };
@@ -3332,7 +3348,7 @@
 					more = '<div class="a-find-more">' + ( b.note ? '<p>' + esc( b.note ) + '</p>' : '' );
 					if ( r.follow ) {
 						more += b.onLoan ? '<p class="muted">' + __( 'On loan just now.', 'stubli' ) + '</p>' : '';
-						more += '<div class="a-actions"><a class="a-btn" href="#library/of/' + r.follow + '" data-find-of="' + b.id + '">' + ( b.onLoan || b.reading ? esc( _f( __( 'Open %s\'s Library', 'stubli' ), first ) ) : __( 'Ask to borrow', 'stubli' ) ) + '</a></div>';
+						more += '<div class="a-actions"><a class="a-btn" href="#library/of/' + r.follow + '" data-find-of="' + b.id + '">' + ( b.onLoan || b.reading ? esc( _f( __( 'Open %s\'s Library', 'stubli' ), first ) ) : ( b.kind === 'skill' ? __( 'Ask for help', 'stubli' ) : __( 'Ask to borrow', 'stubli' ) ) ) + '</a></div>';
 					} else {
 						more += '<p class="a-help">' + esc( _f( __( 'Follow %1$s to ask. Once %1$s follows you back, you can ask from here.', 'stubli' ), first ) ) + '</p>' +
 							'<div class="a-actions"><button type="button" class="a-btn" data-find-follow="' + esc( r.site ) + '">' + esc( _f( __( 'Follow %s', 'stubli' ), first ) ) + '</button><a class="a-btn quiet" href="' + esc( r.site.replace( /\/?$/, '/' ) + 'library/' ) + '" target="_blank" rel="noopener">' + esc( _f( __( 'See %s\'s Library', 'stubli' ), first ) ) + '</a></div>';
@@ -3367,6 +3383,12 @@
 	function libAskBits( o, sel, fid, first ) {
 		var mine = lib.news.borrowed.filter( function ( e ) { return hostOf( e.site ) === hostOf( o.site ) && e.item === sel.id; } )[ 0 ];
 		var write = '<a class="a-text-btn" href="#letters/' + encodeURIComponent( o.site ) + '">' + esc( _f( __( 'Write to %s instead', 'stubli' ), first ) ) + '</a>';
+		if ( sel.kind === 'skill' ) {
+			// A skill (0.64.0): ask for help; nothing is lent, so no On loan and no Borrowed.
+			if ( mine && mine.state === 'asked' ) { return '<p class="muted">' + esc( _f( __( 'You asked. %s\'s answer comes to your What\'s new.', 'stubli' ), first ) ) + '</p>' + write; }
+			if ( mine && mine.state === 'helped' ) { return '<p class="muted">' + esc( _f( __( '%s is happy to help. Agree a time in Letters.', 'stubli' ), first ) ) + '</p>' + write; }
+			return '<div class="a-actions"><a class="a-btn" href="#library/of/' + fid + '/ask/' + sel.id + '">' + __( 'Ask for help', 'stubli' ) + '</a></div>' + write;
+		}
 		if ( mine && mine.state === 'asked' ) { return '<p class="muted">' + esc( _f( __( 'You asked. %s\'s answer comes to your What\'s new.', 'stubli' ), first ) ) + '</p>' + write; }
 		if ( mine && ( mine.state === 'borrowed' || mine.state === 'returning' ) ) { return '<p class="muted">' + __( 'You have it. It\'s in your Library under Borrowed.', 'stubli' ) + '</p>'; }
 		if ( sel.onLoan ) { return '<p class="muted">' + __( 'On loan just now.', 'stubli' ) + '</p>' + write; }
@@ -3376,11 +3398,11 @@
 	function viewLibraryAsk( fid, item ) {
 		var o = lib.of && lib.of.id === fid ? lib.of : null, b = o && ( o.items || [] ).filter( function ( x ) { return x.id === item; } )[ 0 ];
 		if ( ! b ) { location.replace( '#library/of/' + fid ); return; }
-		var first = libFirst( o.name ), back = '#library/of/' + fid;
-		root.innerHTML = arrangeHead( back, __( 'Ask to borrow', 'stubli' ) ) + '<main class="a-main" id="main">' +
+		var first = libFirst( o.name ), back = '#library/of/' + fid, skill = b.kind === 'skill';
+		root.innerHTML = arrangeHead( back, skill ? __( 'Ask for help', 'stubli' ) : __( 'Ask to borrow', 'stubli' ) ) + '<main class="a-main" id="main">' +
 			( lib.askMsg ? '<div class="a-notice" role="alert">' + esc( lib.askMsg ) + '</div>' : '' ) +
-			'<section class="a-card"><div class="a-lib-book">' + libCover( b ) + '<div><h2>' + esc( b.title ) + '</h2><p class="muted">' + esc( [ _f( __( 'from %s', 'stubli' ), first ), o.area ].filter( Boolean ).join( ' · ' ) ) + '</p>' + ( o.handover ? '<p class="a-help">' + esc( o.handover ) + '</p>' : '' ) + '</div></div></section>' +
-			'<section class="a-card"><label class="a-label" for="a-ask-note">' + esc( _f( __( 'A note for %s (optional)', 'stubli' ), first ) ) + '</label><textarea id="a-ask-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( __( 'e.g. Could I borrow it for a couple of weeks? I can pick it up on Saturday.', 'stubli' ) ) + '">' + esc( lib.askNote || '' ) + '</textarea>' +
+			'<section class="a-card"><div class="a-lib-book">' + libCover( b ) + '<div><h2>' + esc( b.title ) + '</h2><p class="muted">' + esc( [ _f( __( 'from %s', 'stubli' ), first ), o.area ].filter( Boolean ).join( ' · ' ) ) + '</p>' + ( o.handover && ! skill ? '<p class="a-help">' + esc( o.handover ) + '</p>' : '' ) + '</div></div></section>' +
+			'<section class="a-card"><label class="a-label" for="a-ask-note">' + esc( _f( __( 'A note for %s (optional)', 'stubli' ), first ) ) + '</label><textarea id="a-ask-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( skill ? __( 'e.g. My back brake squeaks. Saturday morning?', 'stubli' ) : __( 'e.g. Could I borrow it for a couple of weeks? I can pick it up on Saturday.', 'stubli' ) ) + '">' + esc( lib.askNote || '' ) + '</textarea>' +
 			'<p class="a-help">' + esc( _f( __( 'Only %s sees this. The answer comes to your What\'s new.', 'stubli' ), first ) ) + '</p></section>' +
 			'<div class="a-actions"><button type="button" class="a-btn" data-ask-send>' + __( 'Send request', 'stubli' ) + '</button><a class="a-btn quiet" href="' + back + '">' + __( 'Cancel', 'stubli' ) + '</a></div></main>';
 		lib.askMsg = '';

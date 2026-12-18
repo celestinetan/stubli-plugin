@@ -1135,12 +1135,14 @@ function stubli_view_library() {
 		'game'  => __( 'Games', 'stubli' ),
 		'tool'  => __( 'Tools', 'stubli' ),
 		'electronics' => __( 'Electronics', 'stubli' ),
+		'skill' => __( 'Skills', 'stubli' ),
 		'other' => __( 'Other things', 'stubli' ),
 	);
 	$icons   = array(
 		'game'  => '🎲',
 		'tool'  => '🔧',
 		'electronics' => '🔌',
+		'skill' => '🤝',
 		'other' => '✦',
 	);
 	$have    = array_values( array_intersect( array_keys( $kinds ), array_unique( array_column( $shelf, 'kind' ) ) ) );
@@ -1149,8 +1151,14 @@ function stubli_view_library() {
 	$kind = in_array( $kind, $have, true ) && count( $have ) > 1 ? $kind : '';
 	echo '<section class="st-panel st-library is-last">';
 	echo '<div class="st-gb-head"><div><h2 class="st-gb-title">' . esc_html__( 'Library', 'stubli' ) . '</h2>';
-	/* translators: %s: the owner's first name */
-	echo '<p class="st-muted">' . esc_html( sprintf( __( 'Things %s is happy to lend.', 'stubli' ), $first ) ) . '</p>';
+	// Skills (plugin 0.64.0): help someone can ask for, never lent.
+	if ( in_array( 'skill', array_column( $shelf, 'kind' ), true ) ) {
+		/* translators: 1: the owner's first name, 2: the same name */
+		echo '<p class="st-muted">' . esc_html( sprintf( __( 'Things %1$s is happy to lend, and what %2$s can help with.', 'stubli' ), $first, $first ) ) . '</p>';
+	} else {
+		/* translators: %s: the owner's first name */
+		echo '<p class="st-muted">' . esc_html( sprintf( __( 'Things %s is happy to lend.', 'stubli' ), $first ) ) . '</p>';
+	}
 	$where = array_filter( array( $s['area'], $s['handover'] ) );
 	if ( $where ) {
 		echo '<p class="st-lib-where">' . wp_kses( stubli_icon( 'place', 16 ), stubli_allowed_html() ) . '<span>' . esc_html( implode( ' · ', $where ) ) . '</span></p>';
@@ -1159,7 +1167,7 @@ function stubli_view_library() {
 	$ask  = add_query_arg( 'p', -1, stubli_remote_url( 'note', home_url( '/' ) ) );
 	// Tiles show just the cover, title and author or kind; tapping one opens a pop-up with the note and the ways to
 	// borrow it (0.2.129, Celestine 11 Nov). The browser's own popover: Escape or a tap outside closes it.
-	$kindname = array( 'game' => __( 'Game', 'stubli' ), 'tool' => __( 'Tool', 'stubli' ), 'electronics' => __( 'Electronics', 'stubli' ), 'other' => __( 'Something else', 'stubli' ) );
+	$kindname = array( 'game' => __( 'Game', 'stubli' ), 'tool' => __( 'Tool', 'stubli' ), 'electronics' => __( 'Electronics', 'stubli' ), 'skill' => __( 'Skill', 'stubli' ), 'other' => __( 'Something else', 'stubli' ) );
 	$tile     = static function ( $b, $lendable ) use ( $first, $ask, $icons, $kindname ) {
 		$pid   = 'st-lib-p-' . (int) $b['id'];
 		$cover = $b['cover'] ? '<img class="st-lib-cover" src="' . esc_url( $b['cover'] ) . '" alt="" loading="lazy">' : '<span class="st-lib-cover st-lib-nocover" aria-hidden="true">' . esc_html( $icons[ $b['kind'] ] ?? stubli_chars( $b['title'], 1 ) ) . '</span>';
@@ -1194,7 +1202,7 @@ function stubli_view_library() {
 			/* translators: %s: the owner's first name */
 			echo '<p class="st-muted">' . esc_html( sprintf( __( '%s is reading it just now.', 'stubli' ), $first ) ) . '</p>';
 		} elseif ( $lendable && ! stubli_is_owner() ) {
-			echo '<h4 class="st-lib-pop-h">' . esc_html__( 'Borrow it', 'stubli' ) . '</h4>';
+			echo '<h4 class="st-lib-pop-h">' . ( 'skill' === $b['kind'] ? esc_html__( 'Ask for help', 'stubli' ) : esc_html__( 'Borrow it', 'stubli' ) ) . '</h4>';
 			/* translators: %s: the owner's first name */
 			echo '<a class="st-lib-ask" href="' . esc_url( $ask ) . '">' . wp_kses( stubli_icon( 'mail', 16 ), stubli_allowed_html() ) . esc_html( sprintf( __( 'Ask %s about it', 'stubli' ), $first ) ) . '</a>';
 			echo '<p class="st-muted st-small">' . esc_html__( 'Send a private note with how to reach you.', 'stubli' ) . '</p>';

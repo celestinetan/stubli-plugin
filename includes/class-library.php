@@ -32,7 +32,7 @@ class Library {
 	const MAX      = 500;
 	const NOTE_MAX = 280;
 	const READING  = 3;
-	const KINDS    = array( 'book', 'game', 'tool', 'electronics', 'other' );
+	const KINDS    = array( 'book', 'game', 'tool', 'electronics', 'other', 'skill' );
 	const PINS     = 3;
 
 	/**
@@ -407,6 +407,9 @@ class Library {
 				delete_post_meta( $id, '_stubli_audience' );
 			}
 		}
+		if ( 'skill' === $kind ) {
+			delete_post_meta( $id, '_stubli_loan' );
+		}
 		if ( 'book' !== $kind ) {
 			delete_post_meta( $id, '_stubli_reading' );
 			delete_post_meta( $id, '_stubli_just' );
@@ -458,6 +461,9 @@ class Library {
 				Borrow::ended( (int) $id, $old );
 			}
 		} else {
+			if ( 'skill' === self::kind_of( $id ) ) {
+				return new \WP_Error( 'stubli_loan_skill', __( 'A skill isn\'t lent: write to whoever asked instead.', 'stubli' ), array( 'status' => 400 ) );
+			}
 			$name = trim( sanitize_text_field( (string) ( $loan['name'] ?? '' ) ) );
 			if ( '' === $name ) {
 				return new \WP_Error( 'stubli_loan_name', __( 'Who has it? A first name is enough.', 'stubli' ), array( 'status' => 400 ) );
