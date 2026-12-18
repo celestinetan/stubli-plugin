@@ -493,6 +493,8 @@ class Digest {
 		header( 'Content-Type: application/javascript; charset=utf-8' );
 		header( 'Service-Worker-Allowed: ' . wp_parse_url( home_url( '/app/' ), PHP_URL_PATH ) );
 		header( 'Cache-Control: no-cache' );
+		// The version in front makes each update a new worker, which drops the files kept for the version before (0.61.2).
+		echo 'var STUBLI_SW = ' . wp_json_encode( array( 'v' => VERSION, 'assets' => STUBLI_PLUGIN_URL . 'assets/app/' ) ) . ";\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON for a script.
 		// A plain file (assets/app/sw.js), served from /app/ so it may look after the app.
 		readfile( STUBLI_PLUGIN_DIR . 'assets/app/sw.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- the plugin's own script file.
 		exit;

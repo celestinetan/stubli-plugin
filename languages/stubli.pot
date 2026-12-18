@@ -2981,7 +2981,7 @@ msgstr ""
 
 #: assets/app/app.js:567
 #: assets/app/app.js:1910
-msgid "In Safari, tap the Share button, then %s."
+msgid "In Safari, tap ⋯, then Share, then %s."
 msgstr ""
 
 #: assets/app/app.js:567
@@ -4382,7 +4382,7 @@ msgid "Daily summary"
 msgstr ""
 
 #: assets/app/app.js:1775
-msgid "On iPhone, add Stubli to your Home Screen first (Share, then Add to Home Screen). Open it from there to turn this on."
+msgid "On iPhone, add Stubli to your Home Screen first (⋯, then Share, then Add to Home Screen). Open it from there to turn this on."
 msgstr ""
 
 #: assets/app/app.js:1777
@@ -5981,7 +5981,7 @@ msgid "You can turn on phone notifications later in You → Settings and more �
 msgstr ""
 
 #: assets/app/app.js:3199
-msgid "In Safari, tap the Share button, then"
+msgid "In Safari, tap ⋯, then Share, then"
 msgstr ""
 
 #: assets/app/app.js:3199
@@ -7011,4 +7011,9 @@ msgstr ""
 
 #: assets/app/app.js:4511
 msgid "Discard this post. Press again to confirm."
+msgstr ""
+
+#: assets/app/app.js:4899
+#: assets/app/app.js:4916
+msgid "Sign in"
 msgstr ""

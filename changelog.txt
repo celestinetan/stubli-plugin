@@ -2,6 +2,17 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.53.3 =
+* Pages no longer jump while they load: the cards about you show as cards straight away, and the reading mode button shows the right name from the start.
+* Sites I follow shows each Stubli's name only, without its address, so long addresses no longer run past the card.
+* Save on Edit page now also keeps a cover photo you've placed but not confirmed with Use this.
+* The top bar no longer shows the site's address. Pages without the profile card get a link back home with the Stubli's name.
+* See it as a visitor: owners can look at their own page the way visitors see it, and write themselves a letter to try Letters.
+
+= 0.53.2 =
+* A Stubli you follow now says "Following" when you visit it, instead of "Follow". It works it out on your own device; the Stubli you visit isn't told.
+* Tapping Follow on a Stubli you already follow says so, instead of asking again.
+
 = 0.53.1 =
 * Your page's top bar no longer shows starter pages you never edited, such as WordPress.com's example About page. Edit one and it shows again.
 * Wording: "leave a tip", and the setup's Say hello says "so Celestine knows you've joined".

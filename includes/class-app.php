@@ -25,6 +25,18 @@ class App {
 		add_action( 'admin_bar_menu', array( self::class, 'admin_bar' ), 70 );
 		// No WordPress toolbar over a Stubli page: the app is the owner's way in.
 		add_filter( 'show_admin_bar', array( self::class, 'hide_toolbar' ), 99 );
+		// Signing out tells the app on this phone to forget what it kept for opening fast (0.61.2).
+		add_action( 'clear_auth_cookie', array( self::class, 'signed_out' ) );
+	}
+
+	/**
+	 * Mark the browser as signed out: the app, opened offline from its kept copy, sees this and forgets its kept
+	 * feed and page. A plain flag with no data in it; the app's page clears it once someone is signed in again.
+	 */
+	public static function signed_out() {
+		if ( ! headers_sent() ) {
+			setcookie( 'stubli_out', '1', 0, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie
+		}
 	}
 
 	/**
@@ -105,6 +117,9 @@ class App {
 			}
 		}
 		// phpcs:enable
+		if ( isset( $_COOKIE['stubli_out'] ) && ! headers_sent() ) {
+			setcookie( 'stubli_out', '', time() - 3600, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie
+		}
 		self::render( isset( $_GET['act'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		exit;
 	}
@@ -139,7 +154,7 @@ class App {
 				'start_url'        => home_url( '/app/' ),
 				'scope'            => home_url( '/app/' ),
 				'display'          => 'standalone',
-				'background_color' => '#ffffff',
+				'background_color' => '#fbfaf8',
 				'theme_color'      => '#fbfaf8',
 				'icons'            => array(
 					array(
@@ -213,6 +228,10 @@ class App {
 			'noVideo'     => Posts::no_video_message(),
 			'sw'          => home_url( '/app/notifications' ),
 			'swScope'     => home_url( '/app/' ),
+			// Where the app's sign-in button goes, back to the app after (0.61.2). Respects login address plugins.
+			'login'       => wp_login_url( home_url( '/app/' ) ),
+			// Names the feed kept on this phone, so one person's never shows for another (no user ID in it).
+			'uid'         => substr( wp_hash( 'stubli-app|' . get_current_user_id() ), 0, 12 ),
 			'maxPost'     => (int) wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) ),
 			'mode'        => Setup::mode(),
 			'hour'        => (int) wp_date( 'G' ),
@@ -298,7 +317,7 @@ class App {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#fbfaf8">
+<meta name="theme-color" content="<?php echo esc_attr( 'paper' === Setup::mode() ? '#f5efe6' : '#fbfaf8' ); ?>">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stubli">
@@ -306,8 +325,14 @@ class App {
 <title><?php esc_html_e( 'Stubli', 'stubli' ); ?></title>
 <link rel="manifest" href="<?php echo esc_url( home_url( '/app/manifest.webmanifest' ) ); ?>">
 <link rel="apple-touch-icon" href="<?php echo esc_url( $assets . 'icon-180.png' ); ?>">
+<?php
+// Launch pictures for iPhone home-screen apps: the smiling ü on the app's own Light background (0.61.2).
+foreach ( array( array( 375, 667, 2 ), array( 414, 896, 2 ), array( 375, 812, 3 ), array( 414, 896, 3 ), array( 390, 844, 3 ), array( 428, 926, 3 ), array( 393, 852, 3 ), array( 430, 932, 3 ), array( 402, 874, 3 ), array( 440, 956, 3 ) ) as $l ) {
+	printf( '<link rel="apple-touch-startup-image" media="screen and (device-width: %1$dpx) and (device-height: %2$dpx) and (-webkit-device-pixel-ratio: %3$d) and (orientation: portrait)" href="%4$s">' . "\n", (int) $l[0], (int) $l[1], (int) $l[2], esc_url( $assets . 'launch-' . ( $l[0] * $l[2] ) . 'x' . ( $l[1] * $l[2] ) . '.png' ) );
+}
+?>
 <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url( $assets . 'icon-192.png' ); ?>">
-<?php wp_print_inline_script_tag( "(function(){try{var p=localStorage.getItem('stubli-mode')||" . wp_json_encode( Setup::mode() ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);}catch(e){}})();" ); ?>
+<?php wp_print_inline_script_tag( "(function(){try{var p=localStorage.getItem('stubli-mode')||" . wp_json_encode( Setup::mode() ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);var t=document.querySelector('meta[name=\"theme-color\"]');if(t){t.setAttribute('content',m==='paper'?'#f5efe6':'#fbfaf8');}}catch(e){}})();" ); ?>
 <?php wp_print_styles( array( 'stubli-app' ) ); ?>
 </head>
 <body>

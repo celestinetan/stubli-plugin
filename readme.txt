@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.61.0
+Stable tag: 0.61.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,20 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.61.3 =
+* App: pulling down to refresh Home takes a shorter pull, and Stubli's little face shows when you have pulled far enough.
+* App: the sign-in screen's button now says Sign in, and the iPhone steps for adding Stubli to your Home Screen match today's Safari (⋯, then Share).
+
+= 0.61.2 =
+* App: opens fast, and offline it opens with your feed from last time. The app keeps only its own files on your phone, never your posts or letters; signing out clears what it kept.
+* App: pull down at the top of Home to refresh it.
+* App: no more page bounce, the status bar follows Light or Paper, Send on a letter stays above the keyboard, and the app's icon shows how many letters are waiting (where the phone supports it).
+* App: when your session ends, the app asks you to sign in again in its own look, then brings you back.
+
+= 0.61.1 =
+* App: drag the photo options sheet down to close it. Tab stays inside it while it's open, and Escape closes it.
+* App: going back returns to where you were on the screen. Tap the tab you're on to go back to its top.
+
 = 0.61.0 =
 * Setup: when the first questions were answered before Stubli was added (Stubli Setup on stubli.app), the app's setup opens at Your people with suggestions ready.
 * The Stubli look: Make your Stubli asks the questions first, then connects your site and sets Stubli up for you (used on stubli.app).
@@ -159,17 +173,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.54.0 =
 * Letters are quicker to write: New letter in the app's Letters, and Write next to each person you follow.
 * On someone's page, the envelope, Follow and the other "from your own Stubli" links open your own app straight away once your device knows your Stubli. No address form in between.
-
-= 0.53.3 =
-* Pages no longer jump while they load: the cards about you show as cards straight away, and the reading mode button shows the right name from the start.
-* Sites I follow shows each Stubli's name only, without its address, so long addresses no longer run past the card.
-* Save on Edit page now also keeps a cover photo you've placed but not confirmed with Use this.
-* The top bar no longer shows the site's address. Pages without the profile card get a link back home with the Stubli's name.
-* See it as a visitor: owners can look at their own page the way visitors see it, and write themselves a letter to try Letters.
-
-= 0.53.2 =
-* A Stubli you follow now says "Following" when you visit it, instead of "Follow". It works it out on your own device; the Stubli you visit isn't told.
-* Tapping Follow on a Stubli you already follow says so, instead of asking again.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

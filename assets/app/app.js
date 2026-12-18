@@ -241,8 +241,10 @@
 				try { d = JSON.parse( x.responseText ); } catch ( e ) {}
 				if ( x.status >= 200 && x.status < 300 ) { return resolve( d ); }
 				if ( x.status === 403 && d && d.code === 'rest_cookie_invalid_nonce' && ! retried ) {
-					return refreshNonce().then( function () { resolve( send( method, path, body instanceof FormData ? body : JSON.parse( body ), onProgress, true ) ); }, function () { reject( { message: __( 'Your session ended. Please sign in again and try once more.', 'stubli' ) } ); } );
+					return refreshNonce().then( function () { resolve( send( method, path, body instanceof FormData ? body : JSON.parse( body ), onProgress, true ) ); }, function () { sessionEnded(); reject( { message: __( 'Your session ended. Please sign in again and try once more.', 'stubli' ) } ); } );
 				}
+				// Signed out (WordPress answers 401 to someone not signed in): the app's own sign-in, not WordPress's page (0.61.2).
+				if ( x.status === 401 && ( ! d || /^rest_/.test( d.code || '' ) ) ) { sessionEnded(); }
 				reject( { message: ( d && d.message ) || __( 'Something went wrong on the way. Try again in a moment.', 'stubli' ), code: d && d.code } );
 			};
 			x.onerror = function () { reject( { message: __( 'No connection right now. Try again when you\'re back online.', 'stubli' ), code: 'offline' } ); };
@@ -482,10 +484,87 @@
 	journal.did = +( store.get( 'stubli-journal-did' ) || 0 ) || 0;
 	function saveJournalDraft() { store.set( 'stubli-journal-title', journal.title || '' ); store.set( 'stubli-journal-html', journal.html ); store.del( 'stubli-journal-draft' ); store.set( 'stubli-journal-photos', JSON.stringify( journal.photos ) ); }
 
+	/* ── Keep your place (0.61.1) ── */
+	// Each screen opens at the top, but going back (the browser's or the phone's Back, or a screen's own
+	// Back arrow) returns to where you were. Positions are kept per history entry and per screen, in
+	// memory and in sessionStorage (only numbers, and only for this tab).
+	var scr = { at: null, entry: '', pos: {}, pending: null, back: null, n: 0, t: 0 };
+	try { scr.pos = JSON.parse( sessionStorage.getItem( 'stubli-scroll' ) || '{}' ) || {}; } catch ( e ) { scr.pos = {}; }
+	try { if ( 'scrollRestoration' in history ) { history.scrollRestoration = 'manual'; } } catch ( e ) {}
+	function reducedMotion() { return !! ( window.matchMedia && matchMedia( '(prefers-reduced-motion: reduce)' ).matches ); }
+	function scrTo( y ) { try { window.scrollTo( { top: y, left: 0, behavior: 'instant' } ); } catch ( e ) { window.scrollTo( 0, y ); } }
+	function scrEntry() { var s = history.state; return s && typeof s === 'object' && s.stubliPlace ? s.stubliPlace : ''; }
+	function scrKeep( k, y ) { delete scr.pos[ k ]; scr.pos[ k ] = y; }
+	function scrSave() {
+		if ( null === scr.at || ( scr.pending && scr.pending.h === scr.at ) ) { return; }
+		var y = Math.max( 0, Math.round( window.scrollY || 0 ) ), e = scr.entry; // history.state may already be the next entry's
+		scrKeep( 'r:' + scr.at, y );
+		if ( e ) { scrKeep( 'e:' + e, y ); }
+		clearTimeout( scr.t );
+		scr.t = setTimeout( function () {
+			try {
+				var k = Object.keys( scr.pos );
+				while ( k.length > 60 ) { delete scr.pos[ k.shift() ]; }
+				sessionStorage.setItem( 'stubli-scroll', JSON.stringify( scr.pos ) );
+			} catch ( er ) {}
+		}, 300 );
+	}
+	function scrRestore() {
+		var p = scr.pending;
+		if ( ! p ) { return; }
+		if ( p.h !== scr.at || Date.now() > p.until ) { scr.pending = null; return; }
+		var max = Math.max( 0, document.documentElement.scrollHeight - window.innerHeight );
+		scrTo( Math.min( p.y, max ) );
+		if ( max >= p.y - 1 ) { scr.pending = null; }
+	}
+	// Decides where a screen opens: at the top for a new visit, where you were when going back.
+	function placeScroll( h ) {
+		var e = scrEntry(), back = scr.back && scr.back.h === h && Date.now() - scr.back.t < 1500;
+		scr.back = null;
+		if ( h === scr.at ) { if ( ! scr.pending ) { scrTo( 0 ); } return; } // The same screen drawn again, as before.
+		if ( null !== scr.at ) { scrSave(); }
+		scr.at = h; scr.pending = null;
+		var y = 0;
+		if ( e && undefined !== scr.pos[ 'e:' + e ] ) { y = scr.pos[ 'e:' + e ]; } else if ( e || back ) { y = scr.pos[ 'r:' + h ] || 0; }
+		if ( ! e ) {
+			// A new history entry: name it, so coming back to it can find its place.
+			e = Date.now().toString( 36 ) + '-' + ( ++scr.n );
+			try { var st = history.state && typeof history.state === 'object' ? Object.assign( {}, history.state ) : {}; st.stubliPlace = e; history.replaceState( st, '', location.href ); } catch ( er ) {}
+		}
+		scr.entry = e;
+		if ( y > 0 ) { scr.pending = { h: h, y: y, until: Date.now() + 2500 }; } else { scrTo( 0 ); }
+	}
+	window.addEventListener( 'scroll', function () {
+		if ( scr.raf ) { return; }
+		scr.raf = requestAnimationFrame( function () { scr.raf = 0; scrSave(); } );
+	}, { passive: true } );
+	// Screens that load their posts after opening grow taller: try again until the place is there.
+	if ( window.ResizeObserver ) { new ResizeObserver( scrRestore ).observe( document.body ); }
+	// Once you scroll or tap yourself, the app stops moving the page for you.
+	[ 'wheel', 'touchstart', 'pointerdown', 'keydown' ].forEach( function ( t ) { window.addEventListener( t, function () { scr.pending = null; }, { capture: true, passive: true } ); } );
+	document.addEventListener( 'click', function ( ev ) {
+		var a = ev.target && ev.target.closest ? ev.target.closest( 'a[href^="#"]' ) : null;
+		if ( ! a ) { return; }
+		// A screen's own Back arrow returns to where you were on the screen behind it.
+		if ( a.parentNode && a.parentNode.classList && a.parentNode.classList.contains( 'a-head' ) && a.getAttribute( 'aria-label' ) === __( 'Back', 'stubli' ) ) {
+			scr.back = { h: a.getAttribute( 'href' ).slice( 1 ) || 'home', t: Date.now() };
+			return;
+		}
+		// Tapping the tab you're on goes back to its top.
+		if ( a.closest( '.a-bar' ) && a.getAttribute( 'aria-current' ) === 'page' && a.getAttribute( 'href' ) === ( location.hash || '#home' ) ) {
+			ev.preventDefault(); scr.pending = null;
+			try { window.scrollTo( { top: 0, left: 0, behavior: reducedMotion() ? 'instant' : 'smooth' } ); } catch ( er ) { window.scrollTo( 0, 0 ); }
+		}
+	}, true );
+
 	/* ── Router ── */
 	function route() {
 		var h = ( location.hash || '#home' ).slice( 1 );
-		window.scrollTo( 0, 0 );
+		placeScroll( h );
+		routeTo( h );
+		scrRestore();
+	}
+	function routeTo( h ) {
 		if ( h !== 'you' ) { me.sheet = null; me.edit = false; me.renaming = 0; }
 		if ( h === 'new' ) { if ( ! post ) { newPost(); } return viewPick(); }
 		if ( h === 'new/details' ) { if ( ! post || ! post.photos.length ) { location.replace( '#new' ); return; } return viewDetails(); }
@@ -547,6 +626,7 @@
 	window.addEventListener( 'hashchange', route );
 
 	function bar( active ) {
+		appBadge( B.unread );
 		var items = [
 			[ 'home', '#home', __( 'Home', 'stubli' ), 'home', __( 'Home', 'stubli' ) ],
 			[ 'letters', '#letters', __( 'Letters', 'stubli' ), 'mail', __( 'Letters', 'stubli' ) ],
@@ -574,7 +654,7 @@
 			keepCard() +
 			newsCard() + friendCard() +
 			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
-			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + __( 'Put Stubli on your home screen', 'stubli' ) + '</h2><p class="muted">' ) + ( ios ? _f( __( 'In Safari, tap the Share button, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) ) + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
+			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + __( 'Put Stubli on your home screen', 'stubli' ) + '</h2><p class="muted">' ) + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) ) + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
 			( '<p class="a-help a-thanks">' + __( 'Stubli is free and always will be. Celestine makes it and pays for it; if you enjoy it, you can', 'stubli' ) + ' <a href="https://buymeacoffee.com/celestinetan" target="_blank" rel="noopener">' + __( 'leave a tip', 'stubli' ) + '</a>. ' + __( 'It unlocks nothing; it just keeps Stubli going.', 'stubli' ) + '</p>' ) +
 			'</main>' + bar( 'you' );
 		bindSummary( redrawSummary ); bindKeep();
@@ -762,7 +842,7 @@
 	}
 	function bindYouGrid() {
 		$$( '[data-you-grid] a[href^="#edit/"], [data-you-grid] a.a-mine-entry' ).forEach( function ( a ) {
-			longPress( a, function () { openSheet( +a.getAttribute( 'href' ).split( '/' )[ 1 ] ); } );
+			longPress( a, function () { openSheet( +a.getAttribute( 'href' ).split( '/' )[ 1 ], a.getAttribute( 'href' ) ); } );
 			a.addEventListener( 'click', function ( e ) { if ( a.dataset.lp ) { delete a.dataset.lp; e.preventDefault(); } } );
 		} );
 		var m = $( '[data-mine-more]' );
@@ -887,7 +967,8 @@
 			} );
 		}
 		// The photo sheet.
-		$$( '[data-sheet-close]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { me.sheet = null; viewYou(); } ); } );
+		$$( '[data-sheet-close]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { closeSheet(); } ); } );
+		bindSheetDrag();
 		var pt = $( '[data-sheet-pin]' );
 		if ( pt ) {
 			pt.addEventListener( 'click', function () {
@@ -899,16 +980,85 @@
 				}, function ( e ) { pt.disabled = false; me.sheet.msg = e.message; viewYou(); } );
 			} );
 		}
-		if ( me.sheet ) { var f = $( '[data-sheet] button, [data-sheet] a' ); if ( f ) { f.focus(); } }
+		if ( me.sheet ) { me.sheet.shown = true; var f = $( '[data-sheet] button, [data-sheet] a' ); if ( f ) { f.focus(); } }
 	}
+	// The sheet closes like a phone's: it slides down and the dimmed page fades back (at once under
+	// reduced motion), then the photo you held gets the focus again (0.61.1).
+	function closeSheet( instant ) {
+		var sh = me.sheet;
+		if ( ! sh || sh.closing ) { return; }
+		var el = $( '[data-sheet]' ), back = $( '.a-sheet-back' );
+		var done = function () {
+			if ( me.sheet !== sh ) { return; }
+			me.sheet = null;
+			if ( location.hash === '#you' ) { viewYou(); }
+			var from = sh.from && $( '[data-you-grid] a[href="' + String( sh.from ).replace( /["\\]/g, '\\$&' ) + '"]' );
+			if ( from ) { from.focus( { preventScroll: true } ); }
+		};
+		if ( instant || ! el || reducedMotion() ) { done(); return; }
+		sh.closing = true;
+		el.classList.remove( 'is-dragging' ); el.classList.add( 'is-closing' );
+		el.style.transform = 'translate(-50%, 100%)';
+		if ( back ) { back.classList.add( 'is-closing' ); back.style.opacity = '0'; }
+		var t = setTimeout( done, 260 );
+		el.addEventListener( 'transitionend', function ( e ) { if ( e.target === el ) { clearTimeout( t ); done(); } } );
+	}
+	// Drag the sheet down by its top to close it, as on a phone. Scrolling inside it still works:
+	// only the top (the grabber) takes the finger. Let go past about a third, or with a flick, and it closes.
+	function bindSheetDrag() {
+		var grab = $( '[data-sheet-grab]' ), el = $( '[data-sheet]' ), back = $( '.a-sheet-back' );
+		if ( ! grab || ! el ) { return; }
+		var d = null;
+		grab.addEventListener( 'pointerdown', function ( e ) {
+			if ( e.button > 0 || ( me.sheet && me.sheet.closing ) ) { return; }
+			d = { id: e.pointerId, y0: e.clientY, dy: 0, h: el.getBoundingClientRect().height || 1, pts: [ { y: e.clientY, t: e.timeStamp } ] };
+			try { grab.setPointerCapture( e.pointerId ); } catch ( er ) {}
+			el.classList.remove( 'is-settling' ); el.classList.add( 'is-dragging' );
+			if ( back ) { back.classList.remove( 'is-settling' ); back.classList.add( 'is-dragging' ); }
+		} );
+		grab.addEventListener( 'pointermove', function ( e ) {
+			if ( ! d || e.pointerId !== d.id ) { return; }
+			d.dy = Math.max( 0, e.clientY - d.y0 );
+			d.pts.push( { y: e.clientY, t: e.timeStamp } );
+			while ( d.pts.length > 2 && e.timeStamp - d.pts[ 0 ].t > 100 ) { d.pts.shift(); }
+			el.style.transform = 'translate(-50%, ' + d.dy + 'px)';
+			if ( back ) { back.style.opacity = String( Math.max( 0, 1 - d.dy / d.h ) ); }
+		} );
+		var end = function ( e ) {
+			if ( ! d || e.pointerId !== d.id ) { return; }
+			var a = d.pts[ 0 ], b = d.pts[ d.pts.length - 1 ], far = d.dy > d.h * 0.35;
+			// Speed over the last tenth of a second; none if the finger had stopped before letting go.
+			var v = b.t > a.t && e.timeStamp - b.t < 100 ? ( b.y - a.y ) / ( b.t - a.t ) : 0;
+			var cancelled = e.type === 'pointercancel';
+			d = null;
+			if ( ! cancelled && ( far || ( v > 0.6 && b.y > a.y ) ) ) { closeSheet(); return; }
+			// Not far enough: it springs back.
+			el.classList.remove( 'is-dragging' ); el.classList.add( 'is-settling' ); el.style.transform = '';
+			if ( back ) { back.classList.remove( 'is-dragging' ); back.classList.add( 'is-settling' ); back.style.opacity = ''; }
+		};
+		grab.addEventListener( 'pointerup', end );
+		grab.addEventListener( 'pointercancel', end );
+	}
+	// While the sheet is open, Tab stays inside it; Escape closes it.
+	document.addEventListener( 'keydown', function ( e ) {
+		if ( ! me.sheet ) { return; }
+		var el = $( '[data-sheet]' );
+		if ( ! el ) { return; }
+		if ( e.key === 'Escape' ) { e.preventDefault(); closeSheet(); return; }
+		if ( e.key !== 'Tab' ) { return; }
+		var f = $$( 'a[href], button:not([disabled])', el ), a = document.activeElement;
+		if ( ! f.length ) { return; }
+		var first = f[ 0 ], last = f[ f.length - 1 ];
+		if ( ! el.contains( a ) ) { e.preventDefault(); ( e.shiftKey ? last : first ).focus(); return; }
+		if ( e.shiftKey && a === first ) { e.preventDefault(); last.focus(); } else if ( ! e.shiftKey && a === last ) { e.preventDefault(); first.focus(); }
+	} );
 	// Hold a photo: pin it to the top of its collection, or edit it.
-	document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' && me.sheet && location.hash === '#you' ) { me.sheet = null; viewYou(); } } );
-	function openSheet( id ) {
+	function openSheet( id, from ) {
 		var item = mine.items.filter( function ( i ) { return i.id === id; } )[ 0 ];
 		if ( ! item ) { return; }
 		// Posts without a collection (they show in All) can't be pinned.
 		var coll = item.coll || '';
-		me.sheet = { id: id, coll: coll, cat: 0, pins: [], loading: true, msg: '', entry: item.kind === 'entry', hand: false };
+		me.sheet = { id: id, coll: coll, cat: 0, pins: [], loading: true, msg: '', entry: item.kind === 'entry', hand: false, from: from || '' };
 		viewYou();
 		( ar.list ? Promise.resolve( { collections: ar.list } ) : send( 'GET', 'arrange', null ) ).then( function ( r ) {
 			ar.list = r.collections;
@@ -920,7 +1070,9 @@
 	}
 	function sheetHtml() {
 		var sh = me.sheet, on = sh.pins.indexOf( sh.id ) > -1;
-		return '<div class="a-sheet-back" data-sheet-close aria-hidden="true"></div><div class="a-sheet" role="dialog" aria-modal="true" aria-label="' + esc( sh.entry ? __( 'Entry options', 'stubli' ) : __( 'Photo options', 'stubli' ) ) + '" data-sheet>' +
+		// Drawn again while it loads: it slides in only the first time.
+		return '<div class="a-sheet-back' + ( sh.shown ? ' is-shown' : '' ) + '" data-sheet-close aria-hidden="true"></div><div class="a-sheet' + ( sh.shown ? ' is-shown' : '' ) + '" role="dialog" aria-modal="true" aria-label="' + esc( sh.entry ? __( 'Entry options', 'stubli' ) : __( 'Photo options', 'stubli' ) ) + '" data-sheet>' +
+			'<div class="a-sheet-grab" data-sheet-grab aria-hidden="true"></div>' +
 			( sh.coll ? ( sh.loading ? '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : sh.hand ? '<a class="a-sheet-b" href="#arrange/' + sh.cat + '">' + icon( 'grip', 18 ) + _f( __( 'Move it in %s', 'stubli' ), esc( sh.coll ) ) + '</a>' : '<button type="button" class="a-sheet-b" data-sheet-pin>' + icon( 'pin', 18 ) + ( on ? _f( __( 'Unpin from %s', 'stubli' ), esc( sh.coll ) ) : _f( __( 'Pin to the top of %s', 'stubli' ), esc( sh.coll ) ) ) + '</button>' ) : '<p class="muted">' + __( 'Put this post in a collection to pin it.', 'stubli' ) + '</p>' ) +
 			( sh.coll && ! sh.loading && ! sh.hand && sh.cat ? '<a class="a-sheet-b" href="#arrange/' + sh.cat + '">' + icon( 'grip', 18 ) + _f( __( 'Put %s in your own order', 'stubli' ), esc( sh.coll ) ) + '</a>' : '' ) +
 			( sh.msg ? '<p class="a-help" role="alert">' + esc( sh.msg ) + '</p>' : '' ) +
@@ -1303,6 +1455,7 @@
 	function refreshUnread() {
 		send( 'GET', 'letters', null ).then( function ( r ) {
 			B.unread = ( r.requests || [] ).length + ( r.conversations || [] ).filter( function ( c ) { return c.unread; } ).length;
+			appBadge( B.unread );
 		}, function () {} );
 	}
 	// Letters look like letters (0.56.0, Celestine 21 Nov: "make it look like email… like personal sites in the
@@ -1886,7 +2039,7 @@
 		if ( ! ds.loaded || ! ds.info ) { return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) + '</h2><p class="muted">' + __( 'Loading…', 'stubli' ) + '</p></section>' ); }
 		var i = ds.info, phone;
 		if ( iosNeedsInstall() ) {
-			phone = ( '<p class="a-help">' + __( 'On iPhone, add Stubli to your Home Screen first (Share, then Add to Home Screen). Open it from there to turn this on.', 'stubli' ) + '</p>' );
+			phone = ( '<p class="a-help">' + __( 'On iPhone, add Stubli to your Home Screen first (⋯, then Share, then Add to Home Screen). Open it from there to turn this on.', 'stubli' ) + '</p>' );
 		} else if ( ! pushSupported() ) {
 			phone = ( '<p class="a-help">' + __( 'This browser can\'t show notifications. Email below works everywhere.', 'stubli' ) + '</p>' );
 		} else {
@@ -1941,6 +2094,9 @@
 	}
 
 	/* ── Home: the feed ── */
+	// The feed kept on this phone for opening fast, named per person and forgotten on signing out (0.61.2).
+	var FEED_KEY = 'stubli-feed-cache' + ( B.uid ? '-' + B.uid : '' );
+	if ( B.uid ) { store.del( 'stubli-feed-cache' ); }
 	var feed = { items: [], page: 1, more: true, list: '', lists: [], loaded: false, loading: false, seen: +( store.get( 'stubli-seen' ) || 0 ), newSince: 0, open: {} };
 	function gentle( iso ) {
 		var t = Date.parse( iso ), d = Math.floor( ( Date.now() - t ) / 86400000 );
@@ -1957,12 +2113,12 @@
 		var first = feed.page === 1 && ! feed.list;
 		return send( 'GET', 'feed?page=' + feed.page + ( feed.list ? '&list=' + encodeURIComponent( feed.list ) : '' ), null ).then( function ( rows ) {
 			rows = Array.isArray( rows ) ? rows : [];
-			feed.items = feed.items.concat( rows ); feed.more = rows.length >= 20; feed.page++; feed.loaded = true; feed.loading = false; feed.error = ''; feed.stale = false;
-			if ( first ) { store.set( 'stubli-feed-cache', JSON.stringify( rows.slice( 0, 20 ) ) ); }
+			feed.items = feed.items.concat( rows ); feed.more = rows.length >= 20; feed.page++; feed.loaded = true; feed.loading = false; feed.error = ''; feed.stale = false; feed.early = false;
+			if ( first ) { store.set( FEED_KEY, JSON.stringify( rows.slice( 0, 20 ) ) ); }
 		}, function ( e ) {
-			feed.loading = false; feed.loaded = true;
+			feed.loading = false; feed.loaded = true; feed.early = false;
 			var cached = null;
-			if ( first ) { try { cached = JSON.parse( store.get( 'stubli-feed-cache' ) || 'null' ); } catch ( x ) { cached = null; } }
+			if ( first ) { try { cached = JSON.parse( store.get( FEED_KEY ) || 'null' ); } catch ( x ) { cached = null; } }
 			if ( Array.isArray( cached ) && cached.length && ! feed.items.length ) {
 				// Show what we had last time, with a quiet note.
 				feed.items = cached; feed.more = false; feed.stale = true; feed.error = '';
@@ -1974,6 +2130,10 @@
 	function viewHome() {
 		if ( feed.error || feed.stale ) { feed.loaded = false; feed.error = ''; }
 		var first = ! feed.loaded;
+		// Last time's feed at once, while today's loads; then it's replaced (0.61.2).
+		if ( first && ! feed.list ) {
+			try { var kept = JSON.parse( store.get( FEED_KEY ) || 'null' ); if ( Array.isArray( kept ) && kept.length ) { feed.items = kept; feed.loaded = true; feed.early = true; feed.more = false; } } catch ( x ) {}
+		}
 		renderHome();
 		if ( first ) {
 			Promise.all( [
@@ -2021,7 +2181,7 @@
 		return '<section class="a-card a-fd" aria-labelledby="a-fd-h"><div class="a-fd-head"><h2 id="a-fd-h">' + __( 'Your first day', 'stubli' ) + '</h2><span class="muted">' + _f( __( '%s of %s', 'stubli' ), n, steps.length ) + '</span></div>' +
 			'<div class="a-fd-bar" aria-hidden="true"><span style="width:' + Math.round( 100 * n / steps.length ) + '%"></span></div><ul class="a-fd-list">' + steps.map( function ( x ) {
 				return '<li class="' + ( x.done ? 'is-done' : '' ) + '"><span class="a-fd-c" aria-hidden="true">' + ( x.done ? icon( 'check', 14 ) : '' ) + '</span><span class="a-fd-t"><span>' + esc( x.t ) + ( x.done ? '<span class="sr"> ' + __( '(done)', 'stubli' ) + '</span>' : '' ) + '</span>' + ( x.done ? '' : '<small>' + esc( x.s ) + '</small>' ) + '</span>' + ( x.done ? '' : x.go ) + '</li>' +
-					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + ( ios ? _f( __( 'In Safari, tap the Share button, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>' ) ) + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
+					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>' ) ) + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
 			} ).join( '' ) + '</ul><button type="button" class="a-text-btn a-fd-hide" data-fd-hide>' + __( 'Hide this', 'stubli' ) + '</button></section>';
 	}
 	function bindFirstDay() {
@@ -2035,7 +2195,7 @@
 			body = ( '<div class="a-feed-skel" aria-hidden="true"><span></span><span></span></div><p class="sr" role="status">' + __( 'Loading your feed…', 'stubli' ) + '</p>' );
 		} else if ( feed.error ) {
 			body = '<div class="a-notice" role="alert"><p>' + esc( feed.error ) + ( '</p><button type="button" class="a-btn quiet" data-feed-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' );
-		} else if ( ! ( feed.follows || [] ).length ) {
+		} else if ( ! feed.early && ! feed.stale && ! ( feed.follows || [] ).length ) {
 			body = ( '<section class="a-card"><h2>' + __( 'Your feed is waiting', 'stubli' ) + '</h2><p class="muted">' + __( 'Follow someone and their new photos will appear here, newest first. No ads, no suggestions, just the people you chose.', 'stubli' ) + '</p>' ) + followForm( 'home' ) + '</section>' +
 				( '<section class="a-card"><h2>' + __( 'Or invite a friend', 'stubli' ) + '</h2><p class="muted">' + __( 'When they\'ve set up their Stubli, you follow each other automatically.', 'stubli' ) + '</p><div data-invite-out></div><button type="button" class="a-btn quiet" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' );
 		} else {
@@ -2047,7 +2207,8 @@
 			}
 			body = pills + ( feed.items.length ? feed.items.map( item ).join( '' ) : ( '<div class="a-empty-feed"><p class="muted">' + __( 'Nothing here yet. Follow a few people and their new posts arrive here, every 15 minutes or so.', 'stubli' ) + '</p><div class="a-actions"><a class="a-btn" href="#discover">' + __( 'Find people in Discover', 'stubli' ) + '</a><a class="a-btn quiet" href="#more">' + __( 'Invite a friend', 'stubli' ) + '</a></div></div>' ) ) +
 				( feed.more && feed.items.length ? ( '<button type="button" class="a-btn quiet wide" data-older>' + __( 'More posts', 'stubli' ) + '</button>' ) : '' ) +
-				( feed.items.length && ! feed.more ? '<div class="a-end">' + sky( 28 ) + ( '<strong>' + __( 'That\'s everything for now', 'stubli' ) + '</strong><span class="muted">' + __( 'You\'re all caught up.', 'stubli' ) + ' ' ) + esc( endLine() ) + '</span></div>' : '' );
+				( feed.early ? '<p class="sr" role="status">' + __( 'Loading your feed…', 'stubli' ) + '</p>' : '' ) +
+				( feed.items.length && ! feed.more && ! feed.early ? '<div class="a-end">' + sky( 28 ) + ( '<strong>' + __( 'That\'s everything for now', 'stubli' ) + '</strong><span class="muted">' + __( 'You\'re all caught up.', 'stubli' ) + ' ' ) + esc( endLine() ) + '</span></div>' : '' );
 		}
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
@@ -2119,7 +2280,7 @@
 				feed.items = feed.items.map( function ( x ) { return x === it ? { id: 'gone-' + fid, gone: name } : x; } ).filter( function ( x ) { return ! theirs( x ); } );
 				feed.follows = ( feed.follows || [] ).filter( function ( x ) { return +x.id !== fid; } );
 				pp.list = ( pp.list || [] ).filter( function ( x ) { return +x.id !== fid; } ); pp.loaded = false;
-				store.set( 'stubli-feed-cache', JSON.stringify( feed.items.filter( function ( x ) { return ! x.gone; } ).slice( 0, 20 ) ) );
+				store.set( FEED_KEY, JSON.stringify( feed.items.filter( function ( x ) { return ! x.gone; } ).slice( 0, 20 ) ) );
 				feed.ask = ''; feed.askBusy = false; stay();
 				var g = $( '.a-item-gone' ); if ( g ) { g.setAttribute( 'tabindex', '-1' ); g.focus( { preventScroll: true } ); }
 			}, function ( e ) { feed.askBusy = false; feed.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
@@ -3372,7 +3533,7 @@
 				'<select id="a-su-dig" class="a-field a-su-select" data-su-dig>' + times.map( function ( t ) { return '<option' + ( t === d.digest ? ' selected' : '' ) + '>' + t + '</option>'; } ).join( '' ) + '</select>' +
 				( pushSupported() && ! iosNeedsInstall() ? '<div class="a-actions" style="margin-top:10px">' + ( ds.on ? '<p class="a-ds-status">' + icon( 'check', 16 ) + ( __( 'It will arrive on this phone', 'stubli' ) + '</p>' ) : '<button type="button" class="a-btn quiet" data-su-push' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' : ( '<p class="a-help">' + __( 'You can turn on phone notifications later in You → Settings and more → Daily summary.', 'stubli' ) + '</p>' ) ) +
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +
-				( isStandalone() ? '' : ( '<p class="a-label">' + __( 'Put Stubli on your home screen', 'stubli' ) + '</p><div class="a-su-hs"><section' ) + ( ios ? ' class="is-you"' : '' ) + ( '><strong>iPhone</strong><p class="muted">' + __( 'In Safari, tap the Share button, then', 'stubli' ) + ' <strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>.</p></section><section' ) + ( /android/i.test( navigator.userAgent ) ? ' class="is-you"' : '' ) + ( '><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + __( 'Open the browser menu ⋮, then', 'stubli' ) + ' <strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong> or <strong>' + __( 'Install app', 'stubli' ) + '</strong>.</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
+				( isStandalone() ? '' : ( '<p class="a-label">' + __( 'Put Stubli on your home screen', 'stubli' ) + '</p><div class="a-su-hs"><section' ) + ( ios ? ' class="is-you"' : '' ) + ( '><strong>iPhone</strong><p class="muted">' + __( 'In Safari, tap ⋯, then Share, then', 'stubli' ) + ' <strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>.</p></section><section' ) + ( /android/i.test( navigator.userAgent ) ? ' class="is-you"' : '' ) + ( '><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + __( 'Open the browser menu ⋮, then', 'stubli' ) + ' <strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong> or <strong>' + __( 'Install app', 'stubli' ) + '</strong>.</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
 				( '<p class="a-label">' + __( 'Your site', 'stubli' ) + '</p>' ) +
 				( '<label class="a-check"><span><strong>' + __( 'Keep my site out of search engines', 'stubli' ) + '</strong><span class="muted small">' + __( 'Google and others won\'t list it. Friends still find you through Stubli.', 'stubli' ) + '</span></span><input type="checkbox" data-su-hidden' ) + ( d.hidden ? ' checked' : '' ) + '></label>' +
 				( '<label class="a-check"><span><strong>' + __( 'Ask AI crawlers to stay away', 'stubli' ) + '</strong><span class="muted small">' + __( 'A request that respectable bots honour.', 'stubli' ) + '</span></span><input type="checkbox" data-su-ai' ) + ( d.block_ai ? ' checked' : '' ) + '></label>' +
@@ -4703,6 +4864,142 @@
 		var cj = $( '[data-cancel-j]' );
 		if ( cj ) { cj.addEventListener( 'click', function () { location.hash = '#home'; } ); }
 	}
+
+	/* ── Feels like a phone's app (0.61.2): opens fast and offline, pull to refresh, the app's own sign-in, small tells ── */
+	// The app's icon shows how many letters wait (installed apps that support it; nothing otherwise).
+	var badgeWas = -1;
+	function appBadge( n ) {
+		n = Math.max( 0, +n || 0 );
+		if ( n === badgeWas ) { return; }
+		badgeWas = n;
+		try {
+			if ( n && navigator.setAppBadge ) { navigator.setAppBadge( n ).catch( function () {} ); } else if ( ! n && navigator.clearAppBadge ) { navigator.clearAppBadge().catch( function () {} ); }
+		} catch ( e ) {}
+	}
+	// The logo's wink (DESIGN.md §23): the right eye, once. Pure CSS, off with reduced motion.
+	function wink( w ) {
+		w = w || $( '.a-wordmark' );
+		if ( ! w ) { return; }
+		w.classList.remove( 'is-wink' ); void w.offsetWidth; w.classList.add( 'is-wink' );
+	}
+	// Signed out: forget the feed kept on this phone and the app's kept page, then offer to sign in, in Stubli's look.
+	function forgetFeed() {
+		try { for ( var i = localStorage.length - 1; i >= 0; i-- ) { var k = localStorage.key( i ); if ( k && 0 === k.indexOf( 'stubli-feed-cache' ) ) { localStorage.removeItem( k ); } } } catch ( e ) {}
+		try { if ( navigator.serviceWorker && navigator.serviceWorker.controller ) { navigator.serviceWorker.controller.postMessage( { type: 'stubli-signed-out' } ); } } catch ( e ) {}
+	}
+	var signin = { shown: false };
+	function sessionEnded() {
+		forgetFeed();
+		if ( signin.shown || ! B.login ) { return; }
+		signin.shown = true;
+		var was = document.activeElement, d = document.createElement( 'div' );
+		d.className = 'a-signin'; d.setAttribute( 'role', 'dialog' ); d.setAttribute( 'aria-modal', 'true' ); d.setAttribute( 'aria-labelledby', 'a-signin-t' );
+		d.innerHTML = '<button type="button" class="a-text-btn a-signin-x" aria-label="' + esc( __( 'Close', 'stubli' ) ) + '">' + icon( 'x', 22 ) + '</button>' +
+			'<div class="a-signin-in">' + wordmark() + '<p id="a-signin-t">' + esc( __( 'Your session ended. Please sign in again and try once more.', 'stubli' ) ) + '</p>' +
+			'<a class="a-btn wide" href="' + esc( B.login ) + '">' + esc( __( 'Sign in', 'stubli' ) ) + '</a></div>';
+		document.body.appendChild( d );
+		root.setAttribute( 'inert', '' );
+		var x = d.querySelector( '.a-signin-x' ), go = d.querySelector( '.a-btn' );
+		var key = function ( e ) {
+			if ( e.key === 'Escape' ) { e.stopPropagation(); close(); } else if ( e.key === 'Tab' ) { e.preventDefault(); ( document.activeElement === go ? x : go ).focus(); }
+		};
+		var close = function () { d.remove(); root.removeAttribute( 'inert' ); document.removeEventListener( 'keydown', key, true ); if ( was && was.focus && was.isConnected ) { was.focus(); } };
+		x.addEventListener( 'click', close );
+		document.addEventListener( 'keydown', key, true );
+		go.focus();
+		wink( d.querySelector( '.a-wordmark' ) );
+	}
+	// Opened from the kept copy after signing out on this browser (the site leaves a plain flag on sign-out).
+	if ( /(?:^|;\s*)stubli_out=1(?:;|$)/.test( document.cookie || '' ) ) { sessionEnded(); }
+	// Keep the app's own files for opening fast and offline (sw.js). Never the feed or anything from the site's API.
+	function swWords() {
+		return { type: 'stubli-words', lang: document.documentElement.lang || '', mode: document.documentElement.getAttribute( 'data-mode' ) || '', offline: __( 'No connection right now. Try again when you\'re back online.', 'stubli' ), retry: __( 'Try again', 'stubli' ), ended: __( 'Your session ended. Please sign in again and try once more.', 'stubli' ), go: __( 'Sign in', 'stubli' ), login: B.login || '' };
+	}
+	if ( 'serviceWorker' in navigator && B.sw && B.swScope && ! B.demo ) {
+		var swGo = function () {
+			navigator.serviceWorker.register( B.sw, { scope: B.swScope } ).then( function () { return navigator.serviceWorker.ready; } ).then( function ( reg ) { if ( reg.active ) { reg.active.postMessage( swWords() ); } } ).catch( function () {} );
+			navigator.serviceWorker.addEventListener( 'controllerchange', function () { if ( navigator.serviceWorker.controller ) { navigator.serviceWorker.controller.postMessage( swWords() ); } } );
+		};
+		if ( document.readyState === 'complete' ) { swGo(); } else { window.addEventListener( 'load', swGo ); }
+	}
+	// The phone's status bar in the app's colour: Light or Paper.
+	var themeMeta = document.querySelector( 'meta[name="theme-color"]' );
+	function themeColor() { if ( themeMeta ) { themeMeta.setAttribute( 'content', document.documentElement.getAttribute( 'data-mode' ) === 'paper' ? '#f5efe6' : '#fbfaf8' ); } }
+	if ( themeMeta && window.MutationObserver ) { new MutationObserver( themeColor ).observe( document.documentElement, { attributes: true, attributeFilter: [ 'data-mode' ] } ); }
+	themeColor();
+	// How much of the page the keyboard covers (iPhone): what's pinned to the bottom lifts above it (CSS --a-kb).
+	if ( window.visualViewport ) {
+		var kb = function () {
+			var vv = window.visualViewport, h = Math.max( 0, Math.round( document.documentElement.clientHeight - vv.height - vv.offsetTop ) );
+			document.documentElement.style.setProperty( '--a-kb', h + 'px' );
+			document.documentElement.classList.toggle( 'a-kb-open', h > 80 );
+		};
+		window.visualViewport.addEventListener( 'resize', kb );
+		window.visualViewport.addEventListener( 'scroll', kb );
+	}
+	// Pull to refresh on Home: touch only, from the very top. The page follows the finger (half its travel) and a small
+	// logo face comes in above it as you pull; past the line its right eye closes, and letting go refreshes. It stays
+	// while the feed loads, then goes and the logo winks. No words. (0.61.3: lighter pull, the face as the cue.)
+	var PTR_GO = 36, PTR_MAX = 56, PTR_HOLD = 44, PTR_EASE = ' cubic-bezier(0.2, 0, 0, 1)';
+	var ptr = { y0: -1, dy: 0, busy: false, armed: false };
+	function onHome() { return location.hash === '' || location.hash === '#home'; }
+	function ptrMove( m, y, ease ) {
+		if ( ! m ) { return; }
+		m.style.transition = ease && ! reducedMotion() ? 'transform 200ms' + PTR_EASE : 'none';
+		m.style.transform = y ? 'translateY(' + y + 'px)' : '';
+	}
+	function ptrFace() {
+		var f = document.querySelector( '.a-ptr' );
+		if ( ! f ) {
+			f = document.createElement( 'span' ); f.className = 'a-ptr'; f.setAttribute( 'aria-hidden', 'true' );
+			f.innerHTML = '<svg viewBox="0 0 60 80"><path d="M10.5 35.5V52a19.5 19.5 0 0 0 39 0V35.5" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><circle cx="19" cy="15" r="6.2" fill="currentColor"/><circle cx="41" cy="15" r="6.2" fill="currentColor"/></svg>';
+			document.body.appendChild( f );
+		}
+		return f;
+	}
+	// The face sits in the gap the pull opens: it comes in (opacity, scale) as the pull grows to the line.
+	function ptrShow( y, ease ) {
+		var f = ptrFace(), p = Math.min( 1, y / PTR_GO );
+		f.style.transition = ease && ! reducedMotion() ? 'transform 200ms' + PTR_EASE + ', opacity 200ms' + PTR_EASE : 'none';
+		f.style.opacity = y ? String( p ) : '0';
+		f.style.transform = 'translateY(' + Math.round( ( y - 32 ) / 2 ) + 'px) scale(' + ( 0.5 + 0.5 * p ).toFixed( 3 ) + ')';
+	}
+	function ptrArm( on ) {
+		if ( on === ptr.armed ) { return; }
+		ptr.armed = on; ptrFace().classList.toggle( 'is-armed', on );
+		if ( on && navigator.vibrate ) { try { navigator.vibrate( 10 ); } catch ( e ) {} }
+	}
+	window.addEventListener( 'touchstart', function ( e ) {
+		ptr.y0 = -1; ptr.dy = 0;
+		if ( ptr.busy || feed.loading || ! feed.loaded || e.touches.length !== 1 || window.scrollY > 0 || ! onHome() || signin.shown || ( e.target.closest && e.target.closest( '.a-sheet, input, textarea, select, [contenteditable]' ) ) ) { return; }
+		ptr.y0 = e.touches[ 0 ].clientY;
+	}, { passive: true } );
+	window.addEventListener( 'touchmove', function ( e ) {
+		if ( ptr.y0 < 0 ) { return; }
+		ptr.dy = window.scrollY > 0 ? 0 : Math.max( 0, e.touches[ 0 ].clientY - ptr.y0 );
+		var y = Math.min( Math.round( ptr.dy * 0.5 ), PTR_MAX );
+		ptrMove( $( '.a-main' ), y ); ptrShow( y ); ptrArm( y >= PTR_GO );
+	}, { passive: true } );
+	function ptrEnd( e ) {
+		if ( ptr.y0 < 0 ) { return; }
+		var m = $( '.a-main' ), go = 'touchend' === e.type && ptr.armed;
+		ptr.y0 = -1; ptrArm( false );
+		if ( ! go ) { ptrMove( m, 0, true ); ptrShow( 0, true ); return; }
+		ptr.busy = true; ptrMove( m, PTR_HOLD, true ); ptrShow( PTR_HOLD, true );
+		if ( m ) { m.setAttribute( 'aria-busy', 'true' ); }
+		var show = function () { if ( onHome() ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } };
+		loadFeed( true ).then( function () {
+			ptrMove( $( '.a-main' ), 0, true ); ptrShow( 0, true );
+			setTimeout( function () {
+				ptr.busy = false; show(); wink();
+				// Ask the site to fetch anything brand new, then refresh quietly (as when Home opens).
+				send( 'POST', 'sync', {} ).then( function ( r ) { if ( r && r.new_items > 0 ) { loadFeed( true ).then( show ); } }, function () {} );
+			}, reducedMotion() ? 0 : 200 );
+		} );
+	}
+	window.addEventListener( 'touchend', ptrEnd, { passive: true } );
+	window.addEventListener( 'touchcancel', ptrEnd, { passive: true } );
+	appBadge( B.unread );
 
 	route();
 }() );
