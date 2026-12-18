@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.64.0
+Stable tag: 0.64.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,9 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.64.1 =
+* App: Open under a post from someone you follow now opens it inside the app, with the bottom bar still there, instead of on their website.
 
 = 0.64.0 =
 * Library: add a skill, like bike repairs, next to your books and tools. People you follow back can ask you for help from their app. You answer in What's new and agree the rest in Letters. A skill is never lent, so there's nothing to give back.
