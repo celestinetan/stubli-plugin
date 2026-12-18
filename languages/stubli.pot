@@ -3134,7 +3134,7 @@ msgid "Create an invite link"
 msgstr ""
 
 #: assets/app/app.js:724
-msgid "Your page shows up to 5 collection tabs, each with a name of up to 5 characters. Choose your 5 and their short names."
+msgid "Your page shows up to 5 collection tabs, each with a name of up to 10 characters. Choose your 5 and their short names."
 msgstr ""
 
 #: assets/app/app.js:724
@@ -3172,7 +3172,7 @@ msgid "Done"
 msgstr ""
 
 #: assets/app/app.js:795
-msgid "Drag to change the order of your tabs; the first one is what visitors see first. Your first 5 are your tabs; posts in the others show in All. Tap the pencil to rename one, give it a short name for its tab (up to 5 characters) or a short line."
+msgid "Drag to change the order of your tabs; the first one is what visitors see first. Your first 5 are your tabs; posts in the others show in All. Tap the pencil to rename one, give it a short name for its tab (up to 10 characters) or a short line."
 msgstr ""
 
 #: assets/app/app.js:799
@@ -3180,7 +3180,7 @@ msgid "Name on its tab"
 msgstr ""
 
 #: assets/app/app.js:799
-msgid "(up to 5 characters; an emoji counts as one)"
+msgid "(up to 10 characters; an emoji counts as one)"
 msgstr ""
 
 #: assets/app/app.js:800
@@ -4289,7 +4289,7 @@ msgid "e.g. Hikes"
 msgstr ""
 
 #: assets/app/app.js:1635
-msgid "Up to 5 characters; an emoji counts as one."
+msgid "Up to 10 characters; an emoji counts as one."
 msgstr ""
 
 #: assets/app/app.js:1637
@@ -5760,13 +5760,8 @@ msgstr ""
 msgid ", the Stubli green"
 msgstr ""
 
-#: assets/app/app.js:3027
-#: assets/app/app.js:3163
-msgid "Gold is a soft colour, so your tabs blend in a little."
-msgstr ""
-
 #: assets/app/app.js:3030
-msgid "This is how your page opens for visitors. They can still switch with the Aa button."
+msgid "This is how your page opens for visitors."
 msgstr ""
 
 #: assets/app/app.js:3031
@@ -5896,11 +5891,7 @@ msgid "Make it look like you"
 msgstr ""
 
 #: assets/app/app.js:3154
-msgid "Choose a colour for buttons and tabs, and how your page reads."
-msgstr ""
-
-#: assets/app/app.js:3166
-msgid "Visitors can still switch with the Aa button."
+msgid "Choose a colour for buttons, and how your page reads."
 msgstr ""
 
 #: assets/app/app.js:3167
@@ -6272,7 +6263,7 @@ msgid "It shows in All on your page."
 msgstr ""
 
 #: assets/app/app.js:3549
-msgid "Each collection is a folder tab on your page: up to 5 characters, and an emoji counts as one."
+msgid "Each collection is a folder tab on your page: up to 10 characters, and an emoji counts as one."
 msgstr ""
 
 #: assets/app/app.js:3550

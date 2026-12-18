@@ -2,6 +2,10 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.54.0 =
+* Letters are quicker to write: New letter in the app's Letters, and Write next to each person you follow.
+* On someone's page, the envelope, Follow and the other "from your own Stubli" links open your own app straight away once your device knows your Stubli. No address form in between.
+
 = 0.53.3 =
 * Pages no longer jump while they load: the cards about you show as cards straight away, and the reading mode button shows the right name from the start.
 * Sites I follow shows each Stubli's name only, without its address, so long addresses no longer run past the card.

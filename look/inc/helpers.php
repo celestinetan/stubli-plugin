@@ -340,27 +340,21 @@ function stubli_chars( $text, $max ) {
 }
 
 /**
- * The shorter name a collection's tab shows on a phone (Celestine 10 Nov): its emoji, if it starts with one, or else
- * its first two characters.
- *
- * @param string $label The tab's label.
- * @return string
+ * A collection tab's label is at most this many characters, an emoji counting as one (10 since 0.2.146, Celestine
+ * 18 Dec; it was 5). Phones show the same label as computers: the tab row slides sideways when it doesn't fit.
  */
-function stubli_tab_short( $label ) {
-	$first = stubli_chars( $label, 1 );
-	return ( strlen( $first ) > 1 && ! preg_match( '/[\p{L}\p{N}]/u', $first ) ) ? $first : stubli_chars( $label, 2 );
-}
+const STUBLI_TAB_CHARS = 10;
 
 /**
- * What a collection's tab says: its short label (up to five characters, set in the app), or else the first five
- * characters of its name.
+ * What a collection's tab says: its short label (set in the app), or else the start of its name, up to
+ * STUBLI_TAB_CHARS characters.
  *
  * @param WP_Term $term Collection.
  * @return string
  */
 function stubli_tab_label( $term ) {
 	$label = trim( (string) get_term_meta( (int) $term->term_id, 'stubli_tab_label', true ) );
-	return stubli_chars( '' !== $label ? $label : stubli_collection_name( $term ), 5 );
+	return stubli_chars( '' !== $label ? $label : stubli_collection_name( $term ), STUBLI_TAB_CHARS );
 }
 
 /**

@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.62.0
+Stable tag: 0.62.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.62.1 =
+* A quieter look: every tab is the same calm colour and always shows its name, in normal capitals, and the row slides sideways on a phone. Collection tabs can have up to 10 characters. Visitors see your page in the Light or Paper you chose.
+
 = 0.62.0 =
 * Library: Find in Libraries. Search the Libraries of the people you follow, and the people they follow, from the top of your Library in the app. Tap a result to ask to borrow it, or to follow the person first.
 * People: Discover shows suggestions again when two or more sites had to be asked at once.
@@ -174,10 +177,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.55.0 =
 * Letters now sit in the app's bottom bar, where a new letter is easier to notice. People moved to the top right corner.
-
-= 0.54.0 =
-* Letters are quicker to write: New letter in the app's Letters, and Write next to each person you follow.
-* On someone's page, the envelope, Follow and the other "from your own Stubli" links open your own app straight away once your device knows your Stubli. No address form in between.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

@@ -332,7 +332,8 @@ foreach ( array( array( 375, 667, 2 ), array( 414, 896, 2 ), array( 375, 812, 3 
 }
 ?>
 <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url( $assets . 'icon-192.png' ); ?>">
-<?php wp_print_inline_script_tag( "(function(){try{var p=localStorage.getItem('stubli-mode')||" . wp_json_encode( Setup::mode() ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);var t=document.querySelector('meta[name=\"theme-color\"]');if(t){t.setAttribute('content',m==='paper'?'#f5efe6':'#fbfaf8');}}catch(e){}})();" ); ?>
+<?php // Light or Paper as the owner chose it in Colour and reading mode; a saved "Aa" choice from the page is ignored (0.62.1).
+wp_print_inline_script_tag( "(function(){try{var p=" . wp_json_encode( Setup::mode() ) . ";var m=p==='paper'?'paper':'light';document.documentElement.setAttribute('data-mode',m);var t=document.querySelector('meta[name=\"theme-color\"]');if(t){t.setAttribute('content',m==='paper'?'#f5efe6':'#fbfaf8');}}catch(e){}})();" ); ?>
 <?php wp_print_styles( array( 'stubli-app' ) ); ?>
 </head>
 <body>

@@ -315,6 +315,9 @@ class Arrange {
 	/** At most this many collections show as tabs (Celestine 10 Nov); posts in the others show in All. */
 	const MAX_TABS = 5;
 
+	/** A tab's label is at most this many characters, an emoji counting as one (10 since 0.62.1, Celestine 18 Dec; it was 5). */
+	const TAB_CHARS = 10;
+
 	/**
 	 * Cut text to a number of characters, counting an emoji (even one made of several parts) as one.
 	 *
@@ -336,7 +339,7 @@ class Arrange {
 	 * @return string
 	 */
 	public static function label( $cat ) {
-		return self::chars( trim( (string) get_term_meta( $cat, 'stubli_tab_label', true ) ), 5 );
+		return self::chars( trim( (string) get_term_meta( $cat, 'stubli_tab_label', true ) ), self::TAB_CHARS );
 	}
 
 	/**
@@ -375,7 +378,7 @@ class Arrange {
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => static function ( \WP_REST_Request $r ) {
 						$cat = (int) $r['cat'];
-						// The short label on its tab: up to five characters, or '' for the first five of its name.
+						// The short label on its tab: up to TAB_CHARS characters, or '' for the start of its name.
 						if ( null !== $r['label'] ) {
 							$term = get_term( $cat, 'category' );
 							if ( ! $term || is_wp_error( $term ) ) {
@@ -385,7 +388,7 @@ class Arrange {
 							if ( '' === $label ) {
 								delete_term_meta( $cat, 'stubli_tab_label' );
 							} else {
-								update_term_meta( $cat, 'stubli_tab_label', self::chars( $label, 5 ) );
+								update_term_meta( $cat, 'stubli_tab_label', self::chars( $label, self::TAB_CHARS ) );
 							}
 							if ( null === $r['name'] && null === $r['description'] && null === $r['pins'] && null === $r['hand'] ) {
 								return rest_ensure_response( array( 'collections' => self::collections() ) );

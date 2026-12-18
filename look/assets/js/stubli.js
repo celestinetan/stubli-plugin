@@ -1,9 +1,8 @@
-/* Stubli theme: reading mode, carousel, content notes, click-to-play video,
+/* Stubli theme: folder tabs, carousel, content notes, click-to-play video,
  * and the "from your own Stubli" address form. No dependencies. */
 ( function () {
 	'use strict';
 	var T = window.stubliText || {};
-	var root = document.documentElement;
 	var store = {
 		get: function ( k ) { try { return localStorage.getItem( k ); } catch ( e ) { return null; } },
 		set: function ( k, v ) { try { localStorage.setItem( k, v ); } catch ( e ) {} }
@@ -13,30 +12,23 @@
 	   was before. When you're signed in, reload it so changes from the app show. */
 	window.addEventListener( 'pageshow', function ( e ) { if ( e.persisted && document.body && document.body.classList.contains( 'logged-in' ) ) { location.reload(); } } );
 
-	/* Collection tabs (0.2.121, Celestine 10 Nov): at most five, with labels of up to five characters, in one plain
-	   row; on phones Journal, Guest book and Favourites sit in a row of their own above them (CSS only). The stacked
-	   (0.2.118–0.2.119) and overlapping (0.2.120) layouts are gone. */
-
-	/* Reading mode: Light ↔ Paper. No dark mode since 0.2.117 (Celestine 8 Nov); a saved Auto or Dark reads as Light. */
-	var order = [ 'light', 'paper' ];
-	function apply( pref ) {
-		root.setAttribute( 'data-mode', pref );
-		root.setAttribute( 'data-mode-pref', pref );
-		document.querySelectorAll( '[data-st-mode]' ).forEach( function ( b ) {
-			var label = ( T.modes && T.modes[ pref ] ) || pref;
-			b.setAttribute( 'aria-label', ( T.readingMode || 'Reading mode' ) + ': ' + label );
-		} );
-	}
-	// The owner's default (set in the head) applies until a visitor picks their own.
-	var pref = store.get( 'stubli-mode' ) || root.getAttribute( 'data-mode-pref' ) || 'light';
-	if ( order.indexOf( pref ) < 0 ) { pref = 'light'; }
-	apply( pref );
-	document.addEventListener( 'click', function ( e ) {
-		var b = e.target.closest( '[data-st-mode]' );
-		if ( ! b ) { return; }
-		pref = order[ ( order.indexOf( pref ) + 1 ) % order.length ];
-		store.set( 'stubli-mode', pref );
-		apply( pref );
+	/* Folder tabs (0.2.146, Celestine 18 Dec): every tab writes out its name, so on a phone the row can be wider than
+	   the screen. It slides sideways, with a soft fade on the side where more tabs wait, and the open tab starts in view.
+	   The reading mode is the owner's choice only: no "Aa" switch, and a visitor's saved choice is ignored. */
+	document.querySelectorAll( '[data-st-tabs]' ).forEach( function ( row ) {
+		function edges() {
+			var more = row.scrollWidth - row.clientWidth;
+			row.classList.toggle( 'is-more-start', more > 1 && row.scrollLeft > 1 );
+			row.classList.toggle( 'is-more-end', more > 1 && row.scrollLeft < more - 1 );
+		}
+		var on = row.querySelector( '.st-tab.is-active' );
+		if ( on && row.scrollWidth > row.clientWidth ) {
+			var r = on.getBoundingClientRect(), box = row.getBoundingClientRect();
+			if ( r.right > box.right || r.left < box.left ) { row.scrollLeft += r.left - box.left - ( box.width - r.width ) / 2; }
+		}
+		edges();
+		row.addEventListener( 'scroll', edges, { passive: true } );
+		window.addEventListener( 'resize', edges );
 	} );
 
 	/* Videos: tap to play, with sound. Nothing downloads before the tap. */

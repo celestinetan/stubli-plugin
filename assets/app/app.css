@@ -1,14 +1,14 @@
 /* Stubli app — tokens and components per DESIGN.md. */
 :root, [data-mode="light"] {
-	--bg: #fbfaf8; --surface: #efede9; --field: #e6e1d8; --ink: #22201d; --muted: #625d57;
+	--bg: #fbfaf8; --surface: #efede9; --field: #e6e1d8; --tab-off: #e6e1d8; --ink: #22201d; --muted: #625d57;
 	--accent: #4f6a4a; --accent-ink: #fff; --accent-far: #000; --danger-bg: #f3e4dc;
 	--sans: Figtree, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--serif: Literata, Georgia, "Times New Roman", serif;
 	color-scheme: light;
 }
-[data-mode="paper"] { --bg: #f5efe6; --surface: #ece3d6; --field: #e2d2bb; --ink: #2e2620; --muted: #6a5d52; }
+[data-mode="paper"] { --bg: #f5efe6; --surface: #ece3d6; --field: #e2d2bb; --tab-off: #e6dccd; --ink: #2e2620; --muted: #6a5d52; }
 [data-mode="dark"] {
-	--bg: #1c1916; --surface: #28231e; --field: #3a2f26; --ink: #ece4d8; --muted: #aa9e90;
+	--bg: #1c1916; --surface: #28231e; --field: #3a2f26; --tab-off: #211d19; --ink: #ece4d8; --muted: #aa9e90;
 	--accent: #a8bf98; --accent-ink: #1c1916; --accent-far: #fff; --danger-bg: #3a2a24; color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -384,8 +384,8 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-su-pv-av { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--field); }
 .a-su-pv-av img { width: 100%; height: 100%; object-fit: cover; }
 .a-su-pv-tabs { display: flex; gap: 6px; margin: 12px 0 10px; }
-.a-su-pv-tabs span { padding: 5px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); }
-.a-su-pv-tabs span.is-on { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.a-su-pv-tabs span { padding: 5px 12px; border-radius: 10px 10px 0 0; background: var(--tab-off); color: var(--muted); font-weight: 600; }
+.a-su-pv-tabs span.is-on { background: var(--surface); color: var(--ink); } /* Tabs stay neutral; the colour is for buttons (0.62.1). */
 .a-su-pv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .a-su-pv-grid span { aspect-ratio: 4 / 5; border-radius: 6px; background: var(--field); }
 .a-su-pv-btn { position: absolute; top: 18px; right: 16px; padding: 6px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 650; }
@@ -557,10 +557,9 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-latest img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
 .a-latest > span { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.35; }
 .a-latest-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.a-ctabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; align-items: flex-end; }
-.a-ctabs::-webkit-scrollbar { display: none; }
-.a-ctab { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px 12px 0 0; background: var(--field); color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-.a-ctab[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 650; min-height: 44px; }
+.a-ctabs { display: flex; gap: 4px; align-items: flex-end; flex: none; }
+.a-ctab { flex: none; min-height: 40px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px 12px 0 0; background: var(--tab-off); color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: normal; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.a-ctab[aria-pressed="true"] { background: var(--surface); color: var(--ink); min-height: 44px; }
 .a-you-grid { background: var(--surface); border-radius: 0 14px 14px 14px; padding: 8px; }
 .a-ctabs + .a-you-grid { border-top-left-radius: 0; }
 .a-empty-you { text-align: center; padding: 28px 12px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -581,12 +580,19 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-quote { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
 .a-disc-card { margin: 12px 0 4px; box-shadow: inset 0 0 0 1px var(--field); }
 .a-picker .a-chip { background: var(--bg); box-shadow: inset 0 0 0 1px var(--field); }
-.a-ctabs-row { display: flex; align-items: flex-end; gap: 4px; }
-.a-ctabs-row .a-ctabs { flex: 0 1 auto; min-width: 0; }
-.a-ctabs-gap { flex: 1; }
+/* One neutral colour for every tab, each with its icon and name written out (0.62.1, Celestine 18 Dec). When the row is
+   wider than the screen it slides sideways, with a soft fade where more tabs wait (app.js sets is-more-start/-end). */
+.a-ctabs-row { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.a-ctabs-row::-webkit-scrollbar { display: none; }
+.a-ctabs-row.is-more-end { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+.a-ctabs-row.is-more-start { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }
+.a-ctabs-row.is-more-start.is-more-end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+.a-ctabs-gap { flex: 1 0 4px; }
 .a-ctab-icon { padding: 0 12px; justify-content: center; }
-.a-ctab-green { background: color-mix(in srgb, var(--accent) 16%, var(--field)); color: var(--accent-text, var(--accent)); }
-[data-mode="dark"] .a-ctab-green { background: color-mix(in srgb, var(--accent) 14%, var(--field)); color: var(--accent); }
+.a-ctab-named { gap: 6px; }
+/* Closed tabs are 40px to look like folders; their tap area reaches the full 44px above them. */
+.a-ctab { position: relative; }
+.a-ctab::before { content: ""; position: absolute; inset: -4px 0 0 0; }
 
 /* The small ? beside a heading: opens the matching help answer. */
 .a-helplink { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 8px; border-radius: 50%; background: var(--surface); color: var(--muted); font: 600 13px/1 var(--sans, inherit); text-decoration: none; vertical-align: 2px; position: relative; }
@@ -919,24 +925,12 @@ html, body { overscroll-behavior-y: none; }
 .a-cm .a-comment-box .a-row { gap: 12px; margin-top: 8px; justify-content: flex-start; }
 .a-cm .a-textarea { width: 100%; box-sizing: border-box; }
 
-/* Collection tabs in You (0.45.24, Celestine 10 Nov): at most five, labels up to five characters, one plain row with
-   Journal, arrange, Guest book and Favourites beside them. On phones each collection tab shows a shorter name (its
-   first two characters, or its emoji) so everything fits; the full name is its title. */
-.a-ctab-short { display: none; }
+/* Collection tabs in You: at most five, labels up to 10 characters (0.62.1; five until then). Phones show the same
+   names, a little tighter; the row slides sideways when it doesn't fit. */
 @media (max-width: 640px) {
-	.a-ctabs .a-ctab[data-coll]:not([data-coll=""]) .a-ctab-long { display: none; }
-	.a-ctabs .a-ctab[data-coll]:not([data-coll=""]) .a-ctab-short { display: inline; }
 	.a-ctabs, .a-ctabs-row { gap: 3px; }
-	.a-ctabs .a-ctab { padding: 0 7px; }
-	.a-ctabs-row .a-ctab-icon { padding: 0 8px; min-width: 0; }
+	.a-ctab { padding: 0 10px; }
 }
-/* With a Library tab as well (0.46.0), phones up to 420 px get slightly tighter tabs. */
-@media (max-width: 420px) {
-	.a-ctabs-row.has-library .a-ctab-icon { padding: 0 5px; }
-	.a-ctabs-row.has-library .a-ctabs .a-ctab { padding: 0 6px; }
-}
-/* The smallest phones: one character (or the emoji). */
-@media (max-width: 370px) { .a-ctabs .a-ctab .a-ctab-2 { display: none; } }
 .a-tabedit-list li:not(.is-renaming) { flex-wrap: wrap; }
 .a-tabs-nudge { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
 .a-tabs-nudge p { margin: 0; flex: 1; font-size: 14px; }

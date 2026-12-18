@@ -187,7 +187,7 @@ function stubli_topbar( $back_url = '', $back_text = '' ) {
 				<?php endif; ?>
 			</nav>
 		<?php endif; ?>
-		<button type="button" class="st-mode" data-st-mode aria-label="<?php esc_attr_e( 'Reading mode', 'stubli' ); ?>"><span class="st-mode-aa" aria-hidden="true">Aa</span> <span class="st-mode-label"><span class="st-mode-is-light"><?php esc_html_e( 'Light', 'stubli' ); ?></span><span class="st-mode-is-paper"><?php esc_html_e( 'Paper', 'stubli' ); ?></span></span></button>
+		<?php // No "Aa" reading-mode switch (0.2.146, Celestine 18 Dec): visitors see the Light or Paper the owner chose. ?>
 	</header>
 	<?php
 }
@@ -340,8 +340,10 @@ function stubli_profile_cards() {
 }
 
 /**
- * The folder tabs: collections and Journal on the left, Guest book and
- * Favourites (Stubli green) on the right.
+ * The folder tabs: collections and Journal on the left, Guest book, Favourites
+ * and Library on the right. One neutral colour family for every tab, each told
+ * apart by its icon and name, always written out (0.2.146, Celestine 18 Dec);
+ * when the row doesn't fit, it slides sideways.
  *
  * @param int|string $active Term ID, or journal | guest | links | library.
  */
@@ -352,7 +354,7 @@ function stubli_tabs( $active ) {
 		'links'   => array( home_url( '/favourites/' ), __( 'Favourites', 'stubli' ), 'heart' ),
 		'library' => array( stubli_library_on() ? home_url( '/library/' ) : '', __( 'Library', 'stubli' ), 'shelf' ),
 	);
-	$icon_tab    = static function ( $key, $green ) use ( $tabs, $active ) {
+	$icon_tab    = static function ( $key ) use ( $tabs, $active ) {
 		list( $url, $label, $icon ) = $tabs[ $key ];
 		if ( ! $url ) {
 			return;
@@ -360,12 +362,10 @@ function stubli_tabs( $active ) {
 		$is = ( $active === $key );
 		echo wp_kses(
 			sprintf(
-				'<a class="st-tab %1$s%2$s" href="%3$s"%4$s%5$s><span class="st-tab-face">%6$s<span class="st-tab-label">%7$s</span></span></a>',
-				$green ? 'st-tab-green' : 'st-tab-plain',
-				$is ? ' is-active' : ' st-tab-icon',
+				'<a class="st-tab%1$s" href="%2$s"%3$s><span class="st-tab-face">%4$s<span class="st-tab-label">%5$s</span></span></a>',
+				$is ? ' is-active' : '',
 				esc_url( $url ),
 				$is ? ' aria-current="page"' : '',
-				$is ? '' : ' aria-label="' . esc_attr( $label ) . '" data-tip="' . esc_attr( $label ) . '"',
 				stubli_icon( $icon, 18 ),
 				esc_html( $label )
 			),
@@ -373,25 +373,26 @@ function stubli_tabs( $active ) {
 		);
 	};
 	?>
-	<nav class="st-tabs<?php echo stubli_library_on() ? ' has-library' : ''; ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: name */ __( '%s\'s page', 'stubli' ), stubli_first_name() ) ); ?>">
+	<nav class="st-tabs" data-st-tabs aria-label="<?php echo esc_attr( sprintf( /* translators: %s: name */ __( '%s\'s page', 'stubli' ), stubli_first_name() ) ); ?>">
 		<div class="st-tabs-left">
-			<div class="st-tabs-scroll" data-st-scroll>
-				<?php if ( stubli_has_all() ) : ?>
-					<?php $is = ( 0 === $active ); ?>
-					<a class="st-tab st-tab-plain<?php echo $is ? ' is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo $is ? ' aria-current="page"' : ''; ?>><span class="st-tab-face"><span class="st-tab-label"><?php esc_html_e( 'All', 'stubli' ); ?></span></span></a>
-				<?php endif; ?>
-				<?php foreach ( stubli_tab_collections() as $term ) : ?>
-					<?php $is = ( (int) $active === (int) $term->term_id ); ?>
-					<?php $label = stubli_tab_label( $term ); ?>
-					<a class="st-tab st-tab-plain<?php echo $is ? ' is-active' : ''; ?>" href="<?php echo esc_url( get_category_link( $term ) ); ?>"<?php echo $is ? ' aria-current="page"' : ''; ?><?php echo ' aria-label="' . esc_attr( stubli_collection_name( $term ) ) . '" title="' . esc_attr( stubli_collection_name( $term ) ) . '"'; ?>><span class="st-tab-face"><span class="st-tab-label"><span class="st-tab-long"><?php echo esc_html( $label ); ?></span><span class="st-tab-short" aria-hidden="true"><?php $short = stubli_tab_short( $label ); echo esc_html( stubli_chars( $short, 1 ) ); ?><span class="st-tab-2"><?php echo esc_html( (string) substr( $short, strlen( stubli_chars( $short, 1 ) ) ) ); ?></span></span></span></span></a>
-				<?php endforeach; ?>
-			</div>
-			<?php $icon_tab( 'journal', false ); ?>
+			<?php if ( stubli_has_all() ) : ?>
+				<?php $is = ( 0 === $active ); ?>
+				<a class="st-tab<?php echo $is ? ' is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo $is ? ' aria-current="page"' : ''; ?>><span class="st-tab-face"><span class="st-tab-label"><?php esc_html_e( 'All', 'stubli' ); ?></span></span></a>
+			<?php endif; ?>
+			<?php foreach ( stubli_tab_collections() as $term ) : ?>
+				<?php
+				$is    = ( (int) $active === (int) $term->term_id );
+				$label = stubli_tab_label( $term );
+				$full  = stubli_collection_name( $term );
+				?>
+				<a class="st-tab<?php echo $is ? ' is-active' : ''; ?>" href="<?php echo esc_url( get_category_link( $term ) ); ?>"<?php echo $is ? ' aria-current="page"' : ''; ?><?php echo $label !== $full ? ' aria-label="' . esc_attr( $full ) . '" title="' . esc_attr( $full ) . '"' : ''; ?>><span class="st-tab-face"><span class="st-tab-label"><?php echo esc_html( $label ); ?></span></span></a>
+			<?php endforeach; ?>
+			<?php $icon_tab( 'journal' ); ?>
 		</div>
 		<div class="st-tabs-right" role="group" aria-label="<?php esc_attr_e( 'Visit and connect', 'stubli' ); ?>">
-			<?php $icon_tab( 'guest', true ); ?>
-			<?php $icon_tab( 'links', true ); ?>
-			<?php $icon_tab( 'library', true ); ?>
+			<?php $icon_tab( 'guest' ); ?>
+			<?php $icon_tab( 'links' ); ?>
+			<?php $icon_tab( 'library' ); ?>
 		</div>
 	</nav>
 	<?php
