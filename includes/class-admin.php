@@ -24,6 +24,7 @@ class Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_stubli_save_settings', array( self::class, 'save' ) );
+		add_action( 'admin_post_stubli_auto_updates', array( self::class, 'auto_updates_answer' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( STUBLI_PLUGIN_FILE ), array( self::class, 'action_link' ) );
 	}
 
@@ -43,6 +44,109 @@ class Admin {
 	public static function action_link( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Settings', 'stubli' ) . '</a>' );
 		return $links;
+	}
+
+	/** User meta: until when the owner said "Not now" to the auto-update reminder (a timestamp). */
+	const AUTO_LATER = 'stubli_auto_updates_later';
+
+	/** How long "Not now" hides the reminder: 90 days. */
+	const AUTO_LATER_FOR = 7776000;
+
+	/**
+	 * Whether WordPress updates Stubli by itself (0.63.2, Celestine 18 Dec).
+	 *
+	 * 'on'  : automatic updates are on for Stubli, by the owner or forced on by the host.
+	 * 'off' : they are off, and the owner could turn them on here.
+	 * 'n/a' : not ours to suggest: WordPress.com manages updates itself (on there by default for
+	 *         plugins from the directory), the host has turned automatic updates off or hidden them,
+	 *         or this user can't update plugins.
+	 *
+	 * @return string
+	 */
+	public static function auto_updates() {
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			return 'n/a';
+		}
+		if ( ( defined( 'IS_ATOMIC' ) && IS_ATOMIC ) || defined( 'WPCOMSH_VERSION' ) ) {
+			return 'n/a';
+		}
+		if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/update.php';
+		}
+		if ( ! wp_is_auto_update_enabled_for_type( 'plugin' ) ) {
+			return 'n/a';
+		}
+		$file   = plugin_basename( STUBLI_PLUGIN_FILE );
+		$forced = wp_is_auto_update_forced_for_item(
+			'plugin',
+			null,
+			(object) array(
+				'plugin' => $file,
+				'slug'   => 'stubli',
+			)
+		);
+		if ( null !== $forced ) {
+			return $forced ? 'on' : 'n/a';
+		}
+		return in_array( $file, (array) get_site_option( 'auto_update_plugins', array() ), true ) ? 'on' : 'off';
+	}
+
+	/**
+	 * Whether to show the reminder: automatic updates off and no recent "Not now".
+	 *
+	 * @return bool
+	 */
+	public static function show_auto_reminder() {
+		return 'off' === self::auto_updates() && (int) get_user_meta( get_current_user_id(), self::AUTO_LATER, true ) < time();
+	}
+
+	/**
+	 * The owner's answer to the reminder: turn automatic updates on for Stubli, the same way
+	 * Plugins → Enable auto-updates does, or hide the reminder for 90 days. Stubli never turns
+	 * them on without this tap.
+	 */
+	public static function auto_updates_answer() {
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_die( esc_html__( 'Only the site owner can change this.', 'stubli' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'stubli_auto_updates' );
+		$answer = isset( $_POST['answer'] ) ? sanitize_key( wp_unslash( $_POST['answer'] ) ) : '';
+		$back   = admin_url( 'options-general.php?page=' . self::PAGE );
+		if ( 'on' === $answer && 'off' === self::auto_updates() ) {
+			$file   = plugin_basename( STUBLI_PLUGIN_FILE );
+			$list   = (array) get_site_option( 'auto_update_plugins', array() );
+			$list[] = $file;
+			update_site_option( 'auto_update_plugins', array_values( array_unique( $list ) ) );
+			$back = add_query_arg( 'autoupdates', 'on', $back );
+		} elseif ( 'later' === $answer ) {
+			update_user_meta( get_current_user_id(), self::AUTO_LATER, time() + self::AUTO_LATER_FOR );
+		}
+		wp_safe_redirect( $back );
+		exit;
+	}
+
+	/**
+	 * The reminder itself, at the top of Settings → Stubli.
+	 */
+	private static function auto_reminder() {
+		if ( isset( $_GET['autoupdates'] ) && 'on' === self::auto_updates() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Automatic updates are on for Stubli.', 'stubli' ) . '</p></div>';
+			return;
+		}
+		if ( ! self::show_auto_reminder() ) {
+			return;
+		}
+		?>
+		<div class="notice notice-info stubli-auto-updates">
+			<p><?php esc_html_e( 'Stubli can update itself, so you always have the newest fixes.', 'stubli' ); ?></p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0 0 10px">
+				<input type="hidden" name="action" value="stubli_auto_updates">
+				<?php wp_nonce_field( 'stubli_auto_updates' ); ?>
+				<button type="submit" name="answer" value="on" class="button button-primary"><?php esc_html_e( 'Turn on automatic updates', 'stubli' ); ?></button>
+				<button type="submit" name="answer" value="later" class="button"><?php esc_html_e( 'Not now', 'stubli' ); ?></button>
+			</form>
+		</div>
+		<?php
 	}
 
 	/**
@@ -69,6 +173,7 @@ class Admin {
 			<?php if ( $saved ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Saved.', 'stubli' ); ?></p></div>
 			<?php endif; ?>
+			<?php self::auto_reminder(); ?>
 			<?php
 			$helper = isset( $_GET['helper'] ) ? sanitize_key( wp_unslash( $_GET['helper'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( 'ok' === $helper && Helper::active() ) :

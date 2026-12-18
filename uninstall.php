@@ -38,6 +38,10 @@ foreach ( array( 'stubli_', 'og_' ) as $stubli_prefix ) {
 delete_metadata( 'term', 0, 'stubli_tab_colour', '', true );
 delete_metadata( 'term', 0, 'stubli_tab_label', '', true );
 
+// "Not now" on the automatic-updates reminder (0.63.2). Stubli's place in WordPress's own
+// auto-update list is left to WordPress, which tidies it when the plugin is deleted.
+delete_metadata( 'user', 0, 'stubli_auto_updates_later', '', true );
+
 // Archives made with "Download everything".
 $stubli_up = wp_upload_dir( null, false );
 foreach ( (array) glob( trailingslashit( $stubli_up['basedir'] ) . 'stubli-export/*' ) as $stubli_file ) {

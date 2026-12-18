@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.63.0
+Stable tag: 0.63.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.63.2 =
+* Settings → Stubli offers to turn on automatic updates when they're off, so you always have the newest fixes. One tap turns them on; Not now hides the reminder for 90 days.
+
 = 0.63.0 =
 * App: tap the name of someone you follow to see their page inside the app: their picture, bio and recent photos, with the bottom bar still there. Tap a photo to see it larger and comment. Their Journal, Guest book, Favourites and Library open on their own site.
 
@@ -171,9 +174,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.57.0 =
 * Any colour: besides the five colours, pick your own for buttons and tabs with your phone's colour picker. If it would make text hard to read, Stubli darkens it a little and tells you.
 * Switching back to Moss in the app now shows it straight away.
-
-= 0.56.0 =
-* Letters now look like letters: each one on its own sheet of lined paper, cream for theirs and white for yours, with who wrote it and when. Write back opens a page of its own, with the letter you're answering quoted underneath.
 
 = 0.55.1 =
 * Letters are now written and read in the same font as the rest of the app, which is easier to read on a phone.
