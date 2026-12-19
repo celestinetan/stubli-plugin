@@ -1106,3 +1106,58 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-none { margin: 18px 0 0; text-align: center; }
 .a-fr-skel { aspect-ratio: 4 / 5; margin: 0 -20px; background: var(--surface); }
 .a-fr-one .a-item { margin-top: 4px; }
+
+/* A friend's whole page (0.67.0, DESIGN.md §32): their cover, cards and tabs as on their website. No bar here, like
+   Instagram; ⋯ holds ↗ to their site and Unfollow. Tiles keep their collection's shape while photos load. */
+.a-fr-more { justify-self: end; }
+.a-fr-menu { position: absolute; right: 12px; top: calc(100% - 4px); z-index: 6; min-width: 220px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--field), 0 12px 28px -12px rgba(0,0,0,.3); }
+.a-fr-menu-i { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+.a-fr-menu-i:hover { background: var(--surface); }
+.a-fr-cover { margin: 0 -20px; aspect-ratio: 3 / 1; background: var(--field); overflow: hidden; }
+.a-fr-cover img { width: 100%; height: 100%; object-fit: cover; }
+.a-fr-cover + .a-fr-head, .a-fr-cover + .a-notice + .a-fr-head { margin-top: -30px; align-items: flex-end; }
+.a-fr-cover ~ .a-fr-head > img, .a-fr-cover ~ .a-fr-head > .a-av { box-shadow: 0 0 0 3px var(--bg); position: relative; }
+.a-fr-pro { font-size: 13px; }
+.a-fr-state svg { flex: none; }
+.a-fr-link { margin: -8px 0 8px; }
+.a-fr-cards { margin: 0 0 18px; }
+.a-fr-tabs { margin-top: 6px; }
+.a-fr-panel { min-height: 160px; }
+.a-fr-panel > .a-fr-grid { margin-top: 0; }
+.a-fr-grid.is-landscape li { aspect-ratio: 3 / 2; }
+.a-fr-grid.is-square li { aspect-ratio: 1; }
+.a-fr-grid.is-tall li { aspect-ratio: 2 / 3; }
+.a-fr-grid li > a { position: relative; }
+.a-fr-note { position: absolute; left: 6px; right: 6px; top: 50%; transform: translateY(-50%); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.7); overflow-wrap: anywhere; pointer-events: none; }
+.a-fr-pin { position: absolute; top: 6px; left: 6px; display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(28,25,22,.62); color: #fff; }
+.a-fr-grid .a-fr-page { top: auto; bottom: 6px; }
+.a-fr-grid .a-mine-paper { display: flex; }
+.a-fr-wall { margin: 4px 4px 6px; font-size: 16px; font-weight: 650; }
+.a-fr-panel > .a-you-line { margin: 4px 4px 10px; }
+.a-fr-moreb { margin-top: 10px; }
+.a-fr-away-wrap { display: flex; justify-content: center; padding: 14px 0 6px; }
+.a-fr-panel > .a-help { margin: 12px 4px 8px; text-align: center; }
+.a-fr-panel > .a-actions { justify-content: center; }
+.a-fr-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.a-fr-entry { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--bg); color: var(--ink); text-decoration: none; min-height: 44px; }
+.a-fr-entry strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.a-fr-entry-x { font: 400 14px/1.45 var(--serif); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.a-fr-entry svg { vertical-align: -1px; margin-right: 2px; }
+.a-fr-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.a-fr-gbs { display: flex; flex-direction: column; gap: 8px; }
+.a-fr-gb { padding: 12px 14px; border-radius: 12px; background: var(--bg); }
+.a-fr-gb > p { margin: 0 0 8px; font: 400 16px/1.5 var(--serif); white-space: pre-line; overflow-wrap: anywhere; }
+.a-fr-gb footer { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.a-fr-gb footer img, .a-fr-gb footer .a-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; font-size: 12px; }
+.a-fr-gb footer > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.a-fr-gb footer a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
+.a-fr-gb-pin { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.a-fr-fav + .a-fr-fav { margin-top: 14px; }
+.a-fr-fav > .a-label { margin: 4px 4px 6px; }
+.a-fr-fav > .muted { margin: -4px 4px 8px; }
+.a-fr-site img, .a-fr-site .a-av { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.a-fr-entry-h { margin: 0 0 6px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.a-fr-entry-text { font: 400 17px/1.6 var(--serif); overflow-wrap: anywhere; }
+.a-fr-entry-text img { height: auto; border-radius: 10px; }
+.a-fr-panel .a-lib-grid { margin: 0; }
+.a-fr-panel .a-lib-where { margin: 4px 4px 12px; }

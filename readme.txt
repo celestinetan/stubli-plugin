@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.66.0
+Stable tag: 0.67.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,9 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.67.0 =
+* App: tap someone you follow to see their whole profile, as on their website: cover, picture, bio, link, their collections in their order and shapes, Journal, Guest book, Favourites and Library. No bottom bar there, like Instagram; Unfollow and their page ↗ are under ⋯.
 
 = 0.66.0 =
 * App: Back steps back. A Back arrow, Close or Cancel takes you to the screen before, and your phone's back-swipe no longer returns to a screen you just left. Closing a new post returns you to where you started it.

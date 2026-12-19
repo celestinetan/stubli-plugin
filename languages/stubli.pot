@@ -7014,3 +7014,15 @@ msgstr ""
 #: assets/app/app.js:2400
 msgid "See %s's page"
 msgstr ""
+
+#. Screen-reader name of the ⋯ button on a friend's profile in the app; it opens See %s's page ↗ and Unfollow.
+#: assets/app/app.js:2943
+msgid "Options"
+msgstr ""
+
+#. translators: %s: the name of someone you follow. In the ⋯ menu on their profile in the app, and on Home's ⋯ button.
+#: assets/app/app.js:2519
+#: assets/app/app.js:2945
+#: includes/class-act.php:124
+msgid "Unfollow %s"
+msgstr ""

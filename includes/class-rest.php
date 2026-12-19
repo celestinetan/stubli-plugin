@@ -17,8 +17,10 @@ defined( 'ABSPATH' ) || exit;
  * Routes under /wp-json/og/v1/.
  *
  * Public:  GET profile, following, journal, guestbook, posts/{id}/comments
+ *          (page, page/{id} and favourites: class-page.php, 0.67.0)
  * Owner:   follows, friend, sync, feed, comments, posts, journal (write), queue,
  *          guest book pins, blocks, settings, activity
+ *          (friend/{id}/live and friend/{id}/tab: class-page.php, 0.67.0)
  */
 class Rest {
 
