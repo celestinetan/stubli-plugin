@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.64.1
+Stable tag: 0.66.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,14 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.66.0 =
+* App: Back steps back. A Back arrow, Close or Cancel takes you to the screen before, and your phone's back-swipe no longer returns to a screen you just left. Closing a new post returns you to where you started it.
+* App: the bottom bar stays on the screens you look at (Guest book, Favourites, Library, Journal, settings, Comments), and hides only where you write. People and a friend's page keep the tab you came from lit; a friend's page has Write next to Following.
+* App: tap your own photo to see the post; Edit, Pin and Comments are under ⋯. Your phone's Back closes an open menu first.
+
+= 0.65.0 =
+* App: each tab in the bottom bar keeps your place, like Instagram. Go back to a tab and you're where you left it; tap the tab you're on to go to its start.
+
 = 0.64.1 =
 * App: Open under a post from someone you follow now opens it inside the app, with the bottom bar still there, instead of on their website.
 
@@ -159,23 +167,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.58.3 =
 * Privacy fix: a photo's location and other camera details are now removed on every host. On hosts whose image library is Imagick, photos could keep them.
-
-= 0.58.2 =
-* Unfollow someone: in People, under each person you follow, or from "You're following" when you tap Follow on their page. Nobody is told.
-* A site you follow keeps its current name and picture. If another site's picture no longer loads, the first letter of the name shows instead.
-* Photos of posts in the bin no longer appear in Jetpack's image sitemap.
-
-= 0.58.1 =
-* Ready for WordPress 7.2. Photos added in the WordPress Media Library are turned the right way up again: 7.2 resizes them in the browser, and the full-size photo could stay sideways.
-
-= 0.58.0 =
-* Link in bio: add one link under your bio on Edit page, for your shop, newsletter or website. It also lets Mastodon and similar sites check that the website is yours.
-
-= 0.57.2 =
-* On stubli.app only: feedback copies can go to any address set in Settings → Stubli, which also shows whether the last copy went out. Nothing changes on your own Stubli.
-
-= 0.57.1 =
-* On stubli.app only: each feedback note is also emailed to the Stubli team's inbox, hello@stubli.app, so no note waits unseen. Nothing changes on your own Stubli.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

@@ -693,6 +693,8 @@ class Rest {
 			$item['status'] = wp_get_comment_status( $comment );
 			$item['where']  = (int) $comment->comment_post_ID === $guestbook ? 'guestbook' : 'post';
 			$item['post']   = (int) $comment->comment_post_ID;
+			// A photo post opens in the app (0.66.0); anything else opens its page.
+			$item['photo']  = 'post' === get_post_type( (int) $comment->comment_post_ID ) && in_array( get_post_format( (int) $comment->comment_post_ID ), array( 'image', 'gallery' ), true );
 			// Someone answered a comment you left on their post (0.45.9).
 			if ( Replies::POST_TYPE === get_post_type( (int) $comment->comment_post_ID ) ) {
 				$item['where']      = 'reply';

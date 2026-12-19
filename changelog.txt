@@ -2,6 +2,23 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.58.2 =
+* Unfollow someone: in People, under each person you follow, or from "You're following" when you tap Follow on their page. Nobody is told.
+* A site you follow keeps its current name and picture. If another site's picture no longer loads, the first letter of the name shows instead.
+* Photos of posts in the bin no longer appear in Jetpack's image sitemap.
+
+= 0.58.1 =
+* Ready for WordPress 7.2. Photos added in the WordPress Media Library are turned the right way up again: 7.2 resizes them in the browser, and the full-size photo could stay sideways.
+
+= 0.58.0 =
+* Link in bio: add one link under your bio on Edit page, for your shop, newsletter or website. It also lets Mastodon and similar sites check that the website is yours.
+
+= 0.57.2 =
+* On stubli.app only: feedback copies can go to any address set in Settings → Stubli, which also shows whether the last copy went out. Nothing changes on your own Stubli.
+
+= 0.57.1 =
+* On stubli.app only: each feedback note is also emailed to the Stubli team's inbox, hello@stubli.app, so no note waits unseen. Nothing changes on your own Stubli.
+
 = 0.57.0 =
 * Any colour: besides the five colours, pick your own for buttons and tabs with your phone's colour picker. If it would make text hard to read, Stubli darkens it a little and tells you.
 * Switching back to Moss in the app now shows it straight away.
