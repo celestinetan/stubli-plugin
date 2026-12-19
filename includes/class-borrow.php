@@ -719,6 +719,8 @@ class Borrow {
 					'title' => $title,
 					'body'  => '',
 					'url'   => home_url( '/app/' . $hash ),
+					// Each request or answer has its own name on the phone (0.67.1, audit B1).
+					'tag'   => Digest::tag_for( 'library', $title ),
 				)
 			);
 		}

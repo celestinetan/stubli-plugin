@@ -230,6 +230,9 @@ class Notes {
 				'title' => sprintf( __( 'A letter from %s', 'stubli' ), $n['name'] ),
 				'body'  => wp_trim_words( $n['text'], 16, '…' ),
 				'url'   => home_url( '/app/#letters' ),
+				// One name per writer (0.67.1, audit B1): Ben's letter no longer replaces Anna's on the lock screen.
+				'tag'   => Digest::tag_for( 'letter', 'guest' === $n['kind'] ? 'guest-' . (string) get_post_meta( $p->ID, '_stubli_guest', true ) : Follows::origin( $n['site'] ) ),
+				'kind'  => 'letter',
 			)
 		);
 	}
@@ -475,6 +478,8 @@ class Notes {
 		if ( $reply ) {
 			update_post_meta( (int) $reply, '_stubli_replied', current_time( 'mysql', true ) );
 		}
+		// You wrote first, so their answer comes straight to Conversations (0.67.1, audit B2).
+		self::trust( $to );
 		update_post_meta( $id, self::READ, 1 );
 		return array(
 			'id'   => (int) $id,
@@ -553,7 +558,7 @@ class Notes {
 		$pidx   = isset( $data['prompt'] ) ? (int) $data['prompt'] : -1;
 		$quote  = $pidx >= 0 ? Prompts::at( $pidx ) : null;
 		$follow = Follows::find_by_site( $origin . '/' );
-		$state  = $follow ? 'inbox' : 'request';
+		$state  = $follow || self::is_trusted( $origin ) ? 'inbox' : 'request';
 		// Letters from people you don't follow: a cap for all of them together, however many addresses they use.
 		if ( 'request' === $state && ! self::under_limit( 'requests', self::REQUESTS_PER_DAY, DAY_IN_SECONDS ) ) {
 			return new \WP_Error( 'stubli_note_limit', __( 'That\'s a lot of notes for one day. Try again tomorrow.', 'stubli' ), array( 'status' => 429 ) );
@@ -586,7 +591,7 @@ class Notes {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
-		// Only letters from people you follow buzz the phone; requests wait quietly under the envelope.
+		// Only letters that reach Conversations buzz the phone; requests wait quietly under the envelope.
 		if ( 'inbox' === $state ) {
 			wp_schedule_single_event( time(), self::PUSH_HOOK, array( (int) $new ) );
 		}
@@ -839,6 +844,14 @@ class Notes {
 		}
 		if ( 'accept' === $action ) {
 			update_post_meta( $p->ID, '_stubli_state', 'inbox' );
+			// Accept once, like Instagram (0.67.1, audit B2): their other waiting letters move too, and later ones skip the wait.
+			if ( 'guest' !== get_post_meta( $p->ID, '_stubli_kind', true ) ) {
+				$site = (string) get_post_meta( $p->ID, '_stubli_site', true );
+				self::trust( $site );
+				foreach ( self::waiting_from( $site ) as $other ) {
+					update_post_meta( $other, '_stubli_state', 'inbox' );
+				}
+			}
 			return array( 'state' => 'inbox' );
 		}
 		if ( 'block' === $action ) {
@@ -855,6 +868,91 @@ class Notes {
 			return array( 'deleted' => true );
 		}
 		return new \WP_Error( 'stubli_bad_action', 'Unknown action.', array( 'status' => 400 ) );
+	}
+
+	const TRUSTED = 'stubli_letters_trusted';
+
+	/**
+	 * Sites whose letters skip "Waiting for your OK": ones you accepted or wrote to first (0.67.1, audit B2).
+	 * Kept as site origins only. A block takes a site off the list.
+	 *
+	 * @return string[]
+	 */
+	public static function trusted() {
+		return array_values( array_filter( (array) get_option( self::TRUSTED, array() ), 'is_string' ) );
+	}
+
+	/**
+	 * Has the owner accepted this site, or written to it? Letters from before 0.67.1 count too:
+	 * one the owner sent there, or one from there already in Conversations.
+	 *
+	 * @param string $url Any address on the site.
+	 * @return bool
+	 */
+	public static function is_trusted( $url ) {
+		$origin = Follows::origin( (string) $url );
+		if ( ! $origin ) {
+			return false;
+		}
+		if ( in_array( $origin, self::trusted(), true ) ) {
+			return true;
+		}
+		foreach ( get_posts( array( 'post_type' => self::POST_TYPE, 'post_status' => 'private', 'posts_per_page' => 500, 'fields' => 'ids' ) ) as $id ) {
+			$dir = (string) get_post_meta( $id, '_stubli_dir', true );
+			$ok  = 'out' === $dir || ( 'in' === $dir && 'inbox' === get_post_meta( $id, '_stubli_state', true ) && 'guest' !== get_post_meta( $id, '_stubli_kind', true ) );
+			if ( $ok && Follows::origin( (string) get_post_meta( $id, '_stubli_site', true ) ) === $origin ) {
+				self::trust( $origin );
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @param string $url Any address on the site.
+	 */
+	public static function trust( $url ) {
+		$origin = Follows::origin( (string) $url );
+		$list   = self::trusted();
+		if ( $origin && ! in_array( $origin, $list, true ) ) {
+			$list[] = $origin;
+			update_option( self::TRUSTED, array_slice( $list, -500 ), false );
+		}
+	}
+
+	/**
+	 * @param string $url Any address on the site.
+	 */
+	public static function untrust( $url ) {
+		$origin = Follows::origin( (string) $url );
+		update_option( self::TRUSTED, array_values( array_diff( self::trusted(), array( $origin ) ) ), false );
+	}
+
+	/**
+	 * Letters from one site still waiting for the owner's OK.
+	 *
+	 * @param string $url Any address on the site.
+	 * @return int[]
+	 */
+	private static function waiting_from( $url ) {
+		$origin = Follows::origin( (string) $url );
+		$out    = array();
+		$ids    = get_posts(
+			array(
+				'post_type'      => self::POST_TYPE,
+				'post_status'    => 'private',
+				'posts_per_page' => 200,
+				'fields'         => 'ids',
+				'meta_key'       => '_stubli_state', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => 'request', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		foreach ( $ids as $id ) {
+			if ( 'guest' !== get_post_meta( $id, '_stubli_kind', true ) && Follows::origin( (string) get_post_meta( $id, '_stubli_site', true ) ) === $origin ) {
+				$out[] = (int) $id;
+			}
+		}
+		return $out;
 	}
 
 	/**

@@ -276,11 +276,12 @@ class Sync {
 			$wpdb->prepare(
 				"SELECT i.*, f.name AS author_name, f.avatar_url AS author_avatar, f.site_url AS author_url, f.list_name AS list_name
 				FROM %i i INNER JOIN %i f ON f.id = i.follow_id
-				WHERE f.muted = 0 AND ( %s = '' OR f.list_name = %s ) AND ( %d = 0 OR f.id = %d )
+				WHERE ( f.muted = 0 OR %d > 0 ) AND ( %s = '' OR f.list_name = %s ) AND ( %d = 0 OR f.id = %d )
 				ORDER BY i.published DESC
 				LIMIT %d OFFSET %d",
 				$items,
 				$follows,
+				(int) $follow_id,
 				$list_name,
 				$list_name,
 				(int) $follow_id,

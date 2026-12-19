@@ -254,8 +254,9 @@ class Moderation {
 			$list[] = $origin;
 			update_option( 'stubli_blocked', $list, false );
 		}
-		// A blocked site no longer sees friends-only posts.
+		// A blocked site no longer sees friends-only posts, and its letters no longer skip the wait (0.67.1).
 		Friends::forget( $origin );
+		Notes::untrust( $origin );
 		$hidden = 0;
 		foreach ( self::comments_from( $origin, array( 'approve', 'hold' ) ) as $comment ) {
 			update_comment_meta( $comment->comment_ID, 'stubli_hidden_by_block', wp_get_comment_status( $comment ) );

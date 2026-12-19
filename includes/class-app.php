@@ -243,7 +243,7 @@ class App {
 	 *
 	 * @return int
 	 */
-	private static function waiting() {
+	public static function waiting() {
 		$n = 0;
 		foreach ( get_comments( array( 'status' => 'hold', 'number' => 100, 'fields' => 'ids' ) ) as $id ) {
 			if ( ! get_comment_meta( $id, 'stubli_later', true ) ) {

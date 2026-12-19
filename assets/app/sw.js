@@ -113,7 +113,9 @@ self.addEventListener( 'message', function ( e ) {
 self.addEventListener( 'push', function ( e ) {
 	var d = {};
 	try { d = e.data ? e.data.json() : {}; } catch ( err ) { d = {}; }
-	var opts = { body: d.body || '', tag: 'stubli-daily', renotify: false, data: { url: d.url || APP } };
+	// Each kind, and each letter writer, has its own name (0.67.1): one notification no longer silently replaces another.
+	var tag = 'string' === typeof d.tag && /^[a-z0-9-]{1,64}$/.test( d.tag ) ? d.tag : 'stubli-daily';
+	var opts = { body: d.body || '', tag: tag, renotify: 'stubli-daily' !== tag, data: { url: d.url || APP } };
 	if ( d.icon ) { opts.icon = d.icon; opts.badge = d.icon; }
 	e.waitUntil( self.registration.showNotification( d.title || 'Stubli', opts ) );
 } );

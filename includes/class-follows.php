@@ -94,7 +94,7 @@ class Follows {
 		global $wpdb;
 
 		if ( Moderation::is_blocked( $url ) ) {
-			return new WP_Error( 'stubli_blocked', __( 'You\'ve blocked this site. Unblock it in Settings to follow it.', 'stubli' ), array( 'status' => 400 ) );
+			return new WP_Error( 'stubli_blocked', __( 'You\'ve blocked this site. To follow it, unblock it first: You → Settings and more → Blocked and muted.', 'stubli' ), array( 'status' => 400 ) );
 		}
 		$profile = self::discover( $url );
 		if ( is_wp_error( $profile ) ) {
@@ -302,6 +302,8 @@ class Follows {
 			'bio'       => $bio,
 			'site_url'  => (string) $follow['site_url'],
 			'following' => true,
+			// Muted: their posts stay out of Home but show here, as on Instagram (0.67.1, audit B3).
+			'muted'     => (bool) (int) $follow['muted'],
 			'items'     => self::page_items( $items, (int) $follow['id'], $demo || '' !== Friends::key_from( $follow['site_url'] ) ),
 		);
 	}

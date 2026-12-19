@@ -212,6 +212,7 @@ class News {
 					'body'  => $n['text'],
 					'url'   => home_url( '/app/#whatsnew' ),
 					'tag'   => 'stubli-news',
+					'topic' => 'stubli-news',
 				)
 			);
 		}

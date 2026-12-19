@@ -273,6 +273,15 @@ label.a-tool { position: relative; }
 .a-item-ask .a-actions { margin-top: 10px; }
 .a-item-ask .a-help { margin: 8px 0 0; }
 .a-item-gone { margin: 0 0 26px; padding: 12px 0; text-align: center; }
+/* Mute in a post's ⋯ and on a friend's page; Blocked and muted (0.67.1, audit B3). */
+.a-item-ask .a-mute-line { margin: 10px 0 0; }
+.a-mute-line, .a-fr-muted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.a-mute-line .a-text-btn, .a-fr-muted .a-text-btn { padding-left: 0; }
+.a-mute-line .a-text-btn, .a-item-gone .a-text-btn, .a-fr-muted .a-text-btn { min-height: 44px; }
+.a-fr-muted { margin: 0 0 12px; }
+.a-bk-list { list-style: none; margin: 0; padding: 0; }
+.a-bk-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--field); }
+.a-bk-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .a-new { font-size: 13px; font-weight: 650; color: var(--accent-text, var(--accent)); }
 .a-photos { position: relative; }
 .a-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--surface); }

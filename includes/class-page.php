@@ -11,7 +11,7 @@
  *   what the public page already shows; a friend's site that brings its key (?sf=) also gets its friends-only posts, as
  *   the feed does.
  * - Owner only, in your app: GET friend/<id>/live (their profile and tabs, asked from their site) and GET
- *   friend/<id>/tab?key= (one tab's contents), every field cleaned here. Nothing for a site you blocked or muted.
+ *   friend/<id>/tab?key= (one tab's contents), every field cleaned here. Nothing for a site you blocked; a muted one shows in full (0.67.1).
  *
  * A site on an older Stubli answers what it can: the profile, the journal, the guest book, the sites it follows and
  * the Library are older routes; the collections and Favourites are new in 0.67.0. The app shows such a tab with a link
@@ -455,7 +455,7 @@ class Page {
 	 * GET friend/<id>/live: their profile and tabs, from their site.
 	 *
 	 * @param int $id Follow ID.
-	 * @return array|WP_Error { profile|null, page|null, why: ''|old|unreachable|muted, library: bool }
+	 * @return array|WP_Error { profile|null, page|null, why: ''|old|unreachable, library: bool }
 	 */
 	public static function live( $id ) {
 		$f = self::follow( $id );
@@ -467,9 +467,7 @@ class Page {
 			'page'    => null,
 			'library' => false,
 		);
-		if ( ! empty( $f['muted'] ) ) {
-			return $none + array( 'why' => 'muted' );
-		}
+		// Muted people's profiles still show in full, as on Instagram (0.67.1): mute only keeps them out of Home.
 		// The demo's friends are made up: nothing to ask.
 		if ( Demo::on() && Demo::person( $f['site_url'] ) ) {
 			return $none + array( 'why' => 'old' );
@@ -580,18 +578,12 @@ class Page {
 	 * @param int    $id   Follow ID.
 	 * @param string $key  all | c<id> | journal | guestbook | favourites.
 	 * @param int    $page 1-based, for collections and the journal.
-	 * @return array|WP_Error { ok: true, … } or { ok: false, why: old|unreachable|muted }
+	 * @return array|WP_Error { ok: true, … } or { ok: false, why: old|unreachable }
 	 */
 	public static function tab( $id, $key, $page = 1 ) {
 		$f = self::follow( $id );
 		if ( is_wp_error( $f ) ) {
 			return $f;
-		}
-		if ( ! empty( $f['muted'] ) ) {
-			return array(
-				'ok'  => false,
-				'why' => 'muted',
-			);
 		}
 		$site = (string) $f['site_url'];
 		$page = max( 1, (int) $page );

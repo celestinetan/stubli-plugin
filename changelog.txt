@@ -2,6 +2,21 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.61.0 =
+* Setup: when the first questions were answered before Stubli was added (Stubli Setup on stubli.app), the app's setup opens at Your people with suggestions ready.
+* The Stubli look: Make your Stubli asks the questions first, then connects your site and sets Stubli up for you (used on stubli.app).
+* Stubli Setup's one-time key: if it is ever left on your site (a closed tab, a lost connection), Stubli deletes it by itself after 15 minutes.
+* Added Stubli by hand after answering on stubli.app? Your name, collections and colour come along into the app's setup.
+
+= 0.60.0 =
+* Home: unfollow someone straight from one of their posts. Tap ⋯ next to their name, and Stubli asks first. Nobody is told.
+
+= 0.59.0 =
+* Privacy: Tools → Export Personal Data and Erase Personal Data now find letters by the email address wherever it appears in "how to reach you", in any letter case. The suggested privacy-policy text now also covers the guest book and other Stublis.
+
+= 0.58.3 =
+* Privacy fix: a photo's location and other camera details are now removed on every host. On hosts whose image library is Imagick, photos could keep them.
+
 = 0.58.2 =
 * Unfollow someone: in People, under each person you follow, or from "You're following" when you tap Follow on their page. Nobody is told.
 * A site you follow keeps its current name and picture. If another site's picture no longer loads, the first letter of the name shows instead.

@@ -158,6 +158,17 @@ class Rest {
 		self::route( '/profile', WP_REST_Server::READABLE, static fn() => rest_ensure_response( Posts::profile() ), true );
 		// The app asks this when you come back to it, to offer a reload after an update.
 		self::route( '/app-version', WP_REST_Server::READABLE, static fn() => rest_ensure_response( array( 'version' => VERSION ) ) );
+		// The Letters and What's new dots, asked once when the app comes back to the screen (0.67.1, audit B4).
+		self::route(
+			'/dots',
+			WP_REST_Server::READABLE,
+			static fn() => rest_ensure_response(
+				array(
+					'unread'  => Notes::unread(),
+					'waiting' => App::waiting(),
+				)
+			)
+		);
 		self::route( '/following', WP_REST_Server::READABLE, static fn() => rest_ensure_response( Follows::public_list() ), true );
 		self::route(
 			'/posts/(?P<id>\d+)/comments',

@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.67.0
+Stable tag: 0.67.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,7 +96,7 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 * **Find in Libraries (only when you search).** Your site asks the Stubli sites of the people you follow (with their friend key, if they gave you one) and of the people they follow publicly for their Library, and searches it on your site. Those sites see your site's address, never what you searched for. Your site keeps each answer for an hour.
 * **Moving your Stubli (only when you paste a move link).** Your new site downloads your posts, photos, videos, journal, guest book, Library, people and settings from your old site, using the move link you made there. The link works for 7 days and only for that.
 * **Open Library (only when you add a book to your Library by its barcode or ISBN, or tap Pick a cover from Open Library).** Your site asks Open Library (openlibrary.org, run by the Internet Archive) for the book's title, author, year and cover, sending only the book's ISBN, or, to pick a cover, the title and author you typed. While you choose, your own browser shows the covers straight from covers.openlibrary.org. Your site keeps a copy of the cover you pick in your media, so visitors load it from your site, never from Open Library. Privacy: https://archive.org/about/terms.php
-* **Phone notifications (only if you turn them on).** The daily summary is sent through your phone browser's own push service (for example Apple, Google or Mozilla), encrypted end to end so the service can't read it.
+* **Phone notifications (only if you turn them on).** The daily summary, letters and Library requests are sent through your phone browser's own push service (for example Apple, Google or Mozilla), encrypted end to end so the service can't read them.
 
 == Screenshots ==
 
@@ -111,6 +111,13 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.67.1 =
+* Notifications: each letter writer, Library request and daily summary now has its own notification, so a new one no longer hides the one before.
+* Letters: accept someone once and their next letters come straight to Conversations. Replies from people you wrote to first arrive there too.
+* App: Settings and more has Blocked and muted, where you can see and undo a block. Mute someone from a post's ⋯ in Home or from their page: you keep following, and their posts leave your Home.
+* App: the Letters and What's new dots and the app's icon update when you come back to the app.
+* Daily summary: the words now say what happens. With notifications on, letters and Library requests arrive as they come, and a new "Letters on this phone" switch turns letters off for one phone.
 
 = 0.67.0 =
 * App: tap someone you follow to see their whole profile, as on their website: cover, picture, bio, link, their collections in their order and shapes, Journal, Guest book, Favourites and Library. No bottom bar there, like Instagram; Unfollow and their page ↗ are under ⋯.
@@ -155,21 +162,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.61.1 =
 * App: drag the photo options sheet down to close it. Tab stays inside it while it's open, and Escape closes it.
 * App: going back returns to where you were on the screen. Tap the tab you're on to go back to its top.
-
-= 0.61.0 =
-* Setup: when the first questions were answered before Stubli was added (Stubli Setup on stubli.app), the app's setup opens at Your people with suggestions ready.
-* The Stubli look: Make your Stubli asks the questions first, then connects your site and sets Stubli up for you (used on stubli.app).
-* Stubli Setup's one-time key: if it is ever left on your site (a closed tab, a lost connection), Stubli deletes it by itself after 15 minutes.
-* Added Stubli by hand after answering on stubli.app? Your name, collections and colour come along into the app's setup.
-
-= 0.60.0 =
-* Home: unfollow someone straight from one of their posts. Tap ⋯ next to their name, and Stubli asks first. Nobody is told.
-
-= 0.59.0 =
-* Privacy: Tools → Export Personal Data and Erase Personal Data now find letters by the email address wherever it appears in "how to reach you", in any letter case. The suggested privacy-policy text now also covers the guest book and other Stublis.
-
-= 0.58.3 =
-* Privacy fix: a photo's location and other camera details are now removed on every host. On hosts whose image library is Imagick, photos could keep them.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

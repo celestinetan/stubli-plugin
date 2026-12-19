@@ -780,6 +780,7 @@
 		if ( h !== 'journal-topics' ) { jt.list = null; }
 		if ( h === 'you' ) { return viewYou(); }
 		if ( h === 'more' ) { return viewMore(); }
+		if ( h === 'blocked' ) { return viewBlocked(); }
 		if ( h === 'about' ) { return viewAbout(); }
 		if ( h === 'look' ) { return viewLook(); }
 		if ( h === 'guestbook' ) { return viewGuestbook(); }
@@ -881,6 +882,8 @@
 		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#you" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + ( '</a><h1>' + __( 'Settings and more', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' ) +
 			( '<section class="a-card"><h2>' + __( 'Your page', 'stubli' ) + '</h2><p class="muted">' ) + esc( host ) + '</p><div class="a-actions"><a class="a-btn" href="' + esc( B.home ) + ( '">' + __( 'See your page', 'stubli' ) + '</a><a class="a-btn quiet" href="' ) + esc( B.settings ) + ( '">' + __( 'Advanced settings', 'stubli' ) + '</a></div><p class="a-help">' + __( 'Your name, photo and bio are under Edit page. Advanced settings open your WordPress dashboard.', 'stubli' ) + '</p></section>' ) +
 			summaryCard() +
+			// Blocked and muted (0.67.1, audit B3): a block can be seen and undone, and mute has a place.
+			( '<section class="a-card"><h2>' + __( 'Blocked and muted', 'stubli' ) + '</h2><p class="muted">' + __( 'Sites you blocked and people you muted. Nobody is told either way.', 'stubli' ) + '</p><a class="a-btn quiet" href="#blocked">' + __( 'Open', 'stubli' ) + '</a></section>' ) +
 			'<section class="a-card"><h2>' + __( 'Library', 'stubli' ) + '</h2><p class="muted">' + ( B.library ? __( 'The things you lend, on a tab of your page.', 'stubli' ) : __( 'Lend your books, games and tools to people nearby: add a Library tab to your page.', 'stubli' ) ) + '</p><a class="a-btn quiet" href="#library">' + ( B.library ? __( 'Open', 'stubli' ) : __( 'Have a look', 'stubli' ) ) + '</a></section>' +
 			( '<section class="a-card"><h2>' + __( 'Colour and reading mode', 'stubli' ) + '</h2><p class="muted">' + __( 'The colour of your page and how it opens for visitors: Light or Paper.', 'stubli' ) + '</p><a class="a-btn quiet" href="#look">' + __( 'Change', 'stubli' ) + '</a></section>' ) +
 			( '<section class="a-card"><h2>' + __( 'Bring your photos from Instagram', 'stubli' ) ) + helpLink( 'posting/instagram', __( 'bringing photos from Instagram', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Your posts arrive with their original dates and captions.', 'stubli' ) + '</p><a class="a-btn quiet" href="#import">' + __( 'Start', 'stubli' ) + '</a></section>' ) +
@@ -899,6 +902,62 @@
 		if ( ! ds.loaded && ! ds.loading ) { ds.loading = true; loadSummary().then( function () { ds.loading = false; if ( location.hash === '#more' ) { redrawSummary(); } } ); }
 	}
 
+
+	/* ── Blocked and muted (0.67.1, audit B3) ── */
+	// Blocked: the sites a quiet block keeps out (comments, guest book, letters), each with Unblock, which brings back
+	// what the block hid. Muted: people you still follow whose posts stay out of Home, each with Unmute.
+	var bk = { blocked: null, err: '', busy: '' };
+	function viewBlocked() {
+		var head = arrangeHead( '#more', __( 'Blocked and muted', 'stubli' ) );
+		if ( ! bk.blocked || ! pp.loaded ) {
+			root.innerHTML = head + '<main class="a-main" id="main">' + ( bk.err ? '<div class="a-notice" role="alert">' + esc( bk.err ) + '</div>' : '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) + '</main>';
+			if ( ! bk.err && ! bk.loading ) {
+				bk.loading = true;
+				Promise.all( [ send( 'GET', 'blocks', null ), send( 'GET', 'follows', null ) ] ).then( function ( r ) {
+					bk.loading = false; bk.blocked = Array.isArray( r[ 0 ] ) ? r[ 0 ] : []; pp.list = Array.isArray( r[ 1 ] ) ? r[ 1 ] : []; pp.loaded = true;
+					if ( location.hash === '#blocked' ) { viewBlocked(); }
+				}, function ( e ) { bk.loading = false; bk.err = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); if ( location.hash === '#blocked' ) { viewBlocked(); } } );
+			}
+			return;
+		}
+		var muted = ( pp.list || [] ).filter( function ( f ) { return +f.muted; } );
+		root.innerHTML = head + '<main class="a-main" id="main">' +
+			'<h2 class="a-label">' + __( 'Blocked', 'stubli' ) + '</h2><p class="muted small" style="margin:-4px 0 10px">' + __( 'Their comments, guest book entries and letters don\'t reach you, and they aren\'t told. Unblock brings back the comments and entries the block hid.', 'stubli' ) + '</p>' +
+			( bk.blocked.length ? '<ul class="a-bk-list" role="list">' + bk.blocked.map( function ( o ) {
+				return '<li class="a-bk-row"><span class="a-bk-name">' + esc( hostOf( o ) || o ) + '</span><button type="button" class="a-btn quiet" data-unblock="' + esc( o ) + '"' + ( bk.busy === o ? ' disabled' : '' ) + '>' + ( bk.busy === o ? __( 'Unblocking…', 'stubli' ) : __( 'Unblock', 'stubli' ) ) + '<span class="sr"> ' + esc( hostOf( o ) || o ) + '</span></button></li>';
+			} ).join( '' ) + '</ul>' : '<p class="muted">' + __( 'Nobody is blocked.', 'stubli' ) + '</p>' ) +
+			'<h2 class="a-label" style="margin-top:24px">' + __( 'Muted', 'stubli' ) + '</h2><p class="muted small" style="margin:-4px 0 10px">' + __( 'You still follow them and their letters still arrive, but their posts stay out of your Home. They aren\'t told.', 'stubli' ) + '</p>' +
+			( muted.length ? '<ul class="a-bk-list" role="list">' + muted.map( function ( f ) {
+				var name = unent( f.name || '' ) || hostOf( f.site_url );
+				return '<li class="a-bk-row">' + face( f.avatar_url, name, 36 ) + '<span class="a-bk-name">' + esc( name ) + '</span><button type="button" class="a-btn quiet" data-unmute="' + f.id + '"' + ( bk.busy === 'm' + f.id ? ' disabled' : '' ) + '>' + __( 'Unmute', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></li>';
+			} ).join( '' ) + '</ul>' : '<p class="muted">' + __( 'Nobody is muted. To mute someone, tap ⋯ on one of their posts in Home.', 'stubli' ) + '</p>' ) +
+			'</main>';
+		$$( '[data-unblock]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var o = b.dataset.unblock; bk.busy = o; viewBlocked();
+			send( 'DELETE', 'blocks?url=' + encodeURIComponent( o ), null ).then( function () {
+				bk.busy = ''; bk.blocked = bk.blocked.filter( function ( x ) { return x !== o; } ); viewBlocked();
+				toast( _f( __( 'Unblocked %s.', 'stubli' ), hostOf( o ) || o ) );
+			}, function ( e ) { bk.busy = ''; viewBlocked(); toast( e.message ); } );
+		} ); } );
+		$$( '[data-unmute]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var id = +b.dataset.unmute; bk.busy = 'm' + id; viewBlocked();
+			setMuted( id, false ).then( function ( f ) { bk.busy = ''; viewBlocked(); toast( _f( __( 'Unmuted %s.', 'stubli' ), unent( f.name || '' ) || hostOf( f.site_url ) ) ); }, function ( e ) { bk.busy = ''; viewBlocked(); toast( e.message ); } );
+		} ); } );
+	}
+	// Mute or unmute someone you follow; Home loads afresh next time, so their posts leave or come back.
+	function setMuted( fid, on ) {
+		return send( 'PATCH', 'follows/' + fid, { muted: on } ).then( function ( row ) {
+			( pp.list || [] ).concat( feed.follows || [] ).forEach( function ( x ) { if ( +x.id === +fid ) { x.muted = on ? 1 : 0; } } );
+			if ( fr.d && +fr.d.id === +fid ) { fr.d.muted = on; }
+			if ( on ) {
+				feed.items = feed.items.filter( function ( x ) { return x.gone || +x.follow !== +fid; } );
+				store.set( FEED_KEY, JSON.stringify( feed.items.filter( function ( x ) { return ! x.gone; } ).slice( 0, 20 ) ) );
+			} else {
+				feed.loaded = false; feed.items = []; feed.page = 1; feed.more = true;
+			}
+			return row || {};
+		} );
+	}
 
 	/* ── You: your own profile, like your page (agreed 22 Oct) ── */
 	var me = { p: null, loading: false, i: 0, coll: '', inviteOpen: false, edit: false, renaming: 0, sheet: null };
@@ -1622,7 +1681,7 @@
 	/* ── Letters: one conversation per person, like letters between friends ── */
 	var lt = { loaded: false, requests: [], convs: [], done: {}, thread: null };
 	function loadLetters() {
-		return send( 'GET', 'letters', null ).then( function ( r ) { lt.requests = r.requests || []; lt.convs = r.conversations || []; lt.loaded = true; }, function ( e ) { lt.loaded = true; lt.error = ( e && e.message ) || ''; } );
+		return send( 'GET', 'letters', null ).then( function ( r ) { lt.requests = r.requests || []; lt.convs = r.conversations || []; lt.loaded = true; refreshDots( true ); }, function ( e ) { lt.loaded = true; lt.error = ( e && e.message ) || ''; } );
 	}
 	function letterTime( iso ) {
 		var t = new Date( iso ), now = new Date();
@@ -1653,7 +1712,7 @@
 			body = '<div class="a-feed-skel" aria-hidden="true"><span style="height:72px"></span><span style="height:72px"></span><span style="height:72px"></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>';
 		} else {
 			var reqs = lt.requests;
-			body = ( reqs.length ? '<h2 class="a-label">' + __( 'Waiting for your OK', 'stubli' ) + '</h2><p class="muted small" style="margin:-4px 0 10px">' + __( 'From people you don\'t follow. Nothing reaches your inbox until you accept.', 'stubli' ) + '</p>' + reqs.map( requestCard ).join( '' ) : '' ) +
+			body = ( reqs.length ? '<h2 class="a-label">' + __( 'Waiting for your OK', 'stubli' ) + '</h2><p class="muted small" style="margin:-4px 0 10px">' + __( 'From people you don\'t follow. Accept once, and their next letters come straight to Conversations.', 'stubli' ) + '</p>' + reqs.map( requestCard ).join( '' ) : '' ) +
 				( '<h2 class="a-label">' + __( 'Conversations', 'stubli' ) + '</h2>' ) +
 				( lt.convs.length ? '<ul class="a-lt-list" role="list">' + lt.convs.map( function ( c ) {
 					var last = ( c.last.dir === 'out' ? __( 'You:', 'stubli' ) + ' ' : '' ) + c.last.text;
@@ -1713,12 +1772,28 @@
 		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#letters" aria-label="' + esc( __( 'Back to Letters', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'New letter', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' + body + '</main>' + bar( 'letters' );
 		var q = $( '#a-nl-q' ); if ( q ) { q.addEventListener( 'input', function () { nl.q = q.value; $( '[data-nl-rows]' ).innerHTML = newLetterRows(); } ); }
 	}
-	function refreshUnread() {
-		send( 'GET', 'letters', null ).then( function ( r ) {
-			B.unread = ( r.requests || [] ).length + ( r.conversations || [] ).filter( function ( c ) { return c.unread; } ).length;
-			appBadge( B.unread );
-		}, function () {} );
+	function refreshUnread() { refreshDots( true ); }
+	// The Letters and What's new dots and the app's icon, asked once when you come back to the app and after Letters
+	// loads (0.67.1, audit B4). One small request, never a timer: nothing else refreshes by itself.
+	var dotsAt = Date.now();
+	function refreshDots( force ) {
+		if ( document.hidden || ( ! force && Date.now() - dotsAt < 30 * 1000 ) ) { return; }
+		dotsAt = Date.now();
+		send( 'GET', 'dots', null ).then( setDots, function () {} );
 	}
+	function setDots( r ) {
+		if ( ! r || typeof r.unread !== 'number' ) { return; }
+		var same = B.unread === r.unread && B.waiting === r.waiting;
+		B.unread = r.unread; B.waiting = r.waiting || 0;
+		appBadge( B.unread );
+		var old = root.querySelector( '.a-bar' ); if ( same || ! old ) { return; }
+		var cur = old.querySelector( '[aria-current="page"]' ), t = document.createElement( 'div' );
+		t.innerHTML = bar( cur ? cur.getAttribute( 'href' ).slice( 1 ) : '' );
+		old.parentNode.replaceChild( t.firstElementChild, old );
+	}
+	document.addEventListener( 'visibilitychange', function () { refreshDots( false ); } );
+	window.addEventListener( 'focus', function () { refreshDots( false ); } );
+	window.addEventListener( 'pageshow', function ( e ) { if ( e.persisted ) { refreshDots( true ); } } );
 	// Letters look like letters (0.56.0, Celestine 21 Nov: "make it look like email… like personal sites in the
 	// early 2000s"): each letter is a full-width card with who wrote it and when, oldest first; no chat bubbles and
 	// no typing bar. Write back opens a page of its own (#letters/<who>/write). Nothing updates by itself.
@@ -2269,13 +2344,16 @@
 	}
 
 	/* ── Daily summary: phone notifications (installed app) with email as the fallback ── */
-	var ds = { loaded: false, info: null, on: false, busy: false, msg: '' };
+	var ds = { loaded: false, info: null, on: false, busy: false, msg: '', ep: '' };
 	function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 	function iosNeedsInstall() { return /iphone|ipad|ipod/i.test( navigator.userAgent ) && ! isStandalone(); }
 	function keyBytes( b64 ) { var s = atob( b64.replace( /-/g, '+' ).replace( /_/g, '/' ) + '==='.slice( ( b64.length + 3 ) % 4 ) ), u = new Uint8Array( s.length ); for ( var i = 0; i < s.length; i++ ) { u[ i ] = s.charCodeAt( i ); } return u; }
 	function loadSummary() {
 		var subP = pushSupported() ? navigator.serviceWorker.getRegistration( B.swScope ).then( function ( r ) { return r ? r.pushManager.getSubscription() : null; } ).catch( function () { return null; } ) : Promise.resolve( null );
-		return Promise.all( [ send( 'GET', 'push', null ), subP ] ).then( function ( r ) { ds.info = r[ 0 ]; ds.on = !! r[ 1 ]; ds.loaded = true; }, function () { ds.loaded = true; } );
+		return subP.then( function ( sub ) {
+			ds.ep = sub ? sub.endpoint : '';
+			return send( 'GET', 'push' + ( ds.ep ? '?endpoint=' + encodeURIComponent( ds.ep ) : '' ), null ).then( function ( info ) { ds.info = info; ds.on = !! sub; ds.loaded = true; } );
+		} ).then( null, function () { ds.loaded = true; } );
 	}
 	function enablePush() {
 		if ( ! pushSupported() ) { return Promise.reject( { message: __( 'This browser can\'t show notifications.', 'stubli' ) } ); }
@@ -2290,8 +2368,9 @@
 		} ).then( function ( sub ) {
 			var j = sub.toJSON();
 			store.set( 'stubli-push-endpoint', j.endpoint );
+			ds.ep = j.endpoint;
 			return send( 'POST', 'push', { endpoint: j.endpoint, keys: j.keys, device: device() } );
-		} ).then( function () { ds.on = true; } );
+		} ).then( function () { ds.on = true; return send( 'GET', 'push?endpoint=' + encodeURIComponent( ds.ep ), null ).then( function ( info ) { ds.info = info; }, function () {} ); } );
 	}
 	function disablePush() {
 		var known = store.get( 'stubli-push-endpoint' );
@@ -2315,9 +2394,12 @@
 		} else {
 			phone = '<p class="a-ds-status">' + icon( ds.on ? 'check' : 'news', 16 ) + ( ds.on ? __( 'On for this phone', 'stubli' ) : __( 'Off for this phone', 'stubli' ) ) + '</p><div class="a-actions">' +
 				( ds.on ? '<button type="button" class="a-btn quiet" data-ds-test' + ( ds.busy ? ' disabled' : '' ) + ( '>' + __( 'Send a test', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-ds-off' ) + ( ds.busy ? ' disabled' : '' ) + ( '>' + __( 'Turn off', 'stubli' ) + '</button>' ) :
-					'<button type="button" class="a-btn" data-ds-on' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>';
+					'<button type="button" class="a-btn" data-ds-on' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' +
+				// Said plainly (0.67.1, audit B5): with notifications on, letters and Library requests come as they arrive.
+				( ds.on ? '<label class="a-check"><span><strong>' + __( 'Letters on this phone', 'stubli' ) + '</strong><span class="muted small">' + __( 'A notification for each letter, as it arrives.', 'stubli' ) + '</span></span><input type="checkbox" data-ds-letters' + ( ! ds.info || ds.info.letters !== false ? ' checked' : '' ) + '></label>' +
+					'<p class="muted small">' + __( 'Library requests and answers also arrive as they come.', 'stubli' ) + '</p>' : '' );
 		}
-		return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) ) + helpLink( 'reading-and-following/daily-summary', __( 'the daily summary', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'At most one a day, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
+		return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) ) + helpLink( 'reading-and-following/daily-summary', __( 'the daily summary', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
 			( '<label class="a-label" for="a-ds-time" style="margin-top:4px">' + __( 'Time', 'stubli' ) + '</label><select id="a-ds-time" class="a-field a-su-select" data-ds-time>' ) + timeOptions( i.time ) + '</select>' +
 			( '<p class="a-label">' + __( 'On your phone', 'stubli' ) + '</p>' ) + phone +
 			( '<label class="a-check"><span><strong>' + __( 'Also by email', 'stubli' ) + '</strong><span class="muted small">' + _f( __( 'To %s. Handy if notifications don\'t reach you.', 'stubli' ), esc( i.address ) ) ) + '</span></span><input type="checkbox" data-ds-email' + ( i.email ? ' checked' : '' ) + '></label>' +
@@ -2327,8 +2409,12 @@
 		var m = function ( t ) { ds.msg = t; var e = $( '[data-ds-msg]' ); if ( e ) { e.textContent = t; } };
 		var tm = $( '[data-ds-time]' ); if ( tm ) { tm.addEventListener( 'change', function () { send( 'POST', 'settings', { digest_time: tm.value } ).then( function () { ds.info.time = tm.value; m( _f( __( 'Saved. It arrives around %s when something is new.', 'stubli' ), tm.value ) ); }, function ( e ) { m( e.message ); } ); } ); }
 		var em = $( '[data-ds-email]' ); if ( em ) { em.addEventListener( 'change', function () { send( 'POST', 'settings', { digest_email: em.checked } ).then( function () { ds.info.email = em.checked; m( em.checked ? __( 'Email is on.', 'stubli' ) : __( 'Email is off.', 'stubli' ) ); }, function ( e ) { em.checked = ! em.checked; m( e.message ); } ); } ); }
-		var on = $( '[data-ds-on]' ); if ( on ) { on.addEventListener( 'click', function () { ds.busy = true; ds.msg = ''; rerender(); enablePush().then( function () { ds.busy = false; ds.msg = __( 'On. Your summary arrives on this phone once a day, when something is new.', 'stubli' ); rerender(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); rerender(); } ); } ); }
+		var on = $( '[data-ds-on]' ); if ( on ) { on.addEventListener( 'click', function () { ds.busy = true; ds.msg = ''; rerender(); enablePush().then( function () { ds.busy = false; ds.msg = __( 'On. Your summary arrives on this phone once a day, when something is new, and letters as they come.', 'stubli' ); rerender(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); rerender(); } ); } ); }
 		var off = $( '[data-ds-off]' ); if ( off ) { off.addEventListener( 'click', function () { ds.busy = true; rerender(); disablePush().then( function () { ds.busy = false; ds.msg = __( 'Off for this phone.', 'stubli' ); rerender(); }, function () { ds.busy = false; rerender(); } ); } ); }
+		var lw = $( '[data-ds-letters]' ); if ( lw ) { lw.addEventListener( 'change', function () {
+			lw.disabled = true;
+			send( 'POST', 'push/letters', { endpoint: ds.ep, on: lw.checked } ).then( function ( r ) { lw.disabled = false; ds.info.letters = !! r.letters; m( r.letters ? __( 'Letters will arrive on this phone.', 'stubli' ) : __( 'Letters won\'t arrive on this phone. They still wait in Letters.', 'stubli' ) ); }, function ( e ) { lw.disabled = false; lw.checked = ! lw.checked; m( e.message ); } );
+		} ); }
 		var te = $( '[data-ds-test]' ); if ( te ) { te.addEventListener( 'click', function () { te.disabled = true; send( 'POST', 'push/test', {} ).then( function ( r ) { te.disabled = false; m( r.sent ? __( 'Sent. It should appear in a moment.', 'stubli' ) : __( 'Your phone\'s notification service didn\'t accept it. Turn it off and on again.', 'stubli' ) ); }, function ( e ) { te.disabled = false; m( e.message ); } ); } ); }
 	}
 
@@ -2504,6 +2590,7 @@
 	}
 	// o.page: drawn on that person's own page in the app (0.63.0), so no link to it and no Unfollow ⋯.
 	function item( it, o ) {
+		if ( it.gone && it.mutedFid ) { return '<p class="a-help a-item-gone" role="status">' + esc( _f( __( 'You muted %s. Nobody is told.', 'stubli' ), it.gone ) ) + ' <button type="button" class="a-text-btn" data-item-unmute="' + it.mutedFid + '">' + __( 'Undo', 'stubli' ) + '</button></p>'; }
 		if ( it.gone ) { return '<p class="a-help a-item-gone" role="status">' + esc( _f( __( 'You no longer follow %s.', 'stubli' ), it.gone ) ) + '</p>'; }
 		var imgs = ( it.images && it.images.length ? it.images : ( it.image ? [ { url: it.image, alt: '' } ] : [] ) );
 		var isNew = Date.parse( it.published ) > ( feed.seenBefore || 0 ) && feed.seenBefore;
@@ -2519,6 +2606,8 @@
 			( fid && ! onPage ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-expanded="' + ( asked ? 'true' : 'false' ) + '" aria-label="' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) + '</header>' +
 			( asked ? '<div class="a-item-ask" data-item-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), who ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), who ) ) + '</p>' +
 				'<div class="a-actions"><button type="button" class="a-btn" data-item-unfollow="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + ( feed.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-item-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
+				// Mute (0.67.1, audit B3): keep following, but their posts leave Home. Undone in place, or in Blocked and muted.
+				'<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), who, who ) ) + ' <button type="button" class="a-btn quiet" data-item-mute="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( who ) + '</span></button></p>' +
 				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
 			( imgs.length ? '<div class="a-photos' + ( note ? ' has-note' : '' ) + '"><div class="a-track" tabindex="0" aria-label="' + esc( __( 'Photos', 'stubli' ) ) + '">' + imgs.map( function ( im ) {
 					if ( im.video && /^https?:\/\//.test( im.video ) ) {
@@ -2562,6 +2651,22 @@
 				var g = $( '.a-item-gone' ); if ( g ) { g.setAttribute( 'tabindex', '-1' ); g.focus( { preventScroll: true } ); }
 			}, function ( e ) { feed.askBusy = false; feed.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
 		} ); }
+		var mu = $( '[data-item-mute]' ); if ( mu ) { mu.addEventListener( 'click', function () {
+			var it = feed.items.filter( function ( x ) { return String( x.id ) === String( mu.dataset.itemMute ); } )[ 0 ], fid = followOf( it ), name = whoOf( it );
+			if ( ! fid ) { return; }
+			feed.askBusy = true; feed.askMsg = ''; stay();
+			var at = feed.items.indexOf( it );
+			setMuted( fid, true ).then( function () {
+				// The post becomes a quiet line with Undo; that person's other posts leave Home.
+				feed.items.splice( Math.max( 0, Math.min( at, feed.items.length ) ), 0, { id: 'gone-' + fid, gone: name, mutedFid: fid } );
+				feed.ask = ''; feed.askBusy = false; stay();
+				var g = $( '.a-item-gone' ); if ( g ) { g.setAttribute( 'tabindex', '-1' ); g.focus( { preventScroll: true } ); }
+			}, function ( e ) { feed.askBusy = false; feed.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
+		} ); }
+		$$( '[data-item-unmute]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var fid = +b.dataset.itemUnmute; b.disabled = true;
+			setMuted( fid, false ).then( function () { if ( draw === renderHome ) { viewHome(); } else { stay(); } }, function ( e ) { b.disabled = false; toast( e.message ); } );
+		} ); } );
 		$$( '[data-reveal]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.open[ b.dataset.reveal ] = true; stay(); } ); } );
 		$$( '[data-comment]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { var k = 'c' + b.dataset.comment; feed.open[ k ] = feed.open[ k ] ? null : { text: '' }; var y = window.scrollY; draw(); window.scrollTo( 0, y ); var t = $( '#a-cm-' + b.dataset.comment ); if ( t ) { t.focus( { preventScroll: true } ); } } ); } );
 		$$( '.a-comment-box textarea' ).forEach( function ( t ) { t.addEventListener( 'input', function () { var k = 'c' + t.id.replace( 'a-cm-', '' ); if ( feed.open[ k ] ) { feed.open[ k ].text = t.value; } } ); } );
@@ -2626,11 +2731,24 @@
 			( o ? '<a class="a-fr-state" href="#letters/' + encodeURIComponent( o ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 16 ) + __( 'Write', 'stubli' ) + '</a>' : '' ) + '</div>' +
 			( ask ? '<div class="a-item-ask a-fr-ask" data-fr-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
 				'<div class="a-actions"><button type="button" class="a-btn" data-fr-unfollow' + ( fr.askBusy ? ' disabled' : '' ) + '>' + ( fr.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-fr-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
-				( fr.askMsg ? '<p class="a-help" role="alert">' + esc( fr.askMsg ) + '</p>' : '' ) + '</div>' : '' );
+				( d.muted ? '' : '<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), name, name ) ) + ' <button type="button" class="a-btn quiet" data-fr-mute' + ( fr.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></p>' ) +
+				( fr.askMsg ? '<p class="a-help" role="alert">' + esc( fr.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
+			// Muted (0.67.1, audit B3): said on their page, with Unmute; their posts still show here.
+			( d.muted ? '<p class="a-help a-fr-muted" role="status">' + esc( _f( __( 'Muted: %s\'s posts stay out of your Home.', 'stubli' ), name ) ) + ' <button type="button" class="a-text-btn" data-fr-unmute' + ( fr.askBusy ? ' disabled' : '' ) + '>' + __( 'Unmute', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></p>' : '' );
 	}
 	function bindFrActs( fid, name, back ) {
 		var stay = function ( sel ) { frRedraw( fid ); var f = sel && $( sel ); if ( f ) { f.focus( { preventScroll: true } ); } };
 		var fo = $( '[data-fr-following]' ); if ( fo ) { fo.addEventListener( 'click', function () { fr.ask = fr.ask === fid ? 0 : fid; fr.askMsg = ''; stay( fr.ask ? '[data-fr-unfollow]' : '[data-fr-following]' ); } ); }
+		[ [ '[data-fr-mute]', true ], [ '[data-fr-unmute]', false ] ].forEach( function ( m ) {
+			var b = $( m[ 0 ] ); if ( ! b ) { return; }
+			b.addEventListener( 'click', function () {
+				fr.askBusy = true; fr.askMsg = ''; stay();
+				setMuted( fid, m[ 1 ] ).then( function () {
+					fr.ask = 0; fr.askBusy = false; stay( '[data-fr-following]' );
+					toast( m[ 1 ] ? _f( __( 'You muted %s. Nobody is told.', 'stubli' ), name ) : _f( __( 'Unmuted %s.', 'stubli' ), name ) );
+				}, function ( e ) { fr.askBusy = false; fr.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
+			} );
+		} );
 		var kp = $( '[data-fr-keep]' ); if ( kp ) { kp.addEventListener( 'click', function () { fr.ask = 0; fr.askMsg = ''; stay( '[data-fr-following]' ); } ); }
 		var un = $( '[data-fr-unfollow]' ); if ( un ) { un.addEventListener( 'click', function () {
 			var o = originOf( fr.d && fr.d.site_url );
@@ -4314,7 +4432,7 @@
 			for ( var h = 6; h <= 22; h++ ) { times.push( ( h < 10 ? '0' : '' ) + h + ':00' ); }
 			if ( times.indexOf( d.digest ) < 0 ) { times.push( d.digest ); times.sort(); }
 			body = ( '<h2 class="a-su-title">' + __( 'You\'re ready', 'stubli' ) + '</h2><p class="muted">' + __( 'A few last choices, then your feed.', 'stubli' ) + '</p>' ) +
-				( '<label class="a-label" for="a-su-dig">' + __( 'Your daily summary', 'stubli' ) + '</label><p class="muted" style="margin:0 0 8px">' + __( 'At most one a day, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
+				( '<label class="a-label" for="a-su-dig">' + __( 'Your daily summary', 'stubli' ) + '</label><p class="muted" style="margin:0 0 8px">' + __( 'Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
 				'<select id="a-su-dig" class="a-field a-su-select" data-su-dig>' + times.map( function ( t ) { return '<option' + ( t === d.digest ? ' selected' : '' ) + '>' + t + '</option>'; } ).join( '' ) + '</select>' +
 				( pushSupported() && ! iosNeedsInstall() ? '<div class="a-actions" style="margin-top:10px">' + ( ds.on ? '<p class="a-ds-status">' + icon( 'check', 16 ) + ( __( 'It will arrive on this phone', 'stubli' ) + '</p>' ) : '<button type="button" class="a-btn quiet" data-su-push' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' : ( '<p class="a-help">' + __( 'You can turn on phone notifications later in You → Settings and more → Daily summary.', 'stubli' ) + '</p>' ) ) +
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +

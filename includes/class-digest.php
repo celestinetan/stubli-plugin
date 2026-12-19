@@ -1,7 +1,8 @@
 <?php
 /**
- * The daily summary (DESIGN §12): at most one a day, at the time the owner
- * picks, and only when something is new. Sent to the installed app as a
+ * The daily summary (DESIGN §12): once a day, at the time the owner
+ * picks, and only when something is new. Letters (unless turned off for a
+ * phone) and Library requests are sent as they come (0.67.1, audit B5). Sent to the installed app as a
  * phone notification (Web Push), with email as the fallback.
  *
  * Web Push is implemented here without outside libraries: VAPID (RFC 8292)
@@ -157,7 +158,7 @@ class Digest {
 		if ( ! $msg ) {
 			return 'nothing new';
 		}
-		$pushed = self::push_all( $msg );
+		$pushed = self::push_all( $msg + self::daily_tag() );
 		$mailed = false;
 		if ( Settings::get()['digest_email'] ) {
 			$mailed = self::email( $msg );
@@ -352,28 +353,64 @@ class Digest {
 	 * @return int HTTP status (0 on failure to send).
 	 */
 	public static function push( array $sub, array $msg ) {
-		$msg += array( 'icon' => STUBLI_PLUGIN_URL . 'assets/app/icon-192.png' );
+		// Each kind of notification has its own name on the phone, so one never silently replaces another (0.67.1, audit B1).
+		// Only the daily summary and News keep a push-service topic: a newer one of those may replace an older one still
+		// waiting, but every letter and Library request gets through.
+		$topic = isset( $msg['topic'] ) ? preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $msg['topic'] ) : '';
+		unset( $msg['topic'], $msg['kind'] );
+		$msg += array(
+			'icon' => STUBLI_PLUGIN_URL . 'assets/app/icon-192.png',
+			'tag'  => self::TAG_DAILY,
+		);
 		$body = self::encrypt( wp_json_encode( $msg ), $sub['p256dh'], $sub['auth'] );
 		$auth = self::vapid_header( $sub['endpoint'] );
 		if ( null === $body || null === $auth ) {
 			return 0;
 		}
+		$headers = array(
+			'Authorization'    => $auth,
+			'Content-Encoding' => 'aes128gcm',
+			'Content-Type'     => 'application/octet-stream',
+			'TTL'              => (string) ( 12 * HOUR_IN_SECONDS ),
+			'Urgency'          => 'normal',
+		);
+		if ( '' !== $topic ) {
+			$headers['Topic'] = substr( $topic, 0, 32 );
+		}
 		$res = wp_safe_remote_post(
 			$sub['endpoint'],
 			array(
 				'timeout' => 15,
-				'headers' => array(
-					'Authorization'    => $auth,
-					'Content-Encoding' => 'aes128gcm',
-					'Content-Type'     => 'application/octet-stream',
-					'TTL'              => (string) ( 12 * HOUR_IN_SECONDS ),
-					'Urgency'          => 'normal',
-					'Topic'            => 'stubli-daily',
-				),
+				'headers' => $headers,
 				'body'    => $body,
 			)
 		);
 		return is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+	}
+
+	const TAG_DAILY = 'stubli-daily';
+
+	/**
+	 * The daily summary's name on the phone and its push-service topic: a newer summary replaces an older one.
+	 *
+	 * @return array
+	 */
+	public static function daily_tag() {
+		return array(
+			'tag'   => self::TAG_DAILY,
+			'topic' => self::TAG_DAILY,
+		);
+	}
+
+	/**
+	 * A short name for one notification kind and one person or thing, the same each time (0.67.1).
+	 *
+	 * @param string $kind  letter | library.
+	 * @param string $about An address or a title.
+	 * @return string
+	 */
+	public static function tag_for( $kind, $about ) {
+		return 'stubli-' . preg_replace( '/[^a-z]/', '', (string) $kind ) . '-' . substr( md5( strtolower( (string) $about ) ), 0, 12 );
 	}
 
 	/**
@@ -386,6 +423,10 @@ class Digest {
 		$subs = (array) get_option( self::SUBS, array() );
 		$ok   = 0;
 		foreach ( $subs as $key => $sub ) {
+			// "Letters on this phone" (0.67.1, audit B5): on unless turned off for that phone.
+			if ( 'letter' === ( $msg['kind'] ?? '' ) && isset( $sub['letters'] ) && ! $sub['letters'] ) {
+				continue;
+			}
 			$code = self::push( $sub, $msg );
 			if ( $code >= 200 && $code < 300 ) {
 				++$ok;
@@ -419,11 +460,15 @@ class Digest {
 			array(
 				array(
 					'methods'             => \WP_REST_Server::READABLE,
-					'callback'            => static function () {
-						$v = self::vapid();
+					'callback'            => static function ( \WP_REST_Request $r ) {
+						$v    = self::vapid();
+						$subs = (array) get_option( self::SUBS, array() );
+						$mine = $r['endpoint'] ? ( $subs[ md5( esc_url_raw( (string) $r['endpoint'] ) ) ] ?? null ) : null;
 						return rest_ensure_response(
 							array(
 								'key'     => $v ? $v['public'] : '',
+								// "Letters on this phone": on unless this phone turned it off (0.67.1).
+								'letters' => ! $mine || ! isset( $mine['letters'] ) || (bool) $mine['letters'],
 								'devices' => count( (array) get_option( self::SUBS, array() ) ),
 								'time'    => Settings::get()['digest_time'],
 								'email'   => Settings::get()['digest_email'],
@@ -442,12 +487,14 @@ class Digest {
 							return new \WP_Error( 'stubli_push', __( 'This phone didn\'t give a usable address for notifications.', 'stubli' ), array( 'status' => 400 ) );
 						}
 						$subs = (array) get_option( self::SUBS, array() );
+						$was  = $subs[ md5( $endpoint ) ] ?? array();
 						$subs[ md5( $endpoint ) ] = array(
 							'endpoint' => $endpoint,
 							'p256dh'   => sanitize_text_field( (string) $keys['p256dh'] ),
 							'auth'     => sanitize_text_field( (string) $keys['auth'] ),
 							'device'   => mb_substr( sanitize_text_field( (string) $r['device'] ), 0, 60 ),
 							'since'    => time(),
+							'letters'  => ! isset( $was['letters'] ) || (bool) $was['letters'],
 						);
 						update_option( self::SUBS, array_slice( $subs, -self::MAX_SUBS, null, true ), false );
 						return rest_ensure_response( array( 'devices' => count( $subs ) ) );
@@ -467,6 +514,23 @@ class Digest {
 			)
 		);
 		Rest::register(
+			'/push/letters',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => static function ( \WP_REST_Request $r ) {
+					$subs = (array) get_option( self::SUBS, array() );
+					$key  = md5( esc_url_raw( (string) $r['endpoint'] ) );
+					if ( ! isset( $subs[ $key ] ) ) {
+						return new \WP_Error( 'stubli_push', __( 'Notifications aren\'t on for this phone yet.', 'stubli' ), array( 'status' => 404 ) );
+					}
+					$subs[ $key ]['letters'] = rest_sanitize_boolean( $r['on'] );
+					update_option( self::SUBS, $subs, false );
+					return rest_ensure_response( array( 'letters' => $subs[ $key ]['letters'] ) );
+				},
+				'permission_callback' => $owner,
+			)
+		);
+		Rest::register(
 			'/push/test',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -479,7 +543,7 @@ class Digest {
 							'url'   => home_url( '/app/#whatsnew' ),
 						);
 					}
-					return rest_ensure_response( array( 'sent' => self::push_all( $msg ) ) );
+					return rest_ensure_response( array( 'sent' => self::push_all( $msg + self::daily_tag() ) ) );
 				},
 				'permission_callback' => $owner,
 			)

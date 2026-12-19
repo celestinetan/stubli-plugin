@@ -888,10 +888,6 @@ msgstr ""
 msgid "That site's Stubli profile couldn't be read."
 msgstr ""
 
-#: includes/class-follows.php:91
-msgid "You've blocked this site. Unblock it in Settings to follow it."
-msgstr ""
-
 #: includes/class-follows.php:98
 msgid "You can't follow your own site."
 msgstr ""
@@ -3709,10 +3705,6 @@ msgstr ""
 msgid "Waiting for your OK"
 msgstr ""
 
-#: assets/app/app.js:1226
-msgid "From people you don't follow. Nothing reaches your inbox until you accept."
-msgstr ""
-
 #: assets/app/app.js:1227
 msgid "Conversations"
 msgstr ""
@@ -4420,11 +4412,6 @@ msgstr ""
 msgid "the daily summary"
 msgstr ""
 
-#: assets/app/app.js:1783
-#: assets/app/app.js:3195
-msgid "At most one a day, and only when something is new: comments, guest book entries and new posts from your people. Never one per post."
-msgstr ""
-
 #: assets/app/app.js:1784
 msgid "Time"
 msgstr ""
@@ -4451,10 +4438,6 @@ msgstr ""
 
 #: assets/app/app.js:1792
 msgid "Email is off."
-msgstr ""
-
-#: assets/app/app.js:1793
-msgid "On. Your summary arrives on this phone once a day, when something is new."
 msgstr ""
 
 #: assets/app/app.js:1794
@@ -7015,6 +6998,112 @@ msgstr ""
 msgid "See %s's page"
 msgstr ""
 
+#: 0.67.1
+msgid "Blocked and muted"
+msgstr ""
+
+#: 0.67.1
+msgid "Sites you blocked and people you muted. Nobody is told either way."
+msgstr ""
+
+#: 0.67.1
+msgid "Blocked"
+msgstr ""
+
+#: 0.67.1
+msgid "Their comments, guest book entries and letters don't reach you, and they aren't told. Unblock brings back the comments and entries the block hid."
+msgstr ""
+
+#: 0.67.1
+msgid "Unblocking…"
+msgstr ""
+
+#: 0.67.1
+msgid "Unblock"
+msgstr ""
+
+#: 0.67.1
+msgid "Nobody is blocked."
+msgstr ""
+
+#: 0.67.1
+msgid "Muted"
+msgstr ""
+
+#: 0.67.1
+msgid "You still follow them and their letters still arrive, but their posts stay out of your Home. They aren't told."
+msgstr ""
+
+#: 0.67.1
+msgid "Unmute"
+msgstr ""
+
+#: 0.67.1
+msgid "Nobody is muted. To mute someone, tap ⋯ on one of their posts in Home."
+msgstr ""
+
+#: 0.67.1
+msgid "Unblocked %s."
+msgstr ""
+
+#: 0.67.1
+msgid "Unmuted %s."
+msgstr ""
+
+#: 0.67.1
+msgid "From people you don't follow. Accept once, and their next letters come straight to Conversations."
+msgstr ""
+
+#: 0.67.1
+msgid "Letters on this phone"
+msgstr ""
+
+#: 0.67.1
+msgid "A notification for each letter, as it arrives."
+msgstr ""
+
+#: 0.67.1
+msgid "Library requests and answers also arrive as they come."
+msgstr ""
+
+#: 0.67.1
+msgid "Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post."
+msgstr ""
+
+#: 0.67.1
+msgid "On. Your summary arrives on this phone once a day, when something is new, and letters as they come."
+msgstr ""
+
+#: 0.67.1
+msgid "Letters will arrive on this phone."
+msgstr ""
+
+#: 0.67.1
+msgid "Letters won't arrive on this phone. They still wait in Letters."
+msgstr ""
+
+#: 0.67.1
+msgid "You muted %s. Nobody is told."
+msgstr ""
+
+#: 0.67.1
+msgid "Or mute %s: you keep following, and %s's posts leave your Home."
+msgstr ""
+
+#: 0.67.1
+msgid "Mute"
+msgstr ""
+
+#: 0.67.1
+msgid "Muted: %s's posts stay out of your Home."
+msgstr ""
+
+#: 0.67.1
+msgid "Notifications aren't on for this phone yet."
+msgstr ""
+
+#: 0.67.1
+msgid "You've blocked this site. To follow it, unblock it first: You → Settings and more → Blocked and muted."
 #. Screen-reader name of the ⋯ button on a friend's profile in the app; it opens See %s's page ↗ and Unfollow.
 #: assets/app/app.js:2943
 msgid "Options"
