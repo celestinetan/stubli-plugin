@@ -2,6 +2,20 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.66.0 =
+* App: Back steps back. A Back arrow, Close or Cancel takes you to the screen before, and your phone's back-swipe no longer returns to a screen you just left. Closing a new post returns you to where you started it.
+* App: the bottom bar stays on the screens you look at (Guest book, Favourites, Library, Journal, settings, Comments), and hides only where you write. People and a friend's page keep the tab you came from lit; a friend's page has Write next to Following.
+* App: tap your own photo to see the post; Edit, Pin and Comments are under ⋯. Your phone's Back closes an open menu first.
+
+= 0.65.0 =
+* App: each tab in the bottom bar keeps your place, like Instagram. Go back to a tab and you're where you left it; tap the tab you're on to go to its start.
+
+= 0.64.1 =
+* App: Open under a post from someone you follow now opens it inside the app, with the bottom bar still there, instead of on their website.
+
+= 0.64.0 =
+* Library: add a skill, like bike repairs, next to your books and tools. People you follow back can ask you for help from their app. You answer in What's new and agree the rest in Letters. A skill is never lent, so there's nothing to give back.
+
 = 0.63.2 =
 * Settings → Stubli offers to turn on automatic updates when they're off, so you always have the newest fixes. One tap turns them on; Not now hides the reminder for 90 days.
 

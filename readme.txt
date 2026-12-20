@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.73.0
+Stable tag: 0.74.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,12 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.74.0 =
+* App: going back, changing tabs, or closing a sheet or a question no longer redraws the photos grey. The pictures already on screen stay, and so does your place.
+* App: a photo opened from a grid shows its small picture at once while the large one arrives.
+* App: the ⋯ next to a post in Home opens a small menu (their page, Mute, Unfollow). Unfollow still asks first, and Keep following is now the main button, so a slip of the thumb keeps your friend. The same in People and on a friend's profile.
+* App: on an iPhone in Safari, Home says at the top how to put Stubli on your Home Screen, which notifications need. Not now puts it away.
+
 = 0.73.0 =
 * Comments and guest book entries from people you follow now arrive on your phone as they are written, by name: "Anna commented on your photo". New posts stay in the daily summary, and comments from strangers still wait quietly for your OK. A new "Comments on this phone" switch turns them off for one phone.
 * When a friend sets up their Stubli with your invite, you're told, with a Say hello button that opens a letter to them.
@@ -145,20 +151,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.67.0 =
 * App: tap someone you follow to see their whole profile, as on their website: cover, picture, bio, link, their collections in their order and shapes, Journal, Guest book, Favourites and Library. No bottom bar there, like Instagram; Unfollow and their page ↗ are under ⋯.
-
-= 0.66.0 =
-* App: Back steps back. A Back arrow, Close or Cancel takes you to the screen before, and your phone's back-swipe no longer returns to a screen you just left. Closing a new post returns you to where you started it.
-* App: the bottom bar stays on the screens you look at (Guest book, Favourites, Library, Journal, settings, Comments), and hides only where you write. People and a friend's page keep the tab you came from lit; a friend's page has Write next to Following.
-* App: tap your own photo to see the post; Edit, Pin and Comments are under ⋯. Your phone's Back closes an open menu first.
-
-= 0.65.0 =
-* App: each tab in the bottom bar keeps your place, like Instagram. Go back to a tab and you're where you left it; tap the tab you're on to go to its start.
-
-= 0.64.1 =
-* App: Open under a post from someone you follow now opens it inside the app, with the bottom bar still there, instead of on their website.
-
-= 0.64.0 =
-* Library: add a skill, like bike repairs, next to your books and tools. People you follow back can ask you for help from their app. You answer in What's new and agree the rest in Letters. A skill is never lent, so there's nothing to give back.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

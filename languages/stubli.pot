@@ -7234,3 +7234,7 @@ msgstr ""
 #, js-format
 msgid "To %s."
 msgstr ""
+
+#: assets/app/app.js:2688
+msgid "To hear from your people on this iPhone, put Stubli on your Home Screen."
+msgstr ""

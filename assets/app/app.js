@@ -1994,7 +1994,7 @@
 					'<button type="button" class="a-people-lib a-people-off" data-unfollow-ask="' + f.id + '" aria-expanded="' + ( +pp.ask === +f.id ? 'true' : 'false' ) + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span></span>' +
 					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label></li>' +
 					( +pp.ask === +f.id ? '<li class="a-people-ask" data-unfollow-box><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
-						'<div class="a-actions"><button type="button" class="a-btn" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button></div></li>' : '' );
+						'<div class="a-actions"><button type="button" class="a-btn" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div></li>' : '' );
 			} ).join( '' ) + '</ul>' + ( list.length > 6 && ! pp.open ? '<button type="button" class="a-btn quiet wide" data-people-all>' + _f( __( 'Show all %s', 'stubli' ), list.length ) + '</button>' : '' ) : ( pp.loaded ? ( '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' ) : '' ) ) +
 			( pp.msg ? '<p class="a-help" role="status">' + esc( pp.msg ) + '</p>' : '' ) +
 			( '<p class="a-label">' + __( 'Follow someone', 'stubli' ) + '</p><p class="muted" style="margin:0 0 8px">' + __( 'Know someone with a Stubli? Type their address.', 'stubli' ) + '</p>' ) + followForm( 'you' ) + '</section>';
@@ -2004,7 +2004,7 @@
 		var all = $( '[data-people-all]' ); if ( all ) { all.addEventListener( 'click', function () { pp.open = true; redrawPeople(); } ); }
 		$$( '[data-unfollow-ask]' ).forEach( function ( x ) { x.addEventListener( 'click', function () {
 			var id = +x.dataset.unfollowAsk; pp.ask = pp.ask === id ? 0 : id; pp.msg = ''; redrawPeople();
-			var y = $( '[data-unfollow]' ); if ( y ) { y.focus(); }
+			var y = $( '[data-unfollow-keep]' ); if ( y ) { y.focus(); }
 		} ); } );
 		var keep = $( '[data-unfollow-keep]' ); if ( keep ) { keep.addEventListener( 'click', function () {
 			var id = pp.ask; pp.ask = 0; redrawPeople(); var back = $( '[data-unfollow-ask="' + id + '"]' ); if ( back ) { back.focus(); }
@@ -2678,6 +2678,20 @@
 			} );
 		}
 	}
+	/* ── Add to Home Screen, said where an iPhone user sees it (0.74.0, iPhone audit) ── */
+	// In a Safari tab an iPhone gets no notifications, and Safari's own bar sits under Stubli's. One line at the top of
+	// Home says how to put Stubli on the Home Screen, until it is there or the line is closed. Not while the first-day
+	// card shows (it has the same step).
+	function homeScreenLine() {
+		var ua = navigator.userAgent || '', ios = /iphone|ipod/i.test( ua ), safari = ! /crios|fxios|edgios|opios|gsa\//i.test( ua );
+		if ( ! ios || ! safari || isStandalone() || ! B.setupDone || store.get( 'stubli-hs-line' ) || ( B.firstDay && ! store.get( 'stubli-installed' ) ) ) { return ''; }
+		return '<section class="a-card a-hs-line" aria-label="' + esc( __( 'Add to Home Screen', 'stubli' ) ) + '"><p><strong>' + __( 'To hear from your people on this iPhone, put Stubli on your Home Screen.', 'stubli' ) + '</strong> ' +
+			_f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) + '</p>' +
+			'<button type="button" class="a-text-btn" data-hs-close>' + __( 'Not now', 'stubli' ) + '</button></section>';
+	}
+	function bindHomeScreenLine() {
+		var c = $( '[data-hs-close]' ); if ( c ) { c.addEventListener( 'click', function () { store.set( 'stubli-hs-line', '1' ); var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } ); }
+	}
 	/* ── Support Stubli, once: about four weeks after setup, until Support Stubli or Not now (0.72.0) ── */
 	function supportNoteCard() {
 		if ( ! B.supportNote || B.firstDay ) { return ''; }
@@ -2724,8 +2738,8 @@
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
 			'<h1 class="a-greet a-greet-sky">' + sky( 36 ) + '<span>' + esc( greeting() ) + '</span></h1>' + ( sub ? '<p class="muted" style="margin:-2px 0 14px">' + esc( sub ) + '</p>' : '' ) +
-			setupCard() + pushAskCard() + joinedCards() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
-		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote(); bindLoop();
+			homeScreenLine() + setupCard() + pushAskCard() + joinedCards() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
+		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote(); bindLoop(); bindHomeScreenLine();
 		var fr = $( '[data-feed-retry]' ); if ( fr ) { fr.addEventListener( 'click', retryFeed ); }
 		$$( '[data-list]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.list = b.dataset.list; loadFeed( true ).then( renderHome ); } ); } );
 		var older = $( '[data-older]' );
@@ -2772,6 +2786,7 @@
 		var isNew = Date.parse( it.published ) > ( feed.seenBefore || 0 ) && feed.seenBefore;
 		var note = it.content_note && ! feed.open[ it.id ];
 		var onPage = !! ( o && o.page ), fid = followOf( it ), asked = fid && ! onPage && feed.ask === String( it.id ), who = whoOf( it );
+		var menu = fid && ! onPage && ! asked && feed.menu === String( it.id ), site = it.author && it.author.url;
 		// Someone you follow opens their page in the app (0.63.0); anyone else keeps the link to their website.
 		var to = fid ? '#friend/' + fid : it.author.url;
 		// The caption folds after one line in Home and three on a post screen (0.68.0, audit item 16); a journal entry's never.
@@ -2779,12 +2794,19 @@
 		return '<article class="a-item" data-item="' + it.id + '">' +
 			'<header class="a-item-head">' + ( onPage ? face( it.author.avatar, it.author.name, 32 ) : '<a class="a-item-face" href="' + esc( to ) + '" tabindex="-1" aria-hidden="true">' + face( it.author.avatar, it.author.name, 32 ) + '</a>' ) +
 			'<span>' + ( onPage ? '<strong>' + esc( unent( it.author.name ) ) + '</strong>' : '<a class="a-item-who" href="' + esc( to ) + '"><strong>' + esc( unent( it.author.name ) ) + '</strong></a>' ) + ' <span class="muted">' + esc( gentle( it.published ) ) + '</span>' + ( it.audience === 'friends' ? ( ' <span class="a-friends-tag">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + ( isNew ? ( ' <span class="a-new">' + __( 'New', 'stubli' ) + '</span>' ) : '' ) + '</span>' +
-			// Unfollow from the post itself (0.60.0, Celestine 17 Dec: "via the home feed… it's more direct"): the post's ⋯ asks in place, like People's Unfollow.
-			( fid && ! onPage ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-expanded="' + ( asked ? 'true' : 'false' ) + '" aria-label="' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) +
+			// The post's ⋯ (0.74.0, iPhone audit): a small menu, like Instagram's, with their page, Mute and Unfollow. Unfollow
+			// is red text, never the main button, and still asks first (0.60.0 had ⋯ open the Unfollow question at once).
+			( fid && ! onPage ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-haspopup="true" aria-expanded="' + ( menu || asked ? 'true' : 'false' ) + '" aria-label="' + esc( __( 'Options', 'stubli' ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) +
+			( menu ? '<div class="a-fr-menu a-item-menu" data-item-menu>' +
+				( /^https?:\/\//.test( site || '' ) ? '<a class="a-fr-menu-i a-fr-out" href="' + esc( site ) + '" target="_blank" rel="noopener">' + esc( _f( __( 'See %s\'s page', 'stubli' ), who ) ) + ' <span aria-hidden="true">↗</span></a>' : '' ) +
+				'<button type="button" class="a-fr-menu-i" data-item-mute="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( who ) + '</span></button>' +
+				'<button type="button" class="a-fr-menu-i a-menu-danger" data-item-menu-unfollow="' + it.id + '">' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '</button>' +
+				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
 			// Your own post: its ⋯ (Pin, Edit post, Comments) sits on the post itself, as each post in a list has its own (0.68.0).
 			( o && o.own ? '<button type="button" class="a-item-more" data-post-more="' + it.id + '" aria-haspopup="dialog" aria-label="' + esc( __( 'Photo options', 'stubli' ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) + '</header>' +
 			( asked ? '<div class="a-item-ask" data-item-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), who ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), who ) ) + '</p>' +
-				'<div class="a-actions"><button type="button" class="a-btn" data-item-unfollow="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + ( feed.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-item-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
+				// Keep following is the main button, Unfollow the quiet one (0.74.0, iPhone audit: a mis-tap kept a friend).
+				'<div class="a-actions"><button type="button" class="a-btn" data-item-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-item-unfollow="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + ( feed.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div>' +
 				// Mute (0.67.1, audit B3): keep following, but their posts leave Home. Undone in place, or in Blocked and muted.
 				'<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), who, who ) ) + ' <button type="button" class="a-btn quiet" data-item-mute="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( who ) + '</span></button></p>' +
 				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
@@ -2809,9 +2831,15 @@
 		var draw = redraw || renderHome, posts = function () { return list ? list() : feed.items; };
 		var stay = function () { var y = window.scrollY; draw(); window.scrollTo( 0, y ); };
 		$$( '[data-item-more]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
-			var id = b.dataset.itemMore; feed.ask = feed.ask === id ? '' : id; feed.askMsg = ''; stay();
-			var go = $( '[data-item-unfollow]' ) || $( '[data-item-more="' + id + '"]' ); if ( go ) { go.focus( { preventScroll: true } ); }
+			var id = b.dataset.itemMore, open = feed.menu === id || feed.ask === id;
+			feed.menu = open ? '' : id; feed.ask = ''; feed.askMsg = ''; stay();
+			var go = $( '[data-item-menu] a, [data-item-menu] button' ) || $( '[data-item-more="' + id + '"]' ); if ( go ) { go.focus( { preventScroll: true } ); }
 		} ); } );
+		var mun = $( '[data-item-menu-unfollow]' ); if ( mun ) { mun.addEventListener( 'click', function () {
+			feed.ask = mun.dataset.itemMenuUnfollow; feed.menu = ''; feed.askMsg = ''; stay();
+			var k = $( '[data-item-keep]' ); if ( k ) { k.focus( { preventScroll: true } ); }
+		} ); }
+		$$( '[data-item-menu] a' ).forEach( function ( ml ) { ml.addEventListener( 'click', function () { feed.menu = ''; setTimeout( stay, 0 ); } ); } );
 		var keep = $( '[data-item-keep]' ); if ( keep ) { keep.addEventListener( 'click', function () {
 			var id = feed.ask; feed.ask = ''; feed.askMsg = ''; stay();
 			var back = $( '[data-item-more="' + id + '"]' ); if ( back ) { back.focus( { preventScroll: true } ); }
@@ -2840,7 +2868,7 @@
 			setMuted( fid, true ).then( function () {
 				// The post becomes a quiet line with Undo; that person's other posts leave Home.
 				feed.items.splice( Math.max( 0, Math.min( at, feed.items.length ) ), 0, { id: 'gone-' + fid, gone: name, mutedFid: fid } );
-				feed.ask = ''; feed.askBusy = false; stay();
+				feed.ask = ''; feed.menu = ''; feed.askBusy = false; stay();
 				var g = $( '.a-item-gone' ); if ( g ) { g.setAttribute( 'tabindex', '-1' ); g.focus( { preventScroll: true } ); }
 			}, function ( e ) { feed.askBusy = false; feed.askMsg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); stay(); } );
 		} ); }
@@ -3172,9 +3200,55 @@
 	// Already there (from the browser's cache) when drawn: shown at once, without fading.
 	function imgIn( e ) { var i = e.target; if ( i && i.tagName === 'IMG' && i.classList ) { i.classList.add( 'is-in' ); } }
 	document.addEventListener( 'load', imgIn, true );
+	// A steady screen (0.74.0, iPhone audit): every screen is drawn afresh, which made each photo, avatar and thumbnail a
+	// new picture that started grey and faded in, on every Back, tab change, closed sheet or closed question, even photos
+	// shown a moment before (on an iPhone, for one to three seconds). Now the pictures already shown are kept: when a
+	// screen is drawn, each picture that was on screen or was shown lately (by its address) is put back in place of the
+	// new one, already loaded, so it shows at once and keeps its height, and the place you scrolled to stays put.
+	var keptImgs = [], KEEP_IMGS = 300;
+	( function () {
+		var d = Object.getOwnPropertyDescriptor( Element.prototype, 'innerHTML' );
+		if ( ! d || ! d.set || ! d.get || ! root ) { return; }
+		var ok = function ( i ) { var u = i.getAttribute( 'src' ) || ''; return u && ! /^(blob|data):/.test( u ) && i.complete && i.naturalWidth > 0; };
+		Object.defineProperty( Element.prototype, 'innerHTML', { configurable: true, enumerable: d.enumerable, get: d.get, set: function ( v ) {
+			var mine = this === root || root.contains( this );
+			if ( mine ) {
+				Array.prototype.forEach.call( this.querySelectorAll( 'img' ), function ( i ) { if ( ok( i ) && keptImgs.indexOf( i ) < 0 ) { keptImgs.push( i ); } } );
+				if ( keptImgs.length > KEEP_IMGS ) { keptImgs.splice( 0, keptImgs.length - KEEP_IMGS ); }
+			}
+			d.set.call( this, v );
+			if ( ! mine || ! keptImgs.length ) { return; }
+			Array.prototype.forEach.call( this.querySelectorAll( 'img' ), function ( n ) {
+				var u = n.getAttribute( 'src' ), k = -1;
+				for ( var j = keptImgs.length - 1; j >= 0; j-- ) { if ( keptImgs[ j ].getAttribute( 'src' ) === u && ! keptImgs[ j ].isConnected ) { k = j; break; } }
+				if ( k < 0 ) { return; }
+				var o = keptImgs.splice( k, 1 )[ 0 ];
+				// The kept picture takes the new one's words and marks (alt, class, size), never a new address.
+				Array.prototype.slice.call( o.attributes ).forEach( function ( at ) { if ( at.name !== 'src' && ! n.hasAttribute( at.name ) ) { o.removeAttribute( at.name ); } } );
+				Array.prototype.forEach.call( n.attributes, function ( at ) { if ( at.name !== 'src' && o.getAttribute( at.name ) !== at.value ) { o.setAttribute( at.name, at.value ); } } );
+				o.classList.add( 'is-in', 'is-now' );
+				n.parentNode.replaceChild( o, n );
+			} );
+		} } );
+	}() );
 	document.addEventListener( 'error', imgIn, true );
+	// A photo opened from a grid (0.74.0, iPhone audit) shows its small picture at once, in the room kept for it, until
+	// the large one has come; before, it started grey.
+	var gridPic = { h: '', src: '' };
+	document.addEventListener( 'pointerdown', function ( e ) {
+		var a = e.target && e.target.closest ? e.target.closest( 'a[href^="#friend/"], a[href^="#post/"]' ) : null, i = a && a.querySelector( 'img' );
+		if ( i && i.complete && i.naturalWidth && /^#(friend\/\d+\/[pj]?\d+|post\/\d+)$/.test( a.getAttribute( 'href' ) ) ) { gridPic = { h: a.getAttribute( 'href' ), src: i.currentSrc || i.src }; }
+	}, { capture: true, passive: true } );
+	function gridPicShow() {
+		if ( ! gridPic.src || location.hash !== gridPic.h ) { return; }
+		var bg = 'url("' + gridPic.src.replace( /["\\\n]/g, '' ) + '")';
+		var first = $( '#main .a-track img' );
+		if ( first ) { if ( ! first.classList.contains( 'is-in' ) && ! first.classList.contains( 'a-pic-wait' ) ) { first.classList.add( 'a-pic-wait' ); first.style.backgroundImage = bg; } return; }
+		var sk = $( '#main > .a-fr-skel' ); if ( sk && ! sk.style.backgroundImage ) { sk.classList.add( 'a-pic-wait' ); sk.style.backgroundImage = bg; }
+	}
 	new MutationObserver( function () {
 		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
+		gridPicShow();
 	} ).observe( root, { childList: true, subtree: true } );
 	document.addEventListener( 'pointerdown', function ( e ) {
 		var a = e.target && e.target.closest ? e.target.closest( 'a[href^="#friend/"]' ) : null, m = a && /^#friend\/(\d+)$/.exec( a.getAttribute( 'href' ) );
@@ -3196,7 +3270,7 @@
 		return '<div class="a-fr-acts"><button type="button" class="a-fr-state" data-fr-following aria-expanded="' + ( ask ? 'true' : 'false' ) + '">' + __( 'Following', 'stubli' ) + icon( 'down', 16 ) + '</button>' +
 			( o ? '<a class="a-fr-state" href="#letters/' + encodeURIComponent( o ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 16 ) + __( 'Write', 'stubli' ) + '</a>' : '' ) + '</div>' +
 			( ask ? '<div class="a-item-ask a-fr-ask" data-fr-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
-				'<div class="a-actions"><button type="button" class="a-btn" data-fr-unfollow' + ( fr.askBusy ? ' disabled' : '' ) + '>' + ( fr.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-fr-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
+				'<div class="a-actions"><button type="button" class="a-btn" data-fr-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-fr-unfollow' + ( fr.askBusy ? ' disabled' : '' ) + '>' + ( fr.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div>' +
 				( d.muted ? '' : '<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), name, name ) ) + ' <button type="button" class="a-btn quiet" data-fr-mute' + ( fr.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></p>' ) +
 				( fr.askMsg ? '<p class="a-help" role="alert">' + esc( fr.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
 			// Muted (0.67.1, audit B3): said on their page, with Unmute; their posts still show here.
@@ -3204,7 +3278,7 @@
 	}
 	function bindFrActs( fid, name, back ) {
 		var stay = function ( sel ) { frRedraw( fid ); var f = sel && $( sel ); if ( f ) { f.focus( { preventScroll: true } ); } };
-		var fo = $( '[data-fr-following]' ); if ( fo ) { fo.addEventListener( 'click', function () { fr.ask = fr.ask === fid ? 0 : fid; fr.askMsg = ''; stay( fr.ask ? '[data-fr-unfollow]' : '[data-fr-following]' ); } ); }
+		var fo = $( '[data-fr-following]' ); if ( fo ) { fo.addEventListener( 'click', function () { fr.ask = fr.ask === fid ? 0 : fid; fr.askMsg = ''; stay( fr.ask ? '[data-fr-keep]' : '[data-fr-following]' ); } ); }
 		[ [ '[data-fr-mute]', true ], [ '[data-fr-unmute]', false ] ].forEach( function ( m ) {
 			var b = $( m[ 0 ] ); if ( ! b ) { return; }
 			b.addEventListener( 'click', function () {
@@ -3233,9 +3307,21 @@
 		} ); }
 		// ⋯: their own website (↗, a new tab), and Unfollow.
 		var mo = $( '[data-fr-menu]' ); if ( mo ) { mo.addEventListener( 'click', function () { fr.menu = ! fr.menu; stay( fr.menu ? '.a-fr-menu a, .a-fr-menu button' : '[data-fr-menu]' ); } ); }
-		var mu = $( '[data-fr-menu-unfollow]' ); if ( mu ) { mu.addEventListener( 'click', function () { fr.menu = false; fr.ask = fid; fr.askMsg = ''; stay( '[data-fr-unfollow]' ); } ); }
+		var mu = $( '[data-fr-menu-unfollow]' ); if ( mu ) { mu.addEventListener( 'click', function () { fr.menu = false; fr.ask = fid; fr.askMsg = ''; stay( '[data-fr-keep]' ); } ); }
 		$$( '.a-fr-menu a' ).forEach( function ( ml ) { ml.addEventListener( 'click', function () { fr.menu = false; setTimeout( function () { frRedraw( fid ); }, 0 ); } ); } );
 	}
+	// A post's ⋯ menu (0.74.0) closes on Escape or a tap anywhere else, as a menu does.
+	function itemMenuClose( focus ) {
+		var id = feed.menu; if ( ! id ) { return; }
+		// Taken away in place, not redrawn, so a tap elsewhere still reaches what it was on.
+		feed.menu = ''; feed.askMsg = '';
+		var m = $( '[data-item-menu]' ); if ( m ) { m.parentNode.removeChild( m ); }
+		var b = $( '[data-item-more="' + id + '"]' ); if ( b ) { b.setAttribute( 'aria-expanded', 'false' ); if ( focus ) { b.focus( { preventScroll: true } ); } }
+	}
+	document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' && feed.menu ) { itemMenuClose( true ); } } );
+	document.addEventListener( 'click', function ( e ) {
+		if ( feed.menu && e.target && e.target.closest && ! e.target.closest( '[data-item-menu], [data-item-more]' ) ) { itemMenuClose( false ); }
+	}, true );
 	document.addEventListener( 'keydown', function ( e ) {
 		if ( e.key === 'Escape' && fr.menu && /^#friend\//.test( location.hash ) ) { fr.menu = false; frRedraw( fr.id ); var b = $( '[data-fr-menu]' ); if ( b ) { b.focus( { preventScroll: true } ); } }
 	} );
@@ -3780,7 +3866,7 @@
 		var menu = d && fr.menu ? '<div class="a-fr-menu">' + ( /^https?:\/\//.test( d.site_url || '' ) ? '<a class="a-fr-menu-i a-fr-out" href="' + esc( d.site_url ) + '" target="_blank" rel="noopener">' + esc( _f( __( 'See %s\'s page', 'stubli' ), name ) ) + ' <span aria-hidden="true">↗</span></a>' : '' ) +
 			// The pages in their page's top bar (0.69.0), on their site.
 			( ( L.page && L.page.pages ) || [] ).map( function ( x ) { return '<a class="a-fr-menu-i a-fr-out" href="' + esc( x.url ) + '" target="_blank" rel="noopener">' + esc( x.title ) + ' <span aria-hidden="true">↗</span></a>'; } ).join( '' ) +
-			'<button type="button" class="a-fr-menu-i" data-fr-menu-unfollow>' + esc( _f( __( 'Unfollow %s', 'stubli' ), name ) ) + '</button></div>' : '';
+			'<button type="button" class="a-fr-menu-i a-menu-danger" data-fr-menu-unfollow>' + esc( _f( __( 'Unfollow %s', 'stubli' ), name ) ) + '</button></div>' : '';
 		var head = '<header class="a-head a-fr-top"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( name ) + '</h1>' + more + menu + '</header>';
 		var notice = fr.err ? '<div class="a-notice" role="alert"><p>' + esc( fr.err ) + '</p><button type="button" class="a-btn quiet" data-fr-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' : '';
 		var list = ( d && d.items ) || [];

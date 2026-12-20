@@ -1331,3 +1331,16 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-gb .a-textarea { width: 100%; font-size: 16px; }
 .a-fr-gb.is-mine { opacity: .85; border-style: dashed; }
 .a-fr-gb .a-fr-gbacts, .a-fr-gb .a-fr-gbacts .a-text-btn, .a-fr-gb .a-fr-gbacts .a-btn { font-family: var(--sans); font-size: 15px; }
+/* A post's ⋯ in Home opens a small menu, like Instagram's (0.74.0, iPhone audit); Unfollow is red text, not a button. */
+.a-item-head { position: relative; }
+.a-item-menu { right: 8px; top: calc(100% - 8px); }
+.a-item-menu .a-help { margin: 4px 12px 6px; }
+.a-menu-danger { color: #9b3b2a; }
+[data-mode="dark"] .a-menu-danger { color: #e8a08f; }
+.a-hs-line { display: flex; align-items: flex-start; gap: 10px; }
+.a-hs-line p { margin: 0; flex: 1 1 auto; }
+.a-hs-line .a-text-btn { flex: none; margin: -6px -8px 0 0; }
+/* A photo opened from a grid shows its small picture until the large one has come (0.74.0). */
+.a-track img.a-pic-wait { opacity: 1; transition: none; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.a-track img.a-pic-wait.is-in { background-image: none !important; }
+.a-fr-skel.a-pic-wait { background-position: center; background-size: cover; background-repeat: no-repeat; }
