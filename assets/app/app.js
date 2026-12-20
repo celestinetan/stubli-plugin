@@ -1075,22 +1075,53 @@
 		return chars( c && c.label ? c.label : name, TAB_CHARS );
 	}
 	// The tab row slides sideways when it's wider than the screen, with a soft fade where more tabs wait.
+	// Since 0.71.1 (Celestine 20 Dec: "the favourites tab is not visible"): first the tabs draw a little closer
+	// (is-snug) so a row that only just overflows fits whole, names still written out; when it still doesn't fit, a
+	// round arrow sits on each side where more tabs wait, a mouse wheel slides the row, and the open tab starts in view.
+	// The arrows are for pointer and touch only (hidden from screen readers, out of the Tab order): the tabs themselves
+	// are reachable with the keyboard, and the browser brings a focused tab into view.
 	function tabEdges() {
 		var row = $( '[data-a-tabs]' );
 		if ( ! row ) { return; }
+		var box = row.parentNode;
+		if ( ! box.classList.contains( 'a-ctabs-box' ) ) {
+			box = document.createElement( 'div' ); box.className = 'a-ctabs-box' + ( row.classList.contains( 'a-fr-tabs' ) ? ' a-fr-tabs-box' : '' );
+			row.parentNode.insertBefore( box, row ); box.appendChild( row );
+			[ -1, 1 ].forEach( function ( dir ) {
+				var b = document.createElement( 'button' );
+				b.type = 'button'; b.className = 'a-ctabs-more ' + ( dir < 0 ? 'is-start' : 'is-end' ); b.tabIndex = -1; b.setAttribute( 'aria-hidden', 'true' );
+				b.innerHTML = icon( dir < 0 ? 'back' : 'chev', 18 );
+				b.addEventListener( 'click', function () { row.scrollBy( { left: dir * Math.max( 120, row.clientWidth * 0.7 ), behavior: 'smooth' } ); } );
+				box.appendChild( b );
+			} );
+		}
+		var fit = function () {
+			row.classList.remove( 'is-snug' );
+			if ( row.scrollWidth > row.clientWidth + 1 ) { row.classList.add( 'is-snug' ); }
+		};
 		var edges = function () {
 			var more = row.scrollWidth - row.clientWidth;
-			row.classList.toggle( 'is-more-start', more > 1 && row.scrollLeft > 1 );
-			row.classList.toggle( 'is-more-end', more > 1 && row.scrollLeft < more - 1 );
+			var s = more > 1 && row.scrollLeft > 1, e = more > 1 && row.scrollLeft < more - 1;
+			row.classList.toggle( 'is-more-start', s ); row.classList.toggle( 'is-more-end', e );
+			box.classList.toggle( 'is-more-start', s ); box.classList.toggle( 'is-more-end', e );
 		};
+		fit();
 		var on = row.querySelector( '.a-ctab[aria-pressed="true"]' );
 		if ( on && row.scrollWidth > row.clientWidth ) {
-			var r = on.getBoundingClientRect(), box = row.getBoundingClientRect();
-			if ( r.right > box.right || r.left < box.left ) { row.scrollLeft += r.left - box.left - ( box.width - r.width ) / 2; }
+			var r = on.getBoundingClientRect(), rb = row.getBoundingClientRect();
+			if ( r.right > rb.right || r.left < rb.left ) { row.scrollLeft += r.left - rb.left - ( rb.width - r.width ) / 2; }
 		}
 		edges();
 		row.addEventListener( 'scroll', edges, { passive: true } );
-		if ( ! tabEdges.bound ) { tabEdges.bound = true; window.addEventListener( 'resize', function () { var x = $( '[data-a-tabs]' ); if ( x ) { x.dispatchEvent( new Event( 'scroll' ) ); } } ); }
+		// A mouse wheel turned over the row slides it, until its end; then the page scrolls as usual.
+		row.addEventListener( 'wheel', function ( ev ) {
+			if ( ev.ctrlKey || Math.abs( ev.deltaX ) >= Math.abs( ev.deltaY ) ) { return; }
+			var more = row.scrollWidth - row.clientWidth;
+			if ( more <= 1 || ( ev.deltaY < 0 && row.scrollLeft <= 0 ) || ( ev.deltaY > 0 && row.scrollLeft >= more - 1 ) ) { return; }
+			ev.preventDefault(); row.scrollLeft += ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+		}, { passive: false } );
+		row.tabFit = function () { fit(); edges(); };
+		if ( ! tabEdges.bound ) { tabEdges.bound = true; window.addEventListener( 'resize', function () { var x = $( '[data-a-tabs]' ); if ( x && x.tabFit ) { x.tabFit(); } } ); }
 	}
 	// Once the list of collections (with their short labels) is here, the tabs show them.
 	function paintTabLabels() {
@@ -1102,7 +1133,7 @@
 			b.setAttribute( 'aria-label', b.dataset.coll ); b.title = b.dataset.coll;
 		} );
 		var n = $( '[data-tabs-nudge]' ); if ( n ) { n.hidden = ! tabsNeedChoosing(); }
-		var row = $( '[data-a-tabs]' ); if ( row ) { row.dispatchEvent( new Event( 'scroll' ) ); }
+		var row = $( '[data-a-tabs]' ); if ( row ) { if ( row.tabFit ) { row.tabFit(); } else { row.dispatchEvent( new Event( 'scroll' ) ); } }
 	}
 	// Whether some collections don't fit as tabs, or show a name cut short without a short name of their own.
 	function tabsNeedChoosing() {

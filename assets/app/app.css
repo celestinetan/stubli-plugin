@@ -603,6 +603,20 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-ctabs-row.is-more-start { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); mask-image: linear-gradient(90deg, transparent, #000 36px); }
 .a-ctabs-row.is-more-start.is-more-end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .a-ctabs-gap { flex: 1 0 4px; }
+/* Every tab easy to reach (0.71.1, Celestine 20 Dec). A row that only just overflows draws its tabs a little closer
+   (is-snug, names still written out). When it still doesn't fit, a round arrow sits on each side where more tabs wait;
+   tap or click it to slide the row (app.js tabEdges). The arrows sit over the faded edge, never over a tab's middle. */
+.a-ctabs-box { position: relative; }
+.a-ctabs-row.is-snug, .a-ctabs-row.is-snug .a-ctabs { gap: 2px; }
+.a-ctabs-row.is-snug .a-ctab { padding: 0 9px; }
+.a-ctabs-row.is-snug .a-ctab-named { gap: 5px; }
+.a-ctabs-row.is-snug .a-ctabs-gap { flex-basis: 2px; }
+.a-ctabs-more { position: absolute; bottom: 4px; z-index: 2; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--field), 0 2px 6px rgba(0, 0, 0, .12); display: none; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.a-ctabs-more::before { content: ""; position: absolute; inset: -6px; }
+.a-ctabs-more.is-start { left: 0; }
+.a-ctabs-more.is-end { right: 0; }
+.a-ctabs-box.is-more-start .a-ctabs-more.is-start, .a-ctabs-box.is-more-end .a-ctabs-more.is-end { display: inline-flex; }
+@media (hover: hover) { .a-ctabs-more:hover { background: var(--surface); } }
 .a-ctab-icon { padding: 0 12px; justify-content: center; }
 .a-ctab-named { gap: 6px; }
 /* Closed tabs are 40px to look like folders; their tap area reaches the full 44px above them. */

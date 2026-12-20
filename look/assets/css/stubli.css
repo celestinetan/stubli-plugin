@@ -218,6 +218,18 @@ p { margin: 0 0 .75em; }
 .st-tabs.is-more-start.is-more-end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .st-tabs-left { display: flex; align-items: flex-end; gap: 4px; flex: 1 0 auto; }
 .st-tabs-right { display: flex; align-items: flex-end; gap: 4px; flex: none; }
+/* Every tab easy to reach (0.2.149, Celestine 20 Dec): a row that only just overflows draws its tabs a little closer
+   (is-snug); when it still doesn't fit, a round arrow sits on each side where more tabs wait (stubli.js). */
+.st-tabs-box { position: relative; }
+.st-tabs.is-snug { gap: 4px; }
+.st-tabs.is-snug .st-tabs-left, .st-tabs.is-snug .st-tabs-right { gap: 2px; }
+.st-tabs.is-snug .st-tab-face { padding: 0 9px; gap: 5px; }
+.st-tabs-more { position: absolute; bottom: 2px; z-index: 2; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--st-bg); color: var(--st-ink); box-shadow: 0 0 0 1px var(--st-tab-off), 0 2px 6px rgba(0, 0, 0, .12); display: none; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.st-tabs-more::before { content: ""; position: absolute; inset: -6px; }
+.st-tabs-more.is-start { left: 0; }
+.st-tabs-more.is-end { right: 0; }
+.st-tabs-box.is-more-start .st-tabs-more.is-start, .st-tabs-box.is-more-end .st-tabs-more.is-end { display: inline-flex; }
+@media (hover: hover) { .st-tabs-more:hover { background: var(--st-surface); } }
 
 .st-tab {
 	position: relative; display: inline-flex; align-items: flex-end; flex: none;

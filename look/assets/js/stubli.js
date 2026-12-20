@@ -14,21 +14,45 @@
 
 	/* Folder tabs (0.2.146, Celestine 18 Dec): every tab writes out its name, so on a phone the row can be wider than
 	   the screen. It slides sideways, with a soft fade on the side where more tabs wait, and the open tab starts in view.
+	   Since 0.2.149 (Celestine 20 Dec: "the favourites tab is not visible"): a row that only just overflows draws its tabs
+	   a little closer (is-snug); when it still doesn't fit, a round arrow sits on each side where more tabs wait, and a
+	   mouse wheel slides the row. The arrows are for pointer and touch only: the tabs are links the keyboard reaches.
 	   The reading mode is the owner's choice only: no "Aa" switch, and a visitor's saved choice is ignored. */
 	document.querySelectorAll( '[data-st-tabs]' ).forEach( function ( row ) {
+		var box = document.createElement( 'div' );
+		box.className = 'st-tabs-box'; row.parentNode.insertBefore( box, row ); box.appendChild( row );
+		[ -1, 1 ].forEach( function ( dir ) {
+			var b = document.createElement( 'button' );
+			b.type = 'button'; b.className = 'st-tabs-more ' + ( dir < 0 ? 'is-start' : 'is-end' ); b.tabIndex = -1; b.setAttribute( 'aria-hidden', 'true' );
+			b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + ( dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 6l6 6-6 6' ) + '"/></svg>';
+			b.addEventListener( 'click', function () { row.scrollBy( { left: dir * Math.max( 120, row.clientWidth * 0.7 ), behavior: 'smooth' } ); } );
+			box.appendChild( b );
+		} );
+		function fit() {
+			row.classList.remove( 'is-snug' );
+			if ( row.scrollWidth > row.clientWidth + 1 ) { row.classList.add( 'is-snug' ); }
+		}
 		function edges() {
 			var more = row.scrollWidth - row.clientWidth;
-			row.classList.toggle( 'is-more-start', more > 1 && row.scrollLeft > 1 );
-			row.classList.toggle( 'is-more-end', more > 1 && row.scrollLeft < more - 1 );
+			var s = more > 1 && row.scrollLeft > 1, e = more > 1 && row.scrollLeft < more - 1;
+			row.classList.toggle( 'is-more-start', s ); row.classList.toggle( 'is-more-end', e );
+			box.classList.toggle( 'is-more-start', s ); box.classList.toggle( 'is-more-end', e );
 		}
+		fit();
 		var on = row.querySelector( '.st-tab.is-active' );
 		if ( on && row.scrollWidth > row.clientWidth ) {
-			var r = on.getBoundingClientRect(), box = row.getBoundingClientRect();
-			if ( r.right > box.right || r.left < box.left ) { row.scrollLeft += r.left - box.left - ( box.width - r.width ) / 2; }
+			var r = on.getBoundingClientRect(), rb = row.getBoundingClientRect();
+			if ( r.right > rb.right || r.left < rb.left ) { row.scrollLeft += r.left - rb.left - ( rb.width - r.width ) / 2; }
 		}
 		edges();
 		row.addEventListener( 'scroll', edges, { passive: true } );
-		window.addEventListener( 'resize', edges );
+		row.addEventListener( 'wheel', function ( ev ) {
+			if ( ev.ctrlKey || Math.abs( ev.deltaX ) >= Math.abs( ev.deltaY ) ) { return; }
+			var more = row.scrollWidth - row.clientWidth;
+			if ( more <= 1 || ( ev.deltaY < 0 && row.scrollLeft <= 0 ) || ( ev.deltaY > 0 && row.scrollLeft >= more - 1 ) ) { return; }
+			ev.preventDefault(); row.scrollLeft += ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+		}, { passive: false } );
+		window.addEventListener( 'resize', function () { fit(); edges(); } );
 	} );
 
 	/* Videos: tap to play, with sound. Nothing downloads before the tap. */
