@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.77.0
+Stable tag: 0.78.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,11 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.78.0 =
+* App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.
+* App: People is lighter: no boxes, one green button, and each person's Write, Library and Unfollow are behind ⋯.
+* App: more room to tap small buttons, and no ring left on the card arrows after a tap.
+
 = 0.77.0 =
 * App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
 * Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.
@@ -158,9 +163,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.71.0 =
 * Change what you sent. A letter can be changed for 15 minutes after sending; a comment on someone's post, or your entry in their guest book, any time. The new words replace the old ones on their Stubli too, marked "Edited". Works with Stublis on 0.71.0 or newer.
-
-= 0.70.0 =
-* App: the bottom bar now shows only on Home, Letters, What's new and You, as on Instagram. Every other screen uses the whole screen and has its own Back arrow, which returns to where you opened it.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

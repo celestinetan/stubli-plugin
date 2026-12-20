@@ -765,7 +765,15 @@
 	}
 
 	/* ── Router ── */
+	// For a moment after a screen opens, its grey shapes wait before showing (0.78.0, CSS [data-fresh]), so an answer
+	// that comes quickly never flashes grey; shapes drawn later (a screen redrawn while it loads) show at once.
+	var freshT = 0;
+	function fresh() {
+		var h = document.documentElement; h.setAttribute( 'data-fresh', '' );
+		clearTimeout( freshT ); freshT = setTimeout( function () { h.removeAttribute( 'data-fresh' ); }, 720 );
+	}
 	function route() {
+		fresh();
 		var h = ( location.hash || '#home' ).slice( 1 );
 		if ( tmState().stubliSheet && ! me.sheet ) { history.back(); return; } // A sheet's step, opened again (a reload): its screen is just behind.
 		if ( nav.after ) {
@@ -1225,6 +1233,7 @@
 			'</main>' + bar( 'you' );
 		var redrawStack = function () { var w = $( '[data-you-stack]' ); if ( w ) { w.innerHTML = stackHtml( deckOf( me.p ), me.i, bio, null ); bindStack( function () { return me.i; }, function ( v ) { me.i = v; }, redrawStack ); } };
 		bindStack( function () { return me.i; }, function ( v ) { me.i = v; }, redrawStack );
+		setTimeout( abWarm, 1200 );
 		tabEdges();
 		bindInvite();
 		var it = $( '[data-invite-toggle]' ); if ( it ) { it.addEventListener( 'click', function () { me.inviteOpen = ! me.inviteOpen; var c = $( '[data-invite-card]' ); c.hidden = ! me.inviteOpen; it.setAttribute( 'aria-expanded', me.inviteOpen ); if ( me.inviteOpen ) { var bb = $( '[data-share]' ); if ( bb ) { bb.focus(); } } } ); }
@@ -1645,12 +1654,19 @@
 	}
 
 	/* ── Edit page: your line and your prompt cards ── */
-	var ab = null;
+	var ab = null, abPre = null;
+	// Edit page's answers, asked together; also a moment after You opens (0.78.0), so Edit page draws at once.
+	function abFetch() { return Promise.all( [ send( 'GET', 'prompts', null ), me.p ? Promise.resolve( me.p ) : send( 'GET', 'profile', null ), send( 'GET', 'setup', null ) ] ); }
+	function abWarm() {
+		if ( ab || abPre || document.hidden || ! /^#you/.test( location.hash ) ) { return; }
+		abPre = abFetch(); abPre.catch( function () { abPre = null; } );
+	}
 	function viewAbout() {
 		if ( ! ab ) {
 			ab = { loaded: false, cards: [], choices: [], max: 3, maxA: 150, bio: '', picking: null, own: '', busy: false, error: '' };
 			root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit page', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-feed-skel" aria-hidden="true"><span style="height:200px"></span></div></main>' );
-			Promise.all( [ send( 'GET', 'prompts', null ), me.p ? Promise.resolve( me.p ) : send( 'GET', 'profile', null ), send( 'GET', 'setup', null ) ] ).then( function ( r ) {
+			var pre = abPre; abPre = null;
+			( pre || abFetch() ).then( function ( r ) {
 				ab.cards = ( r[ 0 ].prompts || [] ).slice(); ab.choices = r[ 0 ].choices || []; ab.max = r[ 0 ].max || 3; ab.maxA = r[ 0 ].max_answer || 150;
 				me.p = me.p || r[ 1 ]; ab.bio = String( r[ 1 ].bio || '' ); ab.d = r[ 2 ]; ab.link = String( r[ 2 ].link || '' ); ab.linkLabel = String( r[ 2 ].linkLabel || '' ); ab.name = String( r[ 2 ].name || '' ); ab.pronouns = String( r[ 2 ].pronouns || '' ); ab.loaded = true;
 				if ( location.hash === '#about' ) { renderAbout(); }
@@ -1741,7 +1757,7 @@
 			var cover = ab.cc && ab.ccUse ? ab.ccUse() : Promise.resolve();
 			ab.busy = true; ab.error = ''; renderAbout();
 			cover.then( function () { return Promise.all( [ send( 'POST', 'prompts', { prompts: ab.cards } ), send( 'POST', 'setup', { bio: ab.bio, name: ab.name.trim(), pronouns: ab.pronouns.trim(), link: ( ab.link || '' ).trim(), link_label: ( ab.linkLabel || '' ).trim() } ) ] ); } ).then( function ( r ) {
-				me.p = null; me.i = 0; ab = null; navExit( /^about$/, '#you' ); toast( __( 'Your page is updated.', 'stubli' ) );
+				me.p = null; me.i = 0; ab = null; abPre = null; navExit( /^about$/, '#you' ); toast( __( 'Your page is updated.', 'stubli' ) );
 			}, function ( e ) { ab.busy = false; ab.error = e.message; renderAbout(); } );
 		} );
 	}
@@ -2028,15 +2044,21 @@
 	}
 
 	/* ── Your people: who you follow, and who is a friend (Q44) ── */
-	var pp = { loaded: false, loading: false, list: [], open: false, msg: '', ask: 0, busy: false };
+	var pp = { loaded: false, loading: false, list: [], open: false, msg: '', ask: 0, busy: false, menu: 0 };
 	function peopleCard() {
 		var list = pp.list || [], shown = pp.open ? list : list.slice( 0, 6 );
 		return ( '<section class="a-card" data-people><h2>' + __( 'Your people', 'stubli' ) ) + helpLink( 'friends-and-privacy/friends-only', __( 'friends only posts', 'stubli' ) ) + '</h2>' +
 			( list.length ? ( '<p class="muted">' + __( 'Tick your friends. They see your posts marked "Friends only", in their own Stubli; nobody else does.', 'stubli' ) + '</p><ul class="a-people">' ) + shown.map( function ( f ) {
-				var host = hostOf( f.site_url ), name = f.name || host;
-				return '<li><span class="a-people-who"><a class="a-people-name" href="#friend/' + f.id + '"><strong>' + esc( name ) + '</strong></a><small class="muted">' + esc( host ) + ( f.list_name ? ' · ' + esc( f.list_name ) : '' ) + '</small><span class="a-people-links"><a class="a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 14 ) + __( 'Write', 'stubli' ) + '</a><a class="a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 14 ) + __( 'Library', 'stubli' ) + '</a>' +
-					'<button type="button" class="a-people-lib a-people-off" data-unfollow-ask="' + f.id + '" aria-expanded="' + ( +pp.ask === +f.id ? 'true' : 'false' ) + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span></span>' +
-					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label></li>' +
+				var host = hostOf( f.site_url ), name = f.name || host, open = +pp.menu === +f.id;
+				// A lighter People (0.78.0, iPhone check): one row per person, their picture and name (opens their page),
+				// Friend, and ⋯ for Write, Library and Unfollow, like a post's ⋯ in Home. No small links side by side.
+				return '<li><a class="a-people-face" href="#friend/' + f.id + '" tabindex="-1" aria-hidden="true">' + face( f.avatar_url, name, 40 ) + '</a>' +
+					'<span class="a-people-who"><a class="a-people-name" href="#friend/' + f.id + '"><strong>' + esc( name ) + '</strong></a><small class="muted">' + esc( host ) + ( f.list_name ? ' · ' + esc( f.list_name ) : '' ) + '</small></span>' +
+					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label>' +
+					'<span class="a-people-more"><button type="button" class="a-text-btn" data-people-more="' + f.id + '" aria-haspopup="true" aria-expanded="' + ( open ? 'true' : 'false' ) + '" aria-label="' + esc( __( 'Options', 'stubli' ) ) + '"><span aria-hidden="true">' + icon( 'dots', 20 ) + '</span><span class="sr"> ' + esc( name ) + '</span></button>' +
+					( open ? '<span class="a-fr-menu a-people-menu" data-people-menu><a class="a-fr-menu-i a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 18 ) + __( 'Write', 'stubli' ) + '</a>' +
+						'<a class="a-fr-menu-i a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 18 ) + __( 'Library', 'stubli' ) + '</a>' +
+						'<button type="button" class="a-fr-menu-i a-menu-danger" data-unfollow-ask="' + f.id + '" aria-expanded="' + ( +pp.ask === +f.id ? 'true' : 'false' ) + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span>' : '' ) + '</span></li>' +
 					( +pp.ask === +f.id ? '<li class="a-people-ask" data-unfollow-box><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
 						'<div class="a-actions"><button type="button" class="a-btn" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div></li>' : '' );
 			} ).join( '' ) + '</ul>' + ( list.length > 6 && ! pp.open ? '<button type="button" class="a-btn quiet wide" data-people-all>' + _f( __( 'Show all %s', 'stubli' ), list.length ) + '</button>' : '' ) : ( pp.loaded ? ( '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' ) : '' ) ) +
@@ -2046,12 +2068,17 @@
 	function redrawPeople() { swap( '[data-people]', peopleCard(), function () { bindPeople(); bindFollow(); } ); }
 	function bindPeople() {
 		var all = $( '[data-people-all]' ); if ( all ) { all.addEventListener( 'click', function () { pp.open = true; redrawPeople(); } ); }
+		$$( '[data-people-more]' ).forEach( function ( x ) { x.addEventListener( 'click', function () {
+			var id = +x.dataset.peopleMore; pp.menu = +pp.menu === id ? 0 : id; pp.ask = 0; pp.msg = ''; redrawPeople();
+			var go = pp.menu ? $( '[data-people-menu] a, [data-people-menu] button' ) : $( '[data-people-more="' + id + '"]' ); if ( go ) { go.focus( { preventScroll: true } ); }
+		} ); } );
+		$$( '[data-people-menu] a' ).forEach( function ( a ) { a.addEventListener( 'click', function () { pp.menu = 0; } ); } );
 		$$( '[data-unfollow-ask]' ).forEach( function ( x ) { x.addEventListener( 'click', function () {
-			var id = +x.dataset.unfollowAsk; pp.ask = pp.ask === id ? 0 : id; pp.msg = ''; redrawPeople();
+			var id = +x.dataset.unfollowAsk; pp.menu = 0; pp.ask = pp.ask === id ? 0 : id; pp.msg = ''; redrawPeople();
 			var y = $( '[data-unfollow-keep]' ); if ( y ) { y.focus(); }
 		} ); } );
 		var keep = $( '[data-unfollow-keep]' ); if ( keep ) { keep.addEventListener( 'click', function () {
-			var id = pp.ask; pp.ask = 0; redrawPeople(); var back = $( '[data-unfollow-ask="' + id + '"]' ); if ( back ) { back.focus(); }
+			var id = pp.ask; pp.ask = 0; redrawPeople(); var back = $( '[data-people-more="' + id + '"]' ); if ( back ) { back.focus(); }
 		} ); }
 		var go = $( '[data-unfollow]' ); if ( go ) { go.addEventListener( 'click', function () {
 			var id = +go.dataset.unfollow, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ], name = f ? ( f.name || hostOf( f.site_url ) ) : '';
@@ -3300,7 +3327,7 @@
 		if ( sk && ! sk.querySelector( 'img' ) ) { var w = document.createElement( 'img' ); w.className = 'a-pic-under'; w.alt = ''; w.src = gridPic.src; sk.appendChild( w ); }
 	}
 	new MutationObserver( function () {
-		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
+		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in), .a-fr-cover img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
 		gridPicShow();
 	} ).observe( root, { childList: true, subtree: true } );
 	document.addEventListener( 'pointerdown', function ( e ) {
@@ -3372,6 +3399,14 @@
 		var b = $( '[data-item-more="' + id + '"]' ); if ( b ) { b.setAttribute( 'aria-expanded', 'false' ); if ( focus ) { b.focus( { preventScroll: true } ); } }
 	}
 	document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' && feed.menu ) { itemMenuClose( true ); } } );
+	// People's ⋯ (0.78.0): Escape or a tap elsewhere closes it, as in Home.
+	function peopleMenuClose( back ) {
+		var id = pp.menu; if ( ! id ) { return; }
+		pp.menu = 0; var m = $( '[data-people-menu]' ); if ( m ) { m.parentNode.removeChild( m ); }
+		var b = $( '[data-people-more="' + id + '"]' ); if ( b ) { b.setAttribute( 'aria-expanded', 'false' ); if ( back ) { b.focus( { preventScroll: true } ); } }
+	}
+	document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' && pp.menu ) { peopleMenuClose( true ); } } );
+	document.addEventListener( 'pointerdown', function ( e ) { if ( pp.menu && e.target && e.target.closest && ! e.target.closest( '[data-people-menu], [data-people-more]' ) ) { peopleMenuClose( false ); } }, true );
 	document.addEventListener( 'click', function ( e ) {
 		if ( feed.menu && e.target && e.target.closest && ! e.target.closest( '[data-item-menu], [data-item-more]' ) ) { itemMenuClose( false ); }
 	}, true );
@@ -3620,6 +3655,17 @@
 		return '<li><a href="' + frHref( p, fid ) + '"><span class="a-tile-pic"><img src="' + esc( src ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' +
 			( p.note ? '<span class="a-fr-note" aria-hidden="true">' + esc( p.note ) + '</span>' : '' ) +
 			tileMark( p.pinned, p.images.length > 1, !! im.video ) + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span></a></li>';
+	}
+	// How long a friend's page may wait to be drawn whole (0.78.0); and whether it is waiting now.
+	var FR_HOLD = 1200;
+	function frHolding( fid ) {
+		if ( fr.shown || fr.err || fr.id !== fid || Date.now() - ( fr.openAt || 0 ) >= FR_HOLD ) { return false; }
+		if ( ! fr.live ) { return fr.liveBusy === fid; }
+		if ( fr.live.why ) { return false; }
+		var k = fr.tab || frFirstKey( fr.live ), t = k && fr.tabs[ k ];
+		if ( ! k || k === 'library' ) { return false; }
+		if ( ! t || ( ! t.d && ! t.why ) ) { if ( ! t || ! t.busy ) { frTabLoad( fid, k ); } return true; }
+		return false;
 	}
 	function frSkel() { return '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
 	// A tab that can't show here: why (only when it couldn't be reached), and that part of their site.
@@ -3880,7 +3926,7 @@
 	}
 	function viewFriend( fid, iid ) {
 		iid = String( iid || '' ); if ( iid === '0' ) { iid = ''; }
-		if ( fr.id !== fid ) { fr.id = fid; fr.d = null; fr.err = ''; fr.fresh = true; fr.tab = ''; fr.menu = false; fr.ci = 0; fr.topic = 0; fr.week = false; fr.jall = false; fr.gb = null; fr.lkind = ''; }
+		if ( fr.id !== fid ) { fr.id = fid; fr.d = null; fr.err = ''; fr.fresh = true; fr.openAt = Date.now(); fr.shown = !! frMem[ fid ]; fr.held = false; clearTimeout( fr.holdT ); fr.tab = ''; fr.menu = false; fr.ci = 0; fr.topic = 0; fr.week = false; fr.jall = false; fr.gb = null; fr.lkind = ''; }
 		var mm = fr.fresh ? frMem[ fid ] : null, stale = false;
 		if ( mm ) { fr.d = mm.d; fr.live = mm.live; fr.liveT = mm.t; fr.tabs = mm.tabs; fr.shapes = mm.shapes; stale = Date.now() - mm.t > 120000; }
 		else if ( fr.fresh ) { fr.live = null; fr.tabs = {}; fr.shapes = {}; }
@@ -3915,6 +3961,17 @@
 			if ( one ) { bindItems( function () { viewFriend( fid, iid ); }, function () { return posts; } ); }
 			frKeep( fid );
 		} else {
+			// Drawn once, whole (0.78.0, iPhone check: their page filled in four steps, the cover arriving last and
+			// pushing everything down). Opened for the first time this visit, the screen waits up to FR_HOLD for their
+			// profile and first tab with only its top line showing, then draws everything at once. Slower than that,
+			// the grey shapes hold the places as before. From memory, it shows at once.
+			if ( frHolding( fid ) ) {
+				root.innerHTML = head + '<main class="a-main a-fr is-holding" id="main"><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p></main>';
+				fr.held = true; clearTimeout( fr.holdT ); fr.holdT = setTimeout( function () { frRedraw( fid ); }, Math.max( 30, FR_HOLD - ( Date.now() - fr.openAt ) + 10 ) );
+				bindFrActs( fid, name, back );
+				return;
+			}
+			var arrive = fr.held && ! fr.shown; fr.shown = true;
 			var tabs = fr.live ? frTabList() : null, key = tabs ? frTabNow( tabs ) : '';
 			// Their profile on its way: the tabs' row and a grey grid hold its place, so nothing below moves when it comes.
 			var liveWait = ! fr.live && fr.liveBusy === fid && ! fr.err;
@@ -3929,7 +3986,7 @@
 			} ).join( '' ) + '</nav></div>' : liveWait ? '<div class="a-you-tabs a-fr-ytabs a-fr-tabs-wait" aria-hidden="true"><div class="a-ctabs-row"><div class="a-ctabs"><span class="a-ctab"></span><span class="a-ctab"></span></div></div><span class="a-you-places"><span class="a-you-place"></span><span class="a-you-place"></span><span class="a-you-place"></span></span></div>' : '';
 			var panel = liveWait ? '<div class="a-you-grid a-fr-panel">' + frSkel() + '</div>' : tabs ? '<div class="a-you-grid a-fr-panel" data-fr-panel>' + frPanel( fid, key, tabs, d, name ) + '</div>' :
 				( list.length ? '<ul class="a-fr-grid has-cap">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : ( ! fr.d && ! fr.err ) || ( fr.d && ! fr.live ) ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' );
-			root.innerHTML = head + '<main class="a-main a-fr" id="main">' +
+			root.innerHTML = head + '<main class="a-main a-fr' + ( arrive ? ' is-arrive' : '' ) + '" id="main">' +
 				( prof && prof.cover ? '<div class="a-fr-cover"><img src="' + esc( prof.cover ) + '" alt="" decoding="async"></div>' : '' ) + notice +
 				( d ? '<section class="a-fr-head">' + face( ( prof && prof.avatar ) || d.avatar, name, 64 ) + '<span class="a-fr-who"><strong>' + esc( name ) + '</strong>' + ( prof && prof.pronouns ? '<span class="muted a-fr-pro">' + esc( prof.pronouns ) + '</span>' : '' ) + ( d.address || d.site_url ? '<small class="muted">' + esc( d.address || hostOf( d.site_url ) ) + '</small>' : '' ) + '</span></section>' + frActs( d, fid, name ) +
 					( bio ? foldHtml( 'bio:' + fid, esc( unent( bio ) ), 3, 'p', 'a-fr-bio' ) : '' ) +
@@ -4028,7 +4085,7 @@
 		}
 		// People: bring friends in, the people you follow, then people they follow.
 		// People opens over the tab you were on (0.66.0, audit M1): Back, its name, and that tab stays lit.
-		root.innerHTML = arrangeHead( tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : cameFrom ), __( 'People', 'stubli' ) ) + '<main class="a-main" id="main">' +
+		root.innerHTML = arrangeHead( tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : cameFrom ), __( 'People', 'stubli' ) ) + '<main class="a-main a-people-page" id="main">' +
 			( '<section class="a-card" data-invite-card><h2>' + __( 'Invite a friend', 'stubli' ) ) + helpLink( 'reading-and-following/follow', __( 'following and invites', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Send them a link. Once they\'ve set up their own Stubli, you follow each other. Each link works once, for 30 days.', 'stubli' ) + '</p>' ) +
 			( '<div data-invite-out></div><button type="button" class="a-btn" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) +
 			friendCard() +
@@ -4099,9 +4156,11 @@
 	function friendText() { return __( 'I made my own little website with Stubli for photos, a journal and friends. No ads, no feed. Make yours:', 'stubli' ); }
 	function friendCard() {
 		return '<section class="a-card a-tellfriend"><h2>' + __( 'Tell a friend about Stubli', 'stubli' ) + '</h2><p class="muted">' + __( 'Share a link to make their own Stubli. Stubli doesn\'t see who you send it to.', 'stubli' ) + '</p>' +
-			'<div class="a-actions">' + ( navigator.share ? '<button type="button" class="a-btn" data-friend-share>' + __( 'Tell a friend about Stubli', 'stubli' ) + '</button>' : '' ) +
+			// One green button on People (0.78.0, iPhone check): the invite's. Where the phone can share, one quiet Share
+			// (its sheet has Copy and Mail); elsewhere Copy link and Email.
+			'<div class="a-actions">' + ( navigator.share ? '<button type="button" class="a-btn quiet" data-friend-share>' + __( 'Share', 'stubli' ) + '</button>' :
 			'<button type="button" class="a-btn quiet" data-friend-copy>' + __( 'Copy link', 'stubli' ) + '</button>' +
-			'<a class="a-btn quiet" href="mailto:?subject=' + encodeURIComponent( __( 'Stubli', 'stubli' ) ) + '&body=' + encodeURIComponent( friendText() + ' ' + friendLink() ) + '">' + __( 'Email', 'stubli' ) + '</a></div>' +
+			'<a class="a-btn quiet" href="mailto:?subject=' + encodeURIComponent( __( 'Stubli', 'stubli' ) ) + '&body=' + encodeURIComponent( friendText() + ' ' + friendLink() ) + '">' + __( 'Email', 'stubli' ) + '</a>' ) + '</div>' +
 			'<p class="a-help" role="status" data-friend-msg></p></section>';
 	}
 	function bindFriend() {
@@ -4118,23 +4177,34 @@
 	/* ── What's new ── */
 	var wn = { loaded: false, queue: [], activity: [], items: [], done: {}, seen: +( store.get( 'stubli-wn-seen' ) || 0 ), showLater: false };
 	function viewWhatsNew() {
+		// Fetched a moment ago, behind Home (0.78.0): shown at once, then asked again.
+		if ( ! wn.loaded && wn.fetched ) { wnShown(); }
 		renderWhatsNew();
 		wnLoad();
 	}
+	function wnShown() {
+		wn.loaded = true; wn.since = wn.seen || ( Date.now() - 86400000 );
+		B.waiting = wn.queue.filter( function ( c ) { return ! c.later; } ).length;
+	}
 	function wnLoad() {
-		return Promise.all( [
+		return wnFetch().then( function () {
+			wnShown();
+			if ( location.hash === '#whatsnew' ) { renderWhatsNew(); }
+			wn.seen = Date.now(); store.set( 'stubli-wn-seen', String( wn.seen ) );
+		} );
+	}
+	// What's new's lists, asked once at a time; marks nothing as seen.
+	function wnFetch() {
+		if ( wn.fetching ) { return wn.fetching; }
+		wn.fetching = Promise.all( [
 			send( 'GET', 'queue', null ).then( function ( q ) { wn.queue = Array.isArray( q ) ? q : []; }, function () { wn.queue = []; } ),
 			send( 'GET', 'activity', null ).then( function ( a ) { wn.activity = Array.isArray( a ) ? a : []; }, function () { wn.activity = []; } ),
 			send( 'GET', 'feed?page=1', null ).then( function ( f ) { wn.items = Array.isArray( f ) ? f : []; }, function () { wn.items = []; } ),
 			libNews(),
 			loadNotes(),
 			loadNews()
-		] ).then( function () {
-			wn.loaded = true; wn.since = wn.seen || ( Date.now() - 86400000 );
-			B.waiting = wn.queue.filter( function ( c ) { return ! c.later; } ).length;
-			if ( location.hash === '#whatsnew' ) { renderWhatsNew(); }
-			wn.seen = Date.now(); store.set( 'stubli-wn-seen', String( wn.seen ) );
-		} );
+		] ).then( function () { wn.fetching = null; wn.fetched = Date.now(); } );
+		return wn.fetching;
 	}
 	function hostOf( u ) { return String( u || '' ).replace( /^https?:\/\//, '' ).replace( /\/.*$/, '' ); }
 	function renderWhatsNew() {
@@ -6773,6 +6843,28 @@
 	window.addEventListener( 'touchend', ptrEnd, { passive: true } );
 	window.addEventListener( 'touchcancel', ptrEnd, { passive: true } );
 	appBadge( B.unread );
+
+	// A steady screen (0.78.0, iPhone check: Letters, What's new and Edit page showed grey boxes for a second or two).
+	// A moment after the app opens, Letters and What's new are asked quietly, so their tabs draw at once when tapped;
+	// You asks for Edit page's answers the same way. Nothing is kept on the phone, and What's new is marked as seen
+	// only once you open it.
+	function warmBar() {
+		if ( document.hidden || ! B.setupDone ) { return; }
+		if ( ! lt.loaded ) { loadLetters(); }
+		if ( ! wn.loaded && ! wn.fetched ) { wnFetch(); }
+	}
+	setTimeout( warmBar, 2500 );
+	document.addEventListener( 'pointerdown', function ( e ) {
+		var a = e.target && e.target.closest ? e.target.closest( 'a[href="#about"]' ) : null;
+		if ( a ) { abWarm(); }
+	}, { capture: true, passive: true } );
+	// A ring shows where focus is only for keys (0.78.0, iPhone check: a heavy ring stayed on the next-card arrow after a
+	// tap, because focus is put back on it after the redraw). A tap or click hides rings until a key is pressed.
+	( function () {
+		var h = document.documentElement, set = function ( v ) { if ( h.getAttribute( 'data-input' ) !== v ) { h.setAttribute( 'data-input', v ); } };
+		document.addEventListener( 'pointerdown', function () { set( 'pointer' ); }, { capture: true, passive: true } );
+		document.addEventListener( 'keydown', function ( e ) { if ( ! e.metaKey && ! e.ctrlKey && ! e.altKey ) { set( 'keys' ); } }, true );
+	}() );
 
 	route();
 }() );

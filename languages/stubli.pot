@@ -113,6 +113,10 @@ msgstr ""
 msgid "Sign %s's guest book"
 msgstr ""
 
+#: assets/app/app.js
+msgid "Write"
+msgstr ""
+
 #. translators: %s: site
 #. translators: %s: the owner's first name
 #. translators: %s: name

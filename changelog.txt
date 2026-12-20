@@ -2,6 +2,9 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.70.0 =
+* App: the bottom bar now shows only on Home, Letters, What's new and You, as on Instagram. Every other screen uses the whole screen and has its own Back arrow, which returns to where you opened it.
+
 = 0.69.0 =
 * App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.
 

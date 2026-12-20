@@ -1435,3 +1435,51 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-check input.a-switch:checked::before { transform: translateX(18px); }
 .a-check input.a-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .a-check input.a-switch, .a-check input.a-switch::before { transition: none; } }
+
+/* ── Polish from the iPhone check (0.78.0, Celestine 20 Dec 2026). ── */
+/* Grey shapes wait a moment after a screen opens: an answer that comes quickly never flashes grey (app.js fresh()). */
+@keyframes a-wait-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes a-wait-bg { from { background-color: transparent; } }
+[data-fresh] .a-feed-skel, [data-fresh] .a-fr-head-wait, [data-fresh] .a-fr-tabs-wait, [data-fresh] .a-fr-grid[aria-hidden="true"], [data-fresh] .a-cms-skel { animation: a-wait-in .25s ease .45s both; }
+[data-fresh] .a-fr-skel { animation: a-wait-bg .25s ease .45s both; }
+@media (prefers-reduced-motion: reduce) { [data-fresh] .a-feed-skel, [data-fresh] .a-fr-head-wait, [data-fresh] .a-fr-tabs-wait, [data-fresh] .a-fr-grid[aria-hidden="true"], [data-fresh] .a-cms-skel, [data-fresh] .a-fr-skel { animation-duration: .01s; } }
+/* A friend's page is drawn whole: while it waits only its top line shows; then everything comes in together. */
+.a-fr.is-holding { min-height: 60vh; }
+@keyframes a-arrive { from { opacity: 0; } to { opacity: 1; } }
+.a-fr.is-arrive { animation: a-arrive .2s ease both; }
+@media (prefers-reduced-motion: reduce) { .a-fr.is-arrive { animation: none; } }
+.a-fr-cover img { opacity: 0; transition: opacity .25s ease; }
+.a-fr-cover img.is-in { opacity: 1; }
+.a-fr-cover img.is-now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .a-fr-cover img { transition: none; } }
+/* Their name starts below their cover, never on it; only their photo rises over its edge. */
+.a-fr-cover + .a-fr-head, .a-fr-cover + .a-notice + .a-fr-head { align-items: flex-start; }
+.a-fr-cover ~ .a-fr-head .a-fr-who { padding-top: 36px; }
+/* Rings only for keys: a tap or click doesn't leave one behind (app.js sets data-input). */
+[data-input="pointer"] :focus-visible { outline: none; }
+/* Room to tap, 44 points, without changing how things look. */
+.a-stack-nav { gap: 4px; }
+.a-stack-btn { width: 44px; height: 44px; }
+.a-lt-new, .a-pedit .a-text-btn, .a-item-face { position: relative; }
+.a-lt-new::after, .a-pedit .a-text-btn::after { content: ""; position: absolute; inset: -4px 0; }
+.a-item-face::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+/* A lighter People (0.78.0, iPhone check): no boxes, sections divided by a hairline, as on You; one green button
+   (the invite's); one row per person with their picture, Friend and ⋯ (Write, Library, Unfollow). */
+.a-people-page > .a-card { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 20px 0; border-top: 1px solid var(--field); }
+.a-people-page > .a-card:first-child { border-top: 0; padding-top: 6px; }
+.a-people-page > .a-card.a-disc { padding-top: 4px; border-top: 0; }
+.a-people-page .a-card .a-btn.quiet, .a-people-page .a-disc .a-btn.quiet { background: var(--surface); box-shadow: none; }
+.a-people-page .a-card .a-field { background: var(--surface); }
+.a-people-page .a-card .a-helplink { background: var(--surface); }
+.a-people-page .a-caps { margin-top: 26px !important; }
+.a-people li { gap: 12px; min-height: 64px; }
+.a-people-face { flex: none; display: inline-flex; border-radius: 50%; text-decoration: none; color: inherit; }
+.a-people-face img, .a-people-face .a-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; font-size: 13px; }
+.a-people .a-friend { flex: none; padding: 0 2px; font-weight: 500; color: var(--muted); }
+.a-people .a-friend input:checked + span { color: var(--ink); }
+.a-people-more { position: relative; flex: none; margin-right: -12px; }
+.a-people-more .a-text-btn { color: var(--muted); }
+.a-people-menu { right: 4px; top: calc(100% - 4px); }
+.a-people-menu .a-people-lib { margin: 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.a-people-menu .a-people-lib svg { width: 18px; height: 18px; color: var(--muted); }
+.a-people li.a-people-ask { padding: 2px 0 16px 52px; }
