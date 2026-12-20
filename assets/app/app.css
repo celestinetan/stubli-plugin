@@ -1377,13 +1377,33 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-you-tabs .a-ctabs-row.is-snug .a-ctab::before { inset: 0 -8px; }
 .a-you-tabs .a-ctabs-row.is-snug, .a-you-tabs .a-ctabs-row.is-snug .a-ctabs { gap: 16px; }
 .a-you-tabs .a-ctabs-row.is-snug .a-ctab { padding: 0; }
-.a-you-places { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 8px; margin: 10px 0; border-left: 1px solid var(--field); }
-.a-you-places a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 44px; margin: -10px 0; color: var(--muted); border-radius: 10px; }
-@media (hover: hover) { .a-you-places a:hover { color: var(--ink); } }
-.a-you-places a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.a-you-places { flex: none; display: flex; align-items: center; gap: 0; padding: 0 8px 0 6px; margin: 10px 0; border-left: 1px solid var(--field); }
+.a-you-places a, .a-you-places .a-you-place { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0; color: var(--muted); border-radius: 10px; }
+@media (hover: hover) { .a-you-places a:hover, .a-you-places .a-you-place:hover { color: var(--ink); } }
+.a-you-places a:focus-visible, .a-you-places .a-you-place:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 [data-you-grid].a-you-grid { background: none; border-radius: 0; padding: 0; margin: 2px -20px 0; }
 [data-you-grid] .a-mine-grid { gap: 2px; }
 [data-you-grid] .a-mine-grid.has-cap .a-tile-pic { border-radius: 0; }
 [data-you-grid] .a-you-line { margin: 12px 20px; }
 [data-you-grid] > .a-empty-you, [data-you-grid] > .a-btn { margin-left: 20px; margin-right: 20px; width: auto; }
 .a-main .a-you-share.a-card .a-btn.quiet { background: var(--surface); box-shadow: none; border: 0; }
+
+/* 0.75.1 (Celestine's phone, 20 Dec): your photo and name above the cards; the cards behind your line wait out of
+   sight (no colour showing through); Share looks pressed while open. A friend's page gets the same calm: words for
+   collections, icons for their places, photos edge to edge with no words under them, no Latest box. */
+[data-you-stack] .a-pcard:not([data-pos="0"]) { display: none; }
+[data-you-stack] .a-stack.is-deck { padding-bottom: 0; }
+[data-you-stack] .a-pcard-bio .a-you-bio { margin-top: 0; }
+[data-you-stack] .a-stack { margin-top: 12px; }
+.a-you-btns [data-invite-toggle][aria-expanded="true"] { background: var(--field); }
+.a-you-places button.a-you-place { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
+.a-you-places .a-you-place[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); border-radius: 0; }
+.a-fr-ytabs { margin-top: 16px; }
+.a-fr-ytabs .a-fr-tabs { margin-top: 0; }
+.a-fr-tabs-wait .a-ctab { width: 44px; min-height: 44px; background: none; }
+.a-fr-tabs-wait .a-ctab::after { content: ""; display: block; height: 12px; margin-top: 16px; border-radius: 6px; background: var(--field); }
+.a-fr-tabs-wait .a-you-place { display: inline-block; width: 22px; height: 22px; margin: 0 9px; border-radius: 6px; background: var(--field); }
+.a-fr-panel.a-you-grid { background: none; padding: 0; border-radius: 0; margin-top: 2px; }
+.a-fr-panel .a-fr-grid { margin-left: -20px; margin-right: -20px; gap: 2px; }
+.a-fr-grid li, .a-fr-grid .a-tile-pic, .a-fr-grid.has-cap li { border-radius: 0; }
+.a-fr-grid .a-tile-cap { display: none; }

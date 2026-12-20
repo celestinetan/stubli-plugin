@@ -7246,3 +7246,7 @@ msgstr ""
 #: assets/app/app.js:1188
 msgid "Your places"
 msgstr ""
+
+#: assets/app/app.js
+msgid "Their places"
+msgstr ""
