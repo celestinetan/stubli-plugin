@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.69.0
+Stable tag: 0.70.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,9 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.70.0 =
+* App: the bottom bar now shows only on Home, Letters, What's new and You, as on Instagram. Every other screen uses the whole screen and has its own Back arrow, which returns to where you opened it.
 
 = 0.69.0 =
 * App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.

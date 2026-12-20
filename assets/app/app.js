@@ -561,7 +561,8 @@
 
 	/* ── Each tab keeps its place (0.65.0) ── */
 	// Like Instagram: Home, Letters, What's new and You each keep their own trail of screens. Tapping another tab opens
-	// the screen you last left there, scrolled where you were, with Back leading through that tab's own screens. Tapping
+	// the screen you last left there, scrolled where you were, with Back leading through that tab's own screens. Since
+	// 0.70.0 the bar is only on the tabs' start screens, so that screen is always the tab's start (see tmTap). Tapping
 	// the tab you're on goes to its start (and forgets the deeper place); at its start, to the top. A screen opened from
 	// several tabs (a friend's page, a Library) belongs to the tab it was opened from. The composer (Post, Setup) keeps
 	// nothing. Kept in memory and in sessionStorage for this tab only (screen addresses and numbers), forgotten on sign-out.
@@ -646,9 +647,12 @@
 			}
 			return tmToStart( t );
 		}
-		var s = tm.st[ t ];
-		if ( ! s || ! s.length ) { location.hash = '#' + t; return; }
-		tmOpen( t, s.slice() );
+		// The bar is only on the tabs' start screens (0.70.0), so a tab is only ever left from its start: another tab opens
+		// at its start, scrolled where you left it. A deeper screen still in its trail (reached through a link from another
+		// tab, such as a letter opened from a friend's page) isn't opened again.
+		var s = ( tm.st[ t ] || [] ).filter( function ( x, k ) { return 0 === k && tmRoot( x.h ) === t; } );
+		if ( ! s.length ) { location.hash = '#' + t; return; }
+		tmOpen( t, s );
 	}
 	// Back to the tab's start: through history when the tab's screens are the last ones in it (Back then leaves the tab,
 	// as from its start), else as a new visit. Either way the deeper place is forgotten.
@@ -849,19 +853,17 @@
 	} );
 	window.addEventListener( 'hashchange', route );
 
-	// The bar on the screens for looking (0.66.0, audit H2): like Instagram, it stays on what you open from your page
-	// (Guest book, Favourites, Library, Journal, settings, Comments) and hides only where you write or edit (the
-	// composer, the journal editor, letters, Edit page, Edit post, the add and edit forms). You is lit unless the
-	// screen belongs to another tab. Drawn here, after each screen draws itself, so loading and error states have it too.
-	var LOOKING = /^(guestbook|links|library|library\/find|library\/order|library\/of\/\d+|library\/\d+|journals|journal-topics|look|feedback|import|comments\/\d+)$/;
-	function lookBar() {
-		var h = ( location.hash || '#home' ).slice( 1 ), want = LOOKING.test( h );
-		root.classList.toggle( 'a-has-bar', want || !! root.querySelector( '.a-bar' ) );
-		if ( ! want || root.querySelector( '.a-bar' ) || ! root.querySelector( 'main' ) ) { return; }
-		root.insertAdjacentHTML( 'beforeend', bar( tmBar( 'you' ) ) );
-		root.classList.add( 'a-has-bar' );
+	// The bar only on the tabs' start screens (0.70.0, Celestine 19 Dec 2026, from the real Instagram app): Home, Letters,
+	// What's new and You (with its collection tabs and your grid). Every other screen hides it and has its own Back arrow:
+	// a friend's page, the Posts list, People, Settings and more, Guest book, Favourites, Library, Journal, Comments, a
+	// letter, the composer and the editors. This replaces 0.66.0's 'the bar stays on screens for looking'. The app's frame
+	// knows whether this screen has the bar, so a screen without it keeps no empty room at its foot.
+	function barMark() {
+		var on = !! root.querySelector( '.a-bar' );
+		root.classList.toggle( 'a-has-bar', on );
+		document.documentElement.classList.toggle( 'a-bar-on', on );
 	}
-	if ( window.MutationObserver ) { new MutationObserver( lookBar ).observe( root, { childList: true } ); }
+	if ( window.MutationObserver ) { new MutationObserver( barMark ).observe( root, { childList: true } ); }
 	function bar( active ) {
 		appBadge( B.unread );
 		var items = [
@@ -895,7 +897,7 @@
 			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
 			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + __( 'Put Stubli on your home screen', 'stubli' ) + '</h2><p class="muted">' ) + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) ) + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
 			( '<p class="a-help a-thanks">' + __( 'Stubli is free and always will be. Celestine makes it and pays for it; if you enjoy it, you can', 'stubli' ) + ' <a href="https://buymeacoffee.com/celestinetan" target="_blank" rel="noopener">' + __( 'leave a tip', 'stubli' ) + '</a>. ' + __( 'It unlocks nothing; it just keeps Stubli going.', 'stubli' ) + '</p>' ) +
-			'</main>' + bar( 'you' );
+			'</main>';
 		bindSummary( redrawSummary ); bindKeep();
 		bindMove(); bindFriend();
 		bindNews( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } );
@@ -1441,7 +1443,7 @@
 			} ).join( '' ) + '</ol>' : '<p class="muted">' + __( 'Your collections appear here once you\'ve posted.', 'stubli' ) + '</p>' ) +
 			'<p class="a-help" aria-live="polite" data-arr-msg>' + esc( ar.msg ) + '</p></section>' +
 			'<p class="a-help">' + __( 'Only your own page changes. Your followers still see your posts newest first in their Home.', 'stubli' ) + '</p>' +
-			'</main>' + bar( 'you' );
+			'</main>';
 		$$( '[data-arr-move]' ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
 				var i = +b.getAttribute( 'data-arr-move' ), j = i + ( +b.getAttribute( 'data-dir' ) );
@@ -1478,7 +1480,7 @@
 				return '<li><button type="button" class="a-pin-tile' + ( at > -1 ? ' is-pinned' : '' ) + '" data-pin="' + p.id + '" aria-pressed="' + ( at > -1 ) + '" aria-label="' + esc( ( p.title || __( 'Photo post', 'stubli' ) ) + ( at > -1 ? ', ' + _f( __( 'pinned %s', 'stubli' ), at + 1 ) : '' ) ) + '">' +
 					( p.thumb ? '<img src="' + esc( p.thumb ) + '" alt="" loading="lazy">' : '<span class="a-mine-paper" aria-hidden="true"><b>' + esc( p.title || '' ) + '</b></span>' ) + ( at > -1 ? '<span class="a-pin-n" aria-hidden="true">' + icon( 'pin', 12 ) + ( at + 1 ) + '</span>' : '' ) + '</button></li>';
 			} ).join( '' ) + '</ul>' ) +
-			'<p class="a-help" aria-live="polite" data-pin-msg>' + esc( pn.msg ) + '</p></main>' + bar( 'you' );
+			'<p class="a-help" aria-live="polite" data-pin-msg>' + esc( pn.msg ) + '</p></main>';
 		$( '#a-cn' ).addEventListener( 'input', function ( e ) { pn.name = e.target.value; } );
 		$( '#a-cd' ).addEventListener( 'input', function ( e ) { pn.desc = e.target.value; } );
 		$( '[data-cn-save]' ).addEventListener( 'click', function ( e ) {
@@ -1789,7 +1791,7 @@
 				( pp.list.length > 8 ? '<label class="sr" for="a-nl-q">' + __( 'Search the people you follow', 'stubli' ) + '</label><input id="a-nl-q" class="a-field" type="search" placeholder="' + esc( __( 'Search…', 'stubli' ) ) + '" value="' + esc( nl.q ) + '" style="margin-bottom:8px">' : '' ) +
 				'<div data-nl-rows>' + newLetterRows() + '</div>';
 		}
-		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#letters" aria-label="' + esc( __( 'Back to Letters', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'New letter', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' + body + '</main>' + bar( 'letters' );
+		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#letters" aria-label="' + esc( __( 'Back to Letters', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'New letter', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' + body + '</main>';
 		var q = $( '#a-nl-q' ); if ( q ) { q.addEventListener( 'input', function () { nl.q = q.value; $( '[data-nl-rows]' ).innerHTML = newLetterRows(); } ); }
 	}
 	function refreshUnread() { refreshDots( true ); }
@@ -2120,10 +2122,10 @@
 	function viewComments( id ) {
 		if ( ! cm || cm.id !== id ) { cm = { id: id, d: null, top: '', open: {}, text: {}, msg: {}, edit: {}, etext: {}, del: {}, own: '', ownMsg: '', busy: false }; }
 		if ( cm.d ) { return renderComments(); }
-		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#post/' + id ) + '">' + __( 'Back', 'stubli' ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-feed-skel" aria-hidden="true"><span style="height:120px"></span></div></main>';
+		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#post/' + id ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-feed-skel" aria-hidden="true"><span style="height:120px"></span></div></main>';
 		send( 'GET', 'mine/' + id + '/comments', null ).then( function ( d ) { if ( cm && cm.id === id ) { cm.d = d; renderComments(); } }, function ( e ) {
 			if ( location.hash === '#comments/' + id && e.code !== 'offline' && tmGone() ) { return; }
-			root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' + esc( e.message ) + '</p></div></main>';
+			root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#you' ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' + esc( e.message ) + '</p></div></main>';
 		} );
 	}
 	function renderComments() {
@@ -2155,7 +2157,7 @@
 			}
 			return '<li class="a-cm' + ( c.parent ? ' is-reply' : '' ) + '">' + face( c.author.avatar, c.author.name, 32 ) + '<div><p class="a-cm-meta"><strong>' + esc( unent( c.author.name ) ) + '</strong> <span class="muted">· ' + esc( gentle( c.date ) ) + '</span></p>' + body + box + '</div></li>';
 		} ).join( '' ) : '';
-		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#post/' + p.id ) + '">' + __( 'Back', 'stubli' ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main">' +
+		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#post/' + p.id ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main">' +
 			'<a class="a-latest" href="' + esc( p.url ) + '">' + ( p.thumb ? '<img src="' + esc( p.thumb ) + '" alt="" width="44" height="44">' : '' ) + '<span><span class="a-latest-t">' + esc( p.title || __( 'Photo post', 'stubli' ) ) + '</span><span class="muted">' + __( 'See the post', 'stubli' ) + '</span></span>' + icon( 'chev', 18 ) + '</a>' +
 			( cm.top ? '<p class="a-help" role="status" tabindex="-1" data-cm-top>' + esc( cm.top ) + '</p>' : '' ) + ( list ? '<ul class="a-cm-list">' + list + '</ul>' : '<p class="muted">' + __( 'No comments yet. You can write the first one.', 'stubli' ) + '</p>' ) +
 			'<label class="a-label" for="a-cm-own">' + __( 'Add a comment', 'stubli' ) + '</label><textarea id="a-cm-own" class="a-textarea" maxlength="1000" rows="3">' + esc( cm.own ) + '</textarea>' +
@@ -3127,7 +3129,7 @@
 			( first.err ? '<div class="a-notice" role="alert"><p>' + esc( first.err ) + '</p><button type="button" class="a-btn quiet" data-post-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' : '' ) +
 			shown.map( function ( s ) { return item( s, { page: true, own: true, fold: 3 } ); } ).join( '' ) +
 			( first.err ? '' : wait ? '<div class="a-fr-skel" aria-hidden="true" data-post-wait="' + wait + '"></div>' + ( shown.length ? '' : '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) : run.grid ? postsEnd() : '' ) +
-			'</main>' + bar( tmBar( 'you' ) ) + ( me.sheet ? sheetHtml() : '' );
+			'</main>' + ( me.sheet ? sheetHtml() : '' );
 		if ( shown.length ) { bindItems( function () { viewPost( id ); }, function () { return shown; } ); }
 		$$( '[data-post-more]' ).forEach( function ( pm ) { pm.addEventListener( 'click', function () {
 			var pid = +pm.dataset.postMore, pd = op.c[ pid ] && op.c[ pid ].d;
@@ -3694,7 +3696,7 @@
 			friendCard() +
 			peopleCard() +
 			( '<h2 class="a-caps" style="margin-top:22px">' + __( 'Discover', 'stubli' ) + '</h2><p class="muted" style="margin:-2px 0 14px">' + __( 'Sites followed by people you follow. No rankings, no algorithm: the newest photos come first.', 'stubli' ) + '</p>' ) +
-			body + '</main>' + bar( tmBar( 'home' ) );
+			body + '</main>';
 		bindInvite(); bindPeople(); bindFriend();
 		if ( ! pp.loaded && ! pp.loading ) { pp.loading = true; send( 'GET', 'follows', null ).then( function ( r ) { pp.list = Array.isArray( r ) ? r : []; pp.loaded = true; pp.loading = false; if ( $( '[data-people]' ) ) { redrawPeople(); } }, function () { pp.loading = false; } ); }
 		var dr = $( '[data-disc-retry]' ); if ( dr ) { dr.addEventListener( 'click', function () { disc.loaded = false; viewDiscover(); } ); }
@@ -5419,9 +5421,11 @@
 	}
 
 	function doneView( title, text, url, urlLabel, thumb, again, againLabel ) {
-		root.innerHTML = '<main class="a-main" id="main"><div class="a-done">' + ( thumb ? '<img src="' + thumb + '" alt="">' : '<span class="a-tick">' + icon( 'check', 28 ) + '</span>' ) +
+		// No bar here (0.70.0): Back returns to where the composer was opened, the screen underneath in history.
+		var under = nav.h[ tm.idx - 1 ], back = '#' + navKey( undefined !== under && ! COMPOSE.test( under ) ? under : cameFrom );
+		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><span></span><span></span></header><main class="a-main" id="main"><div class="a-done">' + ( thumb ? '<img src="' + thumb + '" alt="">' : '<span class="a-tick">' + icon( 'check', 28 ) + '</span>' ) +
 			'<h1 class="a-greet" style="margin-top:0">' + esc( title ) + '</h1><p class="muted">' + esc( text ) + '</p><div class="a-actions">' +
-			( url ? '<a class="a-btn" href="' + esc( url ) + '">' + esc( urlLabel ) + '</a>' : '' ) + '<a class="a-btn quiet" href="' + again + '">' + esc( againLabel ) + '</a></div></div></main>' + bar( '' );
+			( url ? '<a class="a-btn" href="' + esc( url ) + '">' + esc( urlLabel ) + '</a>' : '' ) + '<a class="a-btn quiet" href="' + again + '">' + esc( againLabel ) + '</a></div></div></main>';
 		$( 'h1' ).setAttribute( 'tabindex', '-1' ); $( 'h1' ).focus();
 	}
 
