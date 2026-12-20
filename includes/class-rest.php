@@ -460,6 +460,14 @@ class Rest {
 			)
 		);
 		self::route( '/replies/(?P<id>\d+)', WP_REST_Server::DELETABLE, static fn( WP_REST_Request $r ) => self::respond( Replies::delete( (int) $r['id'] ) ), false, $id );
+		// Change a comment or guest book entry you wrote on someone else's Stubli (0.71.0).
+		self::route(
+			'/replies/(?P<id>\d+)',
+			WP_REST_Server::CREATABLE,
+			static fn( WP_REST_Request $r ) => self::respond( Replies::edit( (int) $r['id'], (string) $r['text'] ) ),
+			false,
+			$id + array( 'text' => $text )
+		);
 
 		// ——— Comments you receive ———
 		self::route(

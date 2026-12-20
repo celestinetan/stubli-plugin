@@ -34,6 +34,61 @@ class Replies {
 		add_action( Install::CRON_HOOK, array( self::class, 'retry' ), 36 );
 		// Replies you write in the WordPress dashboard travel too (0.45.9).
 		add_action( 'comment_post', array( self::class, 'dashboard_reply' ), 20, 2 );
+		// A comment or guest book entry changed on its writer's Stubli shows "Edited" here too (0.71.0).
+		add_filter( 'webmention_comment_data', array( self::class, 'mark_edited' ), 101 );
+	}
+
+	const EDITED = 'stubli_edited';
+
+	/**
+	 * Their Stubli sent a comment again with other words: remember when, so it shows as edited (0.71.0). A comment sent
+	 * again with the same words (a retry) isn't an edit.
+	 *
+	 * @param array|\WP_Error $commentdata What the Webmention plugin is about to save.
+	 * @return array|\WP_Error
+	 */
+	public static function mark_edited( $commentdata ) {
+		if ( ! is_array( $commentdata ) || empty( $commentdata['comment_ID'] ) ) {
+			return $commentdata;
+		}
+		$old = get_comment( (int) $commentdata['comment_ID'] );
+		$new = (string) ( $commentdata['comment_content'] ?? '' );
+		if ( $old && '' !== trim( $new ) && self::words( $old->comment_content ) !== self::words( $new ) ) {
+			update_comment_meta( (int) $old->comment_ID, self::EDITED, time() );
+		}
+		return $commentdata;
+	}
+
+	/**
+	 * A comment's words, for comparing two versions.
+	 *
+	 * @param string $html Comment content.
+	 * @return string
+	 */
+	private static function words( $html ) {
+		return trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( html_entity_decode( (string) $html, ENT_QUOTES ) ) ) );
+	}
+
+	/**
+	 * Do two versions of a comment say the same thing?
+	 *
+	 * @param string $a One.
+	 * @param string $b The other.
+	 * @return bool
+	 */
+	public static function same_words( $a, $b ) {
+		return self::words( $a ) === self::words( $b );
+	}
+
+	/**
+	 * When a comment was changed, as an ISO date, or ''.
+	 *
+	 * @param int $comment_id Comment.
+	 * @return string
+	 */
+	public static function edited_at( $comment_id ) {
+		$t = (int) get_comment_meta( (int) $comment_id, self::EDITED, true );
+		return $t ? gmdate( 'c', $t ) : '';
 	}
 
 	/**
@@ -173,6 +228,8 @@ class Replies {
 	<p><?php esc_html_e( 'In reply to', 'stubli' ); ?> <a class="u-in-reply-to" href="<?php echo esc_url( $target ); ?>"><?php echo esc_html( $target ); ?></a></p>
 	<div class="e-content p-name"><?php echo wp_kses( wpautop( $post->post_content ), array( 'p' => array(), 'br' => array(), 'a' => array( 'href' => true, 'rel' => true ) ) ); ?></div>
 	<time class="dt-published" datetime="<?php echo esc_attr( get_post_time( 'c', true, $post ) ); ?>"><?php echo esc_html( get_the_date( '', $post ) ); ?></time>
+	<?php $stubli_edited = (int) get_post_meta( $post->ID, '_stubli_edited', true ); ?>
+	<?php if ( $stubli_edited ) : ?><time class="dt-updated" datetime="<?php echo esc_attr( gmdate( 'c', $stubli_edited ) ); ?>"><?php esc_html_e( 'Edited', 'stubli' ); ?></time><?php endif; ?>
 	<a class="u-url" href="<?php echo esc_url( get_permalink( $post ) ); ?>"></a>
 </article>
 </body>
@@ -415,6 +472,9 @@ class Replies {
 		if ( is_wp_error( $text ) ) {
 			return $text;
 		}
+		if ( self::words( $c->comment_content ) !== self::words( $text ) ) {
+			update_comment_meta( (int) $c->comment_ID, self::EDITED, time() );
+		}
 		wp_update_comment(
 			array(
 				'comment_ID'      => (int) $c->comment_ID,
@@ -431,6 +491,7 @@ class Replies {
 					'post_title'   => wp_trim_words( $text, 8, '…' ),
 				)
 			);
+			update_post_meta( $page, '_stubli_edited', time() );
 			$target = (string) get_post_meta( $page, '_stubli_in_reply_to', true );
 			$result = ( $target && Helper::active() ) ? send_webmention( get_permalink( $page ), $target ) : null;
 			$status = self::delivered_status( $result );
@@ -551,6 +612,59 @@ class Replies {
 	}
 
 	/**
+	 * Change a comment or guest book entry you wrote on someone else's Stubli (0.71.0, Celestine 20 Dec): new words on
+	 * your comment's page, and the Webmention sent again, so their Stubli replaces its copy and shows it as edited.
+	 *
+	 * @param int    $reply_id Reply page ID.
+	 * @param string $text     New words.
+	 * @return array|WP_Error { reply, text, date, edited, status }
+	 */
+	public static function edit( $reply_id, $text ) {
+		$post = get_post( (int) $reply_id );
+		if ( ! $post || self::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
+			return new WP_Error( 'stubli_not_found', __( 'That comment is already gone.', 'stubli' ), array( 'status' => 404 ) );
+		}
+		$text = self::clean( $text );
+		if ( is_wp_error( $text ) ) {
+			return $text;
+		}
+		$status = 'sent';
+		if ( self::words( $post->post_content ) !== self::words( $text ) ) {
+			wp_update_post(
+				array(
+					'ID'           => $post->ID,
+					'post_content' => $text,
+					'post_title'   => wp_trim_words( $text, 8, '…' ),
+				)
+			);
+			update_post_meta( $post->ID, '_stubli_edited', time() );
+			$target = (string) get_post_meta( $post->ID, '_stubli_in_reply_to', true );
+			$result = Demo::person( $target ) ? array( 'response' => array( 'code' => 202 ) ) : ( ( $target && Helper::active() ) ? send_webmention( get_permalink( $post->ID ), $target ) : null );
+			$status = self::delivered_status( $result );
+			if ( 'sent' !== $status ) {
+				self::schedule_retry( $post->ID, $status );
+			}
+		}
+		return array_merge( self::mine_row( get_post( $post->ID ) ), array( 'status' => $status ) );
+	}
+
+	/**
+	 * One comment you wrote elsewhere, for the app.
+	 *
+	 * @param \WP_Post $p Reply page.
+	 * @return array { reply, text, date, edited }
+	 */
+	private static function mine_row( $p ) {
+		$edited = (int) get_post_meta( $p->ID, '_stubli_edited', true );
+		return array(
+			'reply'  => (int) $p->ID,
+			'text'   => (string) $p->post_content,
+			'date'   => get_post_time( 'c', true, $p ),
+			'edited' => $edited ? gmdate( 'c', $edited ) : '',
+		);
+	}
+
+	/**
 	 * Take back a comment you wrote.
 	 *
 	 * @param int $reply_id Reply page ID.
@@ -577,7 +691,7 @@ class Replies {
 	 *
 	 * @param string $url     The post's address.
 	 * @param int    $item_id Home's id of it, or 0.
-	 * @return array[] { reply, text, date }
+	 * @return array[] { reply, text, date, edited }
 	 */
 	public static function for_target( $url, $item_id = 0 ) {
 		$url   = (string) $url;
@@ -606,11 +720,7 @@ class Replies {
 				'meta_query'     => $where, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			)
 		) as $p ) {
-			$out[] = array(
-				'reply' => (int) $p->ID,
-				'text'  => (string) $p->post_content,
-				'date'  => get_post_time( 'c', true, $p ),
-			);
+			$out[] = self::mine_row( $p );
 		}
 		return $out;
 	}

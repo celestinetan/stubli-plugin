@@ -342,6 +342,8 @@ class Moderation {
 			'text'   => wp_strip_all_tags( $comment->comment_content ),
 			'date'   => gmdate( 'c', (int) strtotime( $comment->comment_date_gmt . ' UTC' ) ),
 			'pinned' => (bool) get_comment_meta( $comment->comment_ID, 'stubli_pinned', true ),
+			// Changed by its writer after it was sent (0.71.0), or ''.
+			'edited' => Replies::edited_at( (int) $comment->comment_ID ),
 		);
 	}
 

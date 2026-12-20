@@ -1299,3 +1299,13 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-panel > .a-label { margin: 18px 0 8px; }
 .a-fr-panel .a-lib-grid + .a-label { margin-top: 22px; }
 .a-fr-panel .a-lib-kinds + .a-lib-grid { margin-top: 4px; }
+
+/* Changing what you sent (0.71.0): a letter, a comment on a friend's post, your entry in a friend's guest book. */
+.a-lt-letter .a-lt-acts { margin: 6px 0 0; display: flex; gap: 18px; align-items: center; }
+.a-lt-letter .a-lt-acts .a-text-btn { min-height: 44px; padding: 0; }
+.a-lt-letter .a-lt-edit { width: 100%; margin: 0 0 6px; font-size: 16px; background: #fff; }
+.a-lt-letter > .muted.small { margin: 0 0 4px; font-size: 13px; }
+.a-fr-gb .a-fr-gbacts { margin: 8px 0 0; }
+.a-fr-gb .a-textarea { width: 100%; font-size: 16px; }
+.a-fr-gb.is-mine { opacity: .85; border-style: dashed; }
+.a-fr-gb .a-fr-gbacts, .a-fr-gb .a-fr-gbacts .a-text-btn, .a-fr-gb .a-fr-gbacts .a-btn { font-family: var(--sans); font-size: 15px; }

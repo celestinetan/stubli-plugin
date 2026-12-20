@@ -498,7 +498,7 @@ function stubli_comments( $post_id ) {
 			<div class="st-comment<?php echo $c['parent'] ? ' is-reply' : ''; ?>">
 				<img class="st-comment-avatar" src="<?php echo esc_url( stubli_img_src( $c['author']['avatar'] ), array( 'http', 'https', 'data' ) ); ?>" alt="" width="32" height="32" loading="lazy" data-st-face="<?php echo esc_attr( stubli_face_initial( $c['author']['name'] ) ); ?>">
 				<div>
-					<p class="st-comment-meta"><a href="<?php echo esc_url( $c['author']['url'] ); ?>"><strong><?php echo esc_html( $c['author']['name'] ); ?></strong></a> <span class="st-muted"><?php echo esc_html( (string) wp_parse_url( $c['author']['url'], PHP_URL_HOST ) ); ?> · <?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $c['date'] ) ) ); ?></span></p>
+					<p class="st-comment-meta"><a href="<?php echo esc_url( $c['author']['url'] ); ?>"><strong><?php echo esc_html( $c['author']['name'] ); ?></strong></a> <span class="st-muted"><?php echo esc_html( (string) wp_parse_url( $c['author']['url'], PHP_URL_HOST ) ); ?> · <?php echo esc_html( wp_date( get_option( 'date_format' ), strtotime( $c['date'] ) ) ); ?><?php echo ! empty( $c['edited'] ) ? ' · ' . esc_html__( 'Edited', 'stubli' ) : ''; ?></span></p>
 					<p class="st-comment-text"><?php echo esc_html( $c['text'] ); ?></p>
 				</div>
 			</div>
@@ -1033,15 +1033,19 @@ function stubli_view_guestbook() {
 		}
 		echo '<p class="st-gb-text">' . esc_html( $e['text'] ) . '</p>';
 		$when = '<time datetime="' . esc_attr( $e['date'] ) . '">' . esc_html( wp_date( 'j M Y', strtotime( $e['date'] ) ) ) . '</time>';
+		// Changed by its writer after signing (plugin 0.71.0).
+		if ( ! empty( $e['edited'] ) ) {
+			$when .= ' · <span class="st-edited">' . esc_html__( 'Edited', 'stubli' ) . '</span>';
+		}
 		if ( $guest ) {
 			// Signed without a Stubli: an initial, the name as plain text, where they're from if they said.
 			$ini = mb_strtoupper( mb_substr( trim( $e['author']['name'] ), 0, 1 ) );
 			$sub = '' !== $e['author']['from'] ? sprintf( /* translators: %s: where a visitor is from */ __( 'from %s, signed without a Stubli', 'stubli' ), $e['author']['from'] ) : __( 'signed without a Stubli', 'stubli' );
 			echo '<footer class="st-gb-sig"><span class="st-gb-ini" aria-hidden="true">' . esc_html( $ini ) . '</span>';
-			echo '<span><strong>' . esc_html( $e['author']['name'] ) . '</strong><span class="st-muted">' . esc_html( $sub ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ) ) ) . '</span></span>';
+			echo '<span><strong>' . esc_html( $e['author']['name'] ) . '</strong><span class="st-muted">' . esc_html( $sub ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ), 'span' => array( 'class' => true ) ) ) . '</span></span>';
 		} else {
 			echo '<footer class="st-gb-sig"><img src="' . esc_url( stubli_img_src( $e['author']['avatar'] ), array( 'http', 'https', 'data' ) ) . '" alt="" width="28" height="28" loading="lazy" data-st-face="' . esc_attr( stubli_face_initial( $e['author']['name'] ) ) . '">';
-			echo '<span><a href="' . esc_url( $e['author']['url'] ) . '">' . esc_html( $e['author']['name'] ) . '</a><span class="st-muted">' . esc_html( $host ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ) ) ) . '</span></span>';
+			echo '<span><a href="' . esc_url( $e['author']['url'] ) . '">' . esc_html( $e['author']['name'] ) . '</a><span class="st-muted">' . esc_html( $host ) . ' · ' . wp_kses( $when, array( 'time' => array( 'datetime' => true ), 'span' => array( 'class' => true ) ) ) . '</span></span>';
 		}
 		if ( $owner ) {
 			/* translators: %s: name */

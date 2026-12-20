@@ -110,7 +110,7 @@ class Page {
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => static function ( WP_REST_Request $r ) {
-					$res = self::tab( (int) $r['id'], (string) $r['key'], (int) $r['page'] );
+					$res = self::tab( (int) $r['id'], (string) $r['key'], (int) $r['page'], (string) $r['gb'] );
 					return is_wp_error( $res ) ? $res : rest_ensure_response( $res );
 				},
 				'permission_callback' => array( Rest::class, 'is_owner' ),
@@ -121,6 +121,10 @@ class Page {
 						'pattern'  => '^(all|c\d{1,12}|journal|guestbook|favourites)$',
 					),
 					'page' => $page,
+					'gb'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 			)
 		);
@@ -725,9 +729,10 @@ class Page {
 	 * @param int    $id   Follow ID.
 	 * @param string $key  all | c<id> | journal | guestbook | favourites.
 	 * @param int    $page 1-based, for collections and the journal.
+	 * @param string $gb   Their guest book's address, so your own entries there can be found (0.71.0).
 	 * @return array|WP_Error { ok: true, … } or { ok: false, why: old|unreachable }
 	 */
-	public static function tab( $id, $key, $page = 1 ) {
+	public static function tab( $id, $key, $page = 1, $gb = '' ) {
 		$f = self::follow( $id );
 		if ( is_wp_error( $f ) ) {
 			return $f;
@@ -780,6 +785,7 @@ class Page {
 				$out[] = array(
 					'text'   => mb_substr( sanitize_textarea_field( (string) ( $e['text'] ?? '' ) ), 0, 1000 ),
 					'date'   => self::date( $e['date'] ?? '' ),
+					'edited' => self::date( $e['edited'] ?? '' ),
 					'pinned' => ! empty( $e['pinned'] ),
 					'author' => array(
 						'name'   => mb_substr( sanitize_text_field( (string) ( $a['name'] ?? '' ) ), 0, 100 ),
@@ -791,9 +797,26 @@ class Page {
 					),
 				);
 			}
+			// Your own entries (0.71.0): the ones showing get Edit and Delete; the rest wait for their OK, seen only by you.
+			$gb   = esc_url_raw( remove_query_arg( Friends::PARAM, html_entity_decode( (string) $gb, ENT_QUOTES ) ), array( 'http', 'https' ) );
+			$mine = '' !== $gb && Follows::origin( $gb ) === Follows::origin( $site ) ? Replies::for_target( $gb ) : array();
+			$home = Follows::origin( home_url() );
+			foreach ( $out as $i => $e ) {
+				if ( '' === $e['author']['url'] || Follows::origin( $e['author']['url'] ) !== $home ) {
+					continue;
+				}
+				foreach ( $mine as $j => $m ) {
+					if ( Replies::same_words( $m['text'], $e['text'] ) ) {
+						$out[ $i ]['reply'] = $m['reply'];
+						unset( $mine[ $j ] );
+						break;
+					}
+				}
+			}
 			return array(
 				'ok'      => true,
 				'entries' => $out,
+				'mine'    => array_values( $mine ),
 			);
 		}
 		// Favourites: their groups and links (0.67.0 and later), and the sites they follow (every version).
@@ -932,6 +955,7 @@ class Page {
 				'from'   => $guest ? mb_substr( sanitize_text_field( (string) ( $a['from'] ?? '' ) ), 0, 40 ) : '',
 				'text'   => mb_substr( sanitize_textarea_field( (string) ( $c['text'] ?? '' ) ), 0, 1000 ),
 				'date'   => self::date( $c['date'] ?? '' ),
+				'edited' => self::date( $c['edited'] ?? '' ),
 				'fid'    => $known ? (int) $known['id'] : 0,
 				'mine'   => $me,
 				'reply'  => 0,
@@ -943,7 +967,7 @@ class Page {
 				continue;
 			}
 			foreach ( $mine as $j => $m ) {
-				if ( trim( $m['text'] ) === trim( $c['text'] ) ) {
+				if ( Replies::same_words( $m['text'], $c['text'] ) ) {
 					$list[ $k ]['reply'] = $m['reply'];
 					unset( $mine[ $j ] );
 					break;

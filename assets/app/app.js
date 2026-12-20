@@ -1865,7 +1865,14 @@
 		var body = ! letters ? '<div class="a-feed-skel" aria-hidden="true"><span style="height:120px"></span><span style="height:120px"></span></div>' : letters.map( function ( l ) {
 			var out = '';
 			if ( l.prompt ) { out += '<div class="a-lt-card"><span>' + ( l.dir === 'in' ? __( 'Replying to your card', 'stubli' ) : __( 'Replying to their card', 'stubli' ) ) + '</span><q>' + esc( l.prompt.q ) + ' ' + esc( l.prompt.a ) + '</q></div>'; }
-			return out + '<article class="a-lt-letter ' + ( l.dir === 'out' ? 'is-me' : 'is-them' ) + '"><p class="a-lt-from"><strong>' + esc( l.dir === 'out' ? __( 'From you', 'stubli' ) : _f( __( 'From %s', 'stubli' ), l.name ? unent( l.name ) : name ) ) + '</strong><span class="muted">' + esc( letterWhen( l.date ) ) + '</span></p><p class="a-lt-text">' + esc( l.text ) + '</p>' +
+			// Your own letter can change for 15 minutes after sending (0.71.0); a changed letter says so on both sides.
+			var editing = l.id && th.editing === l.id, canEdit = l.dir === 'out' && l.id && l.edit_by && new Date( l.edit_by ).getTime() > Date.now();
+			var words = editing ? '<label class="sr" for="a-lt-edit">' + __( 'Your letter', 'stubli' ) + '</label><textarea id="a-lt-edit" class="a-field a-lt-edit" rows="6" maxlength="1000">' + esc( th.editText ) + '</textarea>' +
+				'<p class="muted small">' + esc( _f( __( 'Your new words replace the letter on %s\'s Stubli too, marked "Edited".', 'stubli' ), name ) ) + '</p>' +
+				( th.editErr ? '<p class="a-lt-failed" role="alert">' + esc( th.editErr ) + '</p>' : '' ) +
+				'<div class="a-row a-lt-acts"><button type="button" class="a-btn" data-lt-edit-save' + ( th.editBusy || ! th.editText.trim() ? ' disabled' : '' ) + '>' + ( th.editBusy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-lt-edit-cancel>' + __( 'Cancel', 'stubli' ) + '</button></div>' :
+				'<p class="a-lt-text">' + esc( l.text ) + '</p>' + ( canEdit ? '<p class="a-lt-acts"><button type="button" class="a-text-btn" data-lt-edit="' + l.id + '">' + __( 'Edit', 'stubli' ) + '</button></p>' : '' );
+			return out + '<article class="a-lt-letter ' + ( l.dir === 'out' ? 'is-me' : 'is-them' ) + '"><p class="a-lt-from"><strong>' + esc( l.dir === 'out' ? __( 'From you', 'stubli' ) : _f( __( 'From %s', 'stubli' ), l.name ? unent( l.name ) : name ) ) + '</strong><span class="muted">' + esc( letterWhen( l.date ) ) + ( l.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + '</span></p>' + words +
 				( l.dir === 'out' && l.state === 'failed' ? '<p class="a-lt-failed">' + __( 'Not delivered', 'stubli' ) + '</p>' : '' ) + '</article>';
 		} ).join( '' );
 		var guestNote = p.guest && p.lastIn ? guestReply( name, p.lastIn ) : '';
@@ -1879,6 +1886,24 @@
 		root.innerHTML = threadHead( p, openedFrom( '#letters' ), name, true ) +
 			'<main class="a-main a-lt-thread" id="main">' + body + ( th.error ? '<div class="a-notice" role="alert"><p>' + esc( th.error ) + '</p></div>' : '' ) + guestNote + write + del + '</main>';
 		if ( scroll ) { window.scrollTo( 0, document.body.scrollHeight ); }
+		$$( '[data-lt-edit]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var id = +b.dataset.ltEdit, l = ( th.letters || [] ).filter( function ( x ) { return x.id === id; } )[ 0 ];
+			if ( ! l ) { return; }
+			th.editing = id; th.editText = l.text; th.editErr = ''; th.editBusy = false; renderThread();
+			var t = $( '#a-lt-edit' ); if ( t ) { t.focus(); t.setSelectionRange( t.value.length, t.value.length ); }
+		} ); } );
+		var et = $( '#a-lt-edit' ), es = $( '[data-lt-edit-save]' ), ec = $( '[data-lt-edit-cancel]' );
+		if ( et ) { et.addEventListener( 'input', function () { th.editText = et.value; if ( es ) { es.disabled = ! et.value.trim() || th.editBusy; } } ); }
+		if ( ec ) { ec.addEventListener( 'click', function () { var id = th.editing; th.editing = 0; th.editErr = ''; renderThread(); var e = $( '[data-lt-edit="' + id + '"]' ); if ( e ) { e.focus(); } } ); }
+		if ( es ) { es.addEventListener( 'click', function () {
+			var id = th.editing; th.editBusy = true; th.editErr = ''; renderThread();
+			send( 'POST', 'letters/' + id, { text: th.editText.trim() } ).then( function ( r ) {
+				th.editBusy = false; th.editing = 0;
+				if ( r && r.letter ) { th.letters = ( th.letters || [] ).map( function ( x ) { return x.id === id ? r.letter : x; } ); }
+				if ( lt.thread === th ) { renderThread(); }
+				toast( r && r.changed ? __( 'Letter changed.', 'stubli' ) : __( 'Nothing changed.', 'stubli' ) );
+			}, function ( e ) { th.editBusy = false; th.editErr = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); if ( lt.thread === th ) { renderThread(); } } );
+		} ); }
 		var dl = $( '[data-lt-del]' ); if ( dl ) { dl.addEventListener( 'click', function () { th.sure = true; renderThread(); var y = $( '[data-lt-del-no]' ); if ( y ) { y.focus(); } } ); }
 		var dn = $( '[data-lt-del-no]' ); if ( dn ) { dn.addEventListener( 'click', function () { th.sure = false; renderThread(); var z = $( '[data-lt-del]' ); if ( z ) { z.focus(); } } ); }
 		var dy = $( '[data-lt-del-yes]' ); if ( dy ) { dy.addEventListener( 'click', function () {
@@ -2155,7 +2180,7 @@
 				}
 				if ( cm.msg[ k ] && ( cm.msg[ k ].done || cm.msg[ k ].err ) ) { box += '<p class="a-help" role="' + ( cm.msg[ k ].err ? 'alert' : 'status' ) + '">' + esc( cm.msg[ k ].done || cm.msg[ k ].err ) + '</p>'; }
 			}
-			return '<li class="a-cm' + ( c.parent ? ' is-reply' : '' ) + '">' + face( c.author.avatar, c.author.name, 32 ) + '<div><p class="a-cm-meta"><strong>' + esc( unent( c.author.name ) ) + '</strong> <span class="muted">· ' + esc( gentle( c.date ) ) + '</span></p>' + body + box + '</div></li>';
+			return '<li class="a-cm' + ( c.parent ? ' is-reply' : '' ) + '">' + face( c.author.avatar, c.author.name, 32 ) + '<div><p class="a-cm-meta"><strong>' + esc( unent( c.author.name ) ) + '</strong> <span class="muted">· ' + esc( gentle( c.date ) ) + ( c.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + '</span></p>' + body + box + '</div></li>';
 		} ).join( '' ) : '';
 		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#post/' + p.id ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + __( 'Comments', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main">' +
 			'<a class="a-latest" href="' + esc( p.url ) + '">' + ( p.thumb ? '<img src="' + esc( p.thumb ) + '" alt="" width="44" height="44">' : '' ) + '<span><span class="a-latest-t">' + esc( p.title || __( 'Photo post', 'stubli' ) ) + '</span><span class="muted">' + __( 'See the post', 'stubli' ) + '</span></span>' + icon( 'chev', 18 ) + '</a>' +
@@ -2866,6 +2891,7 @@
 		t.addEventListener( 'blur', function () { sh.inBox = false; } );
 		$( '[data-send-comment]', host ).addEventListener( 'click', csSend );
 		host.addEventListener( 'click', csClick );
+		host.addEventListener( 'input', csInput );
 		if ( first ) {
 			var h = $( '.a-cms-top [data-sheet-close]', host ); if ( h ) { h.focus( { preventScroll: true } ); }
 			setTimeout( function () { if ( cs === sh ) { sh.shown = true; } }, 0 );
@@ -2886,26 +2912,53 @@
 		var row = function ( c, reply, waiting ) {
 			var name = c.mine ? ( B.name || c.name ) : c.name, k = c.reply || 0;
 			var nm = c.fid ? '<a class="a-cms-who" href="#friend/' + c.fid + '"><strong>' + esc( unent( name ) ) + '</strong></a>' : '<strong>' + esc( unent( name ) ) + '</strong>';
-			var acts = '';
-			if ( k && sh.ask === k ) {
+			var acts = '', text = '<p class="a-cm-text">' + esc( c.text ) + '</p>';
+			if ( k && sh.edit === k ) {
+				// Change your comment (0.71.0): the new words go to their Stubli too, marked "Edited".
+				text = '<label class="sr" for="a-cms-e-' + k + '">' + __( 'Your comment', 'stubli' ) + '</label><textarea id="a-cms-e-' + k + '" class="a-textarea" rows="3" maxlength="1000" data-cms-etext>' + esc( sh.etext ) + '</textarea>';
+				acts = '<div class="a-row"><button type="button" class="a-btn" data-cms-save="' + k + '"' + ( sh.eBusy ? ' disabled' : '' ) + '>' + ( sh.eBusy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-cms-edit="' + k + '">' + __( 'Cancel', 'stubli' ) + '</button></div>' +
+					( sh.eErr ? '<p class="a-help" role="alert">' + esc( sh.eErr ) + '</p>' : '' );
+			} else if ( k && sh.ask === k ) {
 				acts = '<div class="a-cm-sure"><p><strong>' + __( 'Delete this comment?', 'stubli' ) + '</strong></p><div class="a-row"><button type="button" class="a-btn a-danger" data-cms-del-yes="' + k + '"' + ( sh.delBusy ? ' disabled' : '' ) + '>' + ( sh.delBusy ? __( 'Deleting…', 'stubli' ) : __( 'Delete comment', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-cms-del="' + k + '">' + __( 'Keep it', 'stubli' ) + '</button></div></div>';
 			} else if ( k ) {
-				acts = '<span class="a-cm-acts"><button type="button" class="a-text-btn a-danger-text" data-cms-del="' + k + '">' + __( 'Delete', 'stubli' ) + '</button></span>';
+				acts = '<span class="a-cm-acts"><button type="button" class="a-text-btn" data-cms-edit="' + k + '">' + __( 'Edit', 'stubli' ) + '</button><button type="button" class="a-text-btn a-danger-text" data-cms-del="' + k + '">' + __( 'Delete', 'stubli' ) + '</button></span>';
 			}
 			return '<div class="a-cm' + ( reply ? ' is-reply' : '' ) + '">' + face( c.mine ? ( ( me.p && me.p.avatar ) || c.avatar ) : c.avatar, name, 32 ) +
-				'<div><p class="a-cm-meta">' + nm + ' <span class="muted">· ' + esc( gentle( c.date ) ) + '</span></p><p class="a-cm-text">' + esc( c.text ) + '</p>' +
+				'<div><p class="a-cm-meta">' + nm + ' <span class="muted">· ' + esc( gentle( c.date ) ) + ( c.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + '</span></p>' + text +
 				( waiting ? '<p class="muted small a-cms-wait">' + esc( _f( __( 'Waiting for %s\'s OK', 'stubli' ), who ) ) + '</p>' : '' ) + acts + '</div></div>';
 		};
 		var html = tops.map( function ( c ) { return row( c, false ) + ( kids[ c.id ] || [] ).map( function ( r ) { return row( r, true ); } ).join( '' ); } ).join( '' );
 		// Yours that their page doesn't show (yet): only you see them here.
-		html += ( d.mine || [] ).map( function ( m ) { return row( { mine: true, name: B.name || '', avatar: '', text: m.text, date: m.date, reply: m.reply }, false, d.ok ); } ).join( '' );
+		html += ( d.mine || [] ).map( function ( m ) { return row( { mine: true, name: B.name || '', avatar: '', text: m.text, date: m.date, edited: m.edited, reply: m.reply }, false, d.ok ); } ).join( '' );
 		var line = d.ok ? '' : d.why === 'offline' ? __( 'No connection right now. Try again when you\'re back online.', 'stubli' ) : d.why === 'unreachable' ? __( 'Their site couldn\'t be reached just now. Try again in a little while.', 'stubli' ) : _f( __( '%s\'s comments can\'t be shown here yet.', 'stubli' ), who );
 		el.innerHTML = ( line ? '<p class="a-help a-cms-why">' + esc( line ) + '</p>' : '' ) + ( html || ( d.ok ? '<p class="muted a-cms-none">' + __( 'No comments yet.', 'stubli' ) + '</p>' : '' ) ) +
 			( sh.delMsg ? '<p class="a-help" role="status">' + esc( sh.delMsg ) + '</p>' : '' );
 	}
 	function csClick( e ) {
-		var sh = cs, t = e.target && e.target.closest ? e.target.closest( '[data-cms-del], [data-cms-del-yes]' ) : null;
+		var sh = cs, t = e.target && e.target.closest ? e.target.closest( '[data-cms-del], [data-cms-del-yes], [data-cms-edit], [data-cms-save]' ) : null;
 		if ( ! sh || ! t ) { return; }
+		if ( t.hasAttribute( 'data-cms-edit' ) ) {
+			var ek = +t.dataset.cmsEdit, was = csMineRow( sh, ek );
+			sh.edit = sh.edit === ek ? 0 : ek; sh.ask = 0; sh.delMsg = ''; sh.eErr = ''; sh.etext = was ? was.text : '';
+			csList();
+			var ta = $( '#a-cms-e-' + ek ); if ( ta ) { ta.focus( { preventScroll: true } ); ta.setSelectionRange( ta.value.length, ta.value.length ); } else { var eb = $( '[data-cms-edit="' + ek + '"]' ); if ( eb ) { eb.focus( { preventScroll: true } ); } }
+			return;
+		}
+		if ( t.hasAttribute( 'data-cms-save' ) ) {
+			var sk = +t.dataset.cmsSave, v = ( sh.etext || '' ).trim();
+			if ( ! v ) { sh.eErr = __( 'Write a few words first, or delete the comment instead.', 'stubli' ); csList(); return; }
+			sh.eBusy = true; csList();
+			send( 'POST', 'replies/' + sk, { text: v } ).then( function ( r ) {
+				if ( cs !== sh ) { return; }
+				sh.eBusy = false; sh.edit = 0;
+				var put = function ( x ) { if ( x.reply === sk ) { x.text = r.text; x.edited = r.edited; } };
+				( sh.d.comments || [] ).forEach( put ); ( sh.d.mine || [] ).forEach( put );
+				var who = whoOf( sh.it );
+				sh.delMsg = r.status === 'sent' ? _f( __( 'Saved. %s\'s Stubli has the new words too.', 'stubli' ), who ) : r.status === 'paused' ? _f( __( 'Saved. %s is taking a break, so the new words reach %s\'s Stubli once %s is back.', 'stubli' ), who, who, who ) : _f( __( 'Saved on your site. %s\'s Stubli didn\'t answer just now, so Stubli will keep trying for a week.', 'stubli' ), who );
+				csList();
+			}, function ( er ) { if ( cs !== sh ) { return; } sh.eBusy = false; sh.eErr = ( er && er.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); csList(); } );
+			return;
+		}
 		if ( t.hasAttribute( 'data-cms-del' ) ) {
 			var k = +t.dataset.cmsDel; sh.ask = sh.ask === k ? 0 : k; sh.delMsg = ''; csList();
 			var f = $( sh.ask ? '[data-cms-del-yes="' + k + '"]' : '[data-cms-del="' + k + '"]' ); if ( f ) { f.focus( { preventScroll: true } ); }
@@ -2920,6 +2973,12 @@
 			sh.it.my_comments = Math.max( 0, ( sh.it.my_comments || 0 ) - 1 );
 			csList(); var top = $( '.a-cms-top [data-sheet-close]' ); if ( top ) { top.focus( { preventScroll: true } ); }
 		}, function ( er ) { if ( cs !== sh ) { return; } sh.delBusy = false; sh.delMsg = ( er && er.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); csList(); } );
+	}
+	function csInput( ev ) { if ( cs && ev.target && ev.target.hasAttribute && ev.target.hasAttribute( 'data-cms-etext' ) ) { cs.etext = ev.target.value; } }
+	// Your comment with this page number on your site, as the sheet shows it.
+	function csMineRow( sh, k ) {
+		var all = ( sh.d.comments || [] ).concat( sh.d.mine || [] );
+		return all.filter( function ( x ) { return x.reply === k; } )[ 0 ] || null;
 	}
 	function csSend() {
 		var sh = cs, it = sh.it, id = sh.id, t = $( '#a-cm-' + cssId( id ) ), b = $( '[data-send-comment]' ), m = $( '[data-cm-msg]' );
@@ -3253,6 +3312,8 @@
 		t.busy = true; if ( ! more ) { t.why = ''; }
 		var pg = more ? t.page + 1 : 1;
 		var path = 'friend/' + fid + '/tab?key=' + encodeURIComponent( key ) + '&page=' + pg;
+		// Their guest book's address, so your own entries come back with Edit and Delete (0.71.0).
+		if ( key === 'guestbook' ) { var gbu = frTabUrl( 'guestbook', fr.d && fr.d.site_url ); if ( /^https?:\/\//.test( gbu ) ) { path += '&gb=' + encodeURIComponent( gbu ); } }
 		var req = key === 'library' ? send( 'GET', 'library/of/' + fid, null ) : pg === 1 ? frGet( path ) : send( 'GET', path, null );
 		req.then( function ( r ) {
 			t.busy = false; frUsed( path ); if ( fr.id !== fid || fr.tabs[ key ] !== t ) { return; }
@@ -3338,6 +3399,54 @@
 			'<div class="a-actions"><button type="submit" class="a-btn"' + ( g.busy ? ' disabled' : '' ) + '>' + ( g.busy ? __( 'Sending…', 'stubli' ) : __( 'Sign the guest book', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-fr-gb-cancel>' + __( 'Cancel', 'stubli' ) + '</button></div>' +
 			( o ? '<p class="small"><a class="a-text-btn" href="#letters/' + encodeURIComponent( o ) + '/write">' + icon( 'mail', 16 ) + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '</a></p>' : '' ) + '</form>';
 	}
+	// Your own entries in a friend's guest book (0.71.0): Edit and Delete, like your comments on their posts.
+	function frGbE() { return ( fr.gbe = fr.gbe && fr.gbe.fid === fr.id ? fr.gbe : { fid: fr.id, edit: 0, text: '', busy: false, err: '', ask: 0, msg: '' } ); }
+	function frGbWords( e ) {
+		var g = frGbE(), k = +e.reply || 0;
+		if ( ! k || g.edit !== k ) { return '<p>' + esc( e.text ) + '</p>'; }
+		return '<label class="sr" for="a-fr-gbe">' + __( 'Your message', 'stubli' ) + '</label><textarea id="a-fr-gbe" class="a-textarea" rows="4" maxlength="1000">' + esc( g.text ) + '</textarea>' +
+			( g.err ? '<p class="a-help" role="alert">' + esc( g.err ) + '</p>' : '' );
+	}
+	function frGbActs( e ) {
+		var g = frGbE(), k = +e.reply || 0;
+		if ( ! k ) { return ''; }
+		if ( g.edit === k ) { return '<div class="a-row a-fr-gbacts"><button type="button" class="a-btn" data-fr-gbe-save="' + k + '"' + ( g.busy ? ' disabled' : '' ) + '>' + ( g.busy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-fr-gbe="' + k + '">' + __( 'Cancel', 'stubli' ) + '</button></div>'; }
+		if ( g.ask === k ) { return '<div class="a-cm-sure a-fr-gbacts"><p><strong>' + __( 'Delete your entry?', 'stubli' ) + '</strong></p><div class="a-row"><button type="button" class="a-btn a-danger" data-fr-gbd-yes="' + k + '"' + ( g.busy ? ' disabled' : '' ) + '>' + ( g.busy ? __( 'Deleting…', 'stubli' ) : __( 'Delete entry', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-fr-gbd="' + k + '">' + __( 'Keep it', 'stubli' ) + '</button></div></div>'; }
+		return '<p class="a-cm-acts a-fr-gbacts"><button type="button" class="a-text-btn" data-fr-gbe="' + k + '">' + __( 'Edit', 'stubli' ) + '</button><button type="button" class="a-text-btn a-danger-text" data-fr-gbd="' + k + '">' + __( 'Delete', 'stubli' ) + '</button></p>';
+	}
+	function bindGbMine( fid, name ) {
+		var g = frGbE(), t = fr.tabs.guestbook, c = t && t.d;
+		if ( ! c ) { return; }
+		var all = function () { return ( c.entries || [] ).concat( c.mine || [] ); };
+		var row = function ( k ) { return all().filter( function ( x ) { return +x.reply === k; } )[ 0 ] || null; };
+		var focus = function ( sel ) { var el = $( sel ); if ( el ) { el.focus( { preventScroll: true } ); } };
+		$$( '[data-fr-gbe]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var k = +b.dataset.frGbe, r = row( k ); g.edit = g.edit === k ? 0 : k; g.ask = 0; g.err = ''; g.msg = ''; g.text = r ? r.text : '';
+			frRedraw( fid ); focus( g.edit ? '#a-fr-gbe' : '[data-fr-gbe="' + k + '"]' );
+		} ); } );
+		var ta = $( '#a-fr-gbe' ); if ( ta ) { ta.addEventListener( 'input', function () { g.text = ta.value; } ); }
+		$$( '[data-fr-gbe-save]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var k = +b.dataset.frGbeSave, v = ( g.text || '' ).trim();
+			if ( ! v ) { g.err = __( 'Write a few words first, or delete the entry instead.', 'stubli' ); frRedraw( fid ); focus( '#a-fr-gbe' ); return; }
+			g.busy = true; frRedraw( fid );
+			send( 'POST', 'replies/' + k, { text: v } ).then( function ( r ) {
+				g.busy = false; g.edit = 0; all().forEach( function ( x ) { if ( +x.reply === k ) { x.text = r.text; x.edited = r.edited; } } );
+				g.msg = r.status === 'sent' ? _f( __( 'Saved. %s\'s Stubli has the new words too.', 'stubli' ), name ) : r.status === 'paused' ? _f( __( 'Saved. %s is taking a break, so the new words reach %s\'s Stubli once %s is back.', 'stubli' ), name, name, name ) : _f( __( 'Saved on your site. %s\'s Stubli didn\'t answer just now, so Stubli will keep trying for a week.', 'stubli' ), name );
+				frRedraw( fid ); focus( '[data-fr-gbe="' + k + '"]' );
+			}, function ( e ) { g.busy = false; g.err = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); frRedraw( fid ); focus( '#a-fr-gbe' ); } );
+		} ); } );
+		$$( '[data-fr-gbd]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var k = +b.dataset.frGbd; g.ask = g.ask === k ? 0 : k; g.edit = 0; g.msg = ''; frRedraw( fid ); focus( g.ask ? '[data-fr-gbd-yes="' + k + '"]' : '[data-fr-gbd="' + k + '"]' );
+		} ); } );
+		$$( '[data-fr-gbd-yes]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var k = +b.dataset.frGbdYes; g.busy = true; frRedraw( fid );
+			send( 'DELETE', 'replies/' + k, null ).then( function () {
+				g.busy = false; g.ask = 0; g.msg = __( 'Deleted.', 'stubli' );
+				c.entries = ( c.entries || [] ).filter( function ( x ) { return +x.reply !== k; } ); c.mine = ( c.mine || [] ).filter( function ( x ) { return +x.reply !== k; } );
+				frRedraw( fid );
+			}, function ( e ) { g.busy = false; g.ask = 0; g.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); frRedraw( fid ); } );
+		} ); } );
+	}
 	function bindGbSign( fid, gb ) {
 		var g = fr.gb; if ( ! g || g.fid !== fid ) { return; }
 		var focus = function ( sel ) { var el = $( sel ); if ( el ) { el.focus( { preventScroll: true } ); } };
@@ -3351,7 +3460,10 @@
 			if ( ! g.text.trim() ) { g.err = __( 'Write something first.', 'stubli' ); frRedraw( fid ); focus( '#a-fr-gbt' ); return; }
 			g.busy = true; g.err = ''; frRedraw( fid );
 			send( 'POST', 'comments', { url: gb, text: g.text.trim() } ).then( function () {
-				g.busy = false; g.done = true; g.open = false; g.text = ''; frRedraw( fid ); focus( '[data-fr-gb-done]' );
+				g.busy = false; g.done = true; g.open = false; g.text = '';
+				// Your entry comes back with Edit and Delete, shown or waiting for their OK (0.71.0).
+				if ( fr.id === fid ) { delete fr.tabs.guestbook; }
+				frRedraw( fid ); focus( '[data-fr-gb-done]' );
 			}, function ( e ) {
 				g.busy = false; g.err = e && e.code === 'offline' ? __( 'No connection right now. Try again when you\'re back online.', 'stubli' ) : ( ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ) ); frRedraw( fid ); focus( '#a-fr-gbt' );
 			} );
@@ -3416,9 +3528,14 @@
 				( en.length ? '<div class="a-fr-gbs">' + en.map( function ( e ) {
 					var a = e.author || {}, who = a.fid ? '<a href="#friend/' + a.fid + '"><strong>' + esc( a.name ) + '</strong></a>' : ( a.url ? '<a href="' + esc( a.url ) + '" target="_blank" rel="noopener"><strong>' + esc( a.name ) + '</strong></a>' : '<strong>' + esc( a.name ) + '</strong>' );
 					var sub = a.guest ? ( a.from ? _f( __( 'from %s, signed without a Stubli', 'stubli' ), a.from ) : __( 'signed without a Stubli', 'stubli' ) ) : hostOf( a.url );
-					return '<article class="a-fr-gb' + ( e.pinned ? ' is-pinned' : '' ) + '">' + ( e.pinned ? '<span class="a-fr-gb-pin">' + icon( 'pin', 13 ) + __( 'Pinned', 'stubli' ) + '</span>' : '' ) + '<p>' + esc( e.text ) + '</p>' +
-						'<footer>' + ( a.guest ? '<span class="a-av a-ini" style="width:28px;height:28px" aria-hidden="true">' + esc( initials( a.name ) ) + '</span>' : face( a.avatar, a.name, 28 ) ) + '<span>' + who + '<span class="muted small">' + esc( sub ) + ( e.date ? ' · ' + esc( gentle( e.date ) ) : '' ) + '</span></span></footer></article>';
-				} ).join( '' ) + '</div>' : '<p class="a-fr-none"><strong>' + __( 'No signatures yet', 'stubli' ) + '</strong><br><span class="muted">' + __( 'Be the first to say hello.', 'stubli' ) + '</span></p>' ) +
+					return '<article class="a-fr-gb' + ( e.pinned ? ' is-pinned' : '' ) + '">' + ( e.pinned ? '<span class="a-fr-gb-pin">' + icon( 'pin', 13 ) + __( 'Pinned', 'stubli' ) + '</span>' : '' ) + frGbWords( e ) +
+						'<footer>' + ( a.guest ? '<span class="a-av a-ini" style="width:28px;height:28px" aria-hidden="true">' + esc( initials( a.name ) ) + '</span>' : face( a.avatar, a.name, 28 ) ) + '<span>' + who + '<span class="muted small">' + esc( sub ) + ( e.date ? ' · ' + esc( gentle( e.date ) ) : '' ) + ( e.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + '</span></span></footer>' + frGbActs( e ) + '</article>';
+				} ).join( '' ) + '</div>' : ( c.mine && c.mine.length ? '' : '<p class="a-fr-none"><strong>' + __( 'No signatures yet', 'stubli' ) + '</strong><br><span class="muted">' + __( 'Be the first to say hello.', 'stubli' ) + '</span></p>' ) ) +
+				// Yours that don't show there yet: only you see them here, and you can still change or delete them.
+				( c.mine && c.mine.length ? '<div class="a-fr-gbs">' + c.mine.map( function ( m ) {
+					return '<article class="a-fr-gb is-mine">' + frGbWords( m ) + '<footer>' + face( ( me.p && me.p.avatar ) || '', B.name || '', 28 ) + '<span><strong>' + esc( unent( B.name || '' ) ) + '</strong><span class="muted small">' + esc( gentle( m.date ) ) + ( m.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + ' · ' + esc( _f( __( 'Waiting for %s\'s OK', 'stubli' ), first ) ) + '</span></span></footer>' + frGbActs( m ) + '</article>';
+				} ).join( '' ) + '</div>' : '' ) +
+				( fr.gbe && fr.gbe.msg ? '<p class="a-help" role="status">' + esc( fr.gbe.msg ) + '</p>' : '' ) +
 				( prof.on_break || ! /^https?:\/\//.test( gb ) ? '' : frGbSign( fid, gb, name, d ) );
 		}
 		if ( key === 'favourites' ) {
@@ -3614,7 +3731,7 @@
 			var wa = $( '[data-fr-week-all]' ); if ( wa ) { wa.addEventListener( 'click', function () { fr.week = false; fr.tab = 'all'; frRedraw( fid ); var nb = $( '[data-fr-tab="all"]' ); if ( nb ) { nb.focus(); } } ); }
 			$$( '[data-fr-jall]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { fr.jall = b.dataset.frJall === '1'; frRedraw( fid ); var nb = $( fr.jall ? '[data-fr-jall="0"]' : '[data-fr-jall="1"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); } );
 			$$( '[data-fr-lkind]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { fr.lkind = b.dataset.frLkind; frRedraw( fid ); var nb = $( '[data-fr-lkind="' + fr.lkind + '"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); } );
-			if ( key === 'guestbook' ) { bindGbSign( fid, frTabUrl( 'guestbook', d && d.site_url ) ); }
+			if ( key === 'guestbook' ) { bindGbSign( fid, frTabUrl( 'guestbook', d && d.site_url ) ); bindGbMine( fid, name ); }
 			var mb = $( '[data-fr-more]' ); if ( mb ) { mb.addEventListener( 'click', function () { frTabLoad( fid, key, true ); frRedraw( fid ); } ); }
 			$$( '[data-fr-tab-retry]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 				var k = b.dataset.frTabRetry;
@@ -3996,7 +4113,7 @@
 			'<h2 class="a-caps">' + ( gbk.entries.length === 1 ? __( '1 signature', 'stubli' ) : _f( __( '%s signatures', 'stubli' ), gbk.entries.length ) ) + '</h2>' +
 			( gbk.entries.length ? '<ul class="a-gbl" role="list">' + gbk.entries.map( function ( e ) {
 				return '<li class="a-gbl-item' + ( e.pinned ? ' is-pinned' : '' ) + '">' + ( e.pinned ? '<span class="a-gbl-pin">' + icon( 'pin', 13 ) + __( 'Pinned', 'stubli' ) + '</span>' : '' ) + '<p class="a-gbl-text">' + esc( unent( e.text ) ) + '</p>' +
-					'<div class="a-gbl-sig"><span><strong>' + esc( unent( e.author.name ) ) + '</strong><small class="muted">' + esc( hostOf( e.author.url ) ) + ' · ' + esc( gentle( e.date ) ) + '</small></span>' +
+					'<div class="a-gbl-sig"><span><strong>' + esc( unent( e.author.name ) ) + '</strong><small class="muted">' + esc( hostOf( e.author.url ) ) + ' · ' + esc( gentle( e.date ) ) + ( e.edited ? ' · ' + __( 'Edited', 'stubli' ) : '' ) + '</small></span>' +
 					'<button type="button" class="a-btn quiet" data-gb-pin="' + e.id + '" data-on="' + ( e.pinned ? 1 : 0 ) + '">' + icon( 'pin', 15 ) + ( e.pinned ? __( 'Unpin', 'stubli' ) : __( 'Pin', 'stubli' ) ) + '</button>' +
 					'<button type="button" class="a-btn quiet" data-gb-rm="' + e.id + '" aria-label="' + esc( _f( __( 'Remove the entry from %s', 'stubli' ), unent( e.author.name ) ) ) + '">' + __( 'Remove', 'stubli' ) + '</button></div></li>';
 			} ).join( '' ) + '</ul>' : '<p class="muted">' + __( 'No signatures yet. When friends sign from their own Stubli, their words appear here.', 'stubli' ) + '</p>' ) +

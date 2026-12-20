@@ -26,6 +26,9 @@ class Notes {
 	const POST_TYPE     = 'stubli_note';
 	const MAX_LENGTH    = 1000;
 	const GUEST_DAYS    = 90;
+
+	/** How long after sending a letter can still be changed (0.71.0, like Instagram's 15 minutes). */
+	const EDIT_WINDOW = 15 * MINUTE_IN_SECONDS;
 	const BLOCKED_GUEST = 'stubli_note_blocked';
 
 	/**
@@ -448,7 +451,7 @@ class Notes {
 		}
 		$res  = Demo::person( $to ) ? array(
 			'response' => array( 'code' => 200 ),
-			'body'     => '{"ok":true}',
+			'body'     => '{"ok":true,"edits":1}',
 		) : Rest::remote(
 			$to,
 			'/notes/in',
@@ -474,6 +477,10 @@ class Notes {
 		if ( ! $ok ) {
 			$msg = is_array( $body ) && ! empty( $body['message'] ) ? (string) $body['message'] : __( 'Their site didn\'t take the note just now. It may not have the latest Stubli yet. Try again later.', 'stubli' );
 			return new \WP_Error( 'stubli_note_not_sent', $msg, array( 'status' => 502 ) );
+		}
+		// Their Stubli keeps our letter's number, so a changed letter can find its copy there (0.71.0).
+		if ( ! empty( $body['edits'] ) ) {
+			update_post_meta( $id, '_stubli_edits', 1 );
 		}
 		if ( $reply ) {
 			update_post_meta( (int) $reply, '_stubli_replied', current_time( 'mysql', true ) );
@@ -504,6 +511,126 @@ class Notes {
 		) : null;
 	}
 
+	/**
+	 * Change a letter you sent, within EDIT_WINDOW of sending (0.71.0, Celestine 20 Dec). Their Stubli fetches the new
+	 * words from ours, the same way it fetched the letter, and replaces its copy; both copies say "Edited". The old
+	 * words aren't kept anywhere. Only letters to a Stubli that keeps our letter's number (0.71.0 or newer) can change.
+	 *
+	 * @param int    $id   Our letter.
+	 * @param string $text New words.
+	 * @return array|\WP_Error
+	 */
+	public static function edit( $id, $text ) {
+		$p = get_post( (int) $id );
+		if ( ! $p || self::POST_TYPE !== $p->post_type || 'out' !== get_post_meta( $p->ID, '_stubli_dir', true ) ) {
+			return new \WP_Error( 'stubli_not_found', __( 'That letter is already gone.', 'stubli' ), array( 'status' => 404 ) );
+		}
+		if ( ! self::can_edit( $p ) ) {
+			return new \WP_Error( 'stubli_too_late', __( 'This letter can no longer be changed. Write another one instead.', 'stubli' ), array( 'status' => 403 ) );
+		}
+		$text = self::clean_text( $text );
+		if ( is_wp_error( $text ) ) {
+			return $text;
+		}
+		if ( $text === (string) $p->post_content ) {
+			return array( 'letter' => self::shape( $p ), 'changed' => false );
+		}
+		$to    = (string) get_post_meta( $p->ID, '_stubli_site', true );
+		$old   = (string) $p->post_content;
+		$token = strtolower( wp_generate_password( 32, false ) );
+		self::set_words( $p->ID, $text );
+		update_post_meta( $p->ID, '_stubli_token', wp_hash( $token ) );
+		$res  = Demo::person( $to ) ? array(
+			'response' => array( 'code' => 200 ),
+			'body'     => '{"ok":true}',
+		) : Rest::remote(
+			$to,
+			'/notes/in',
+			array(
+				'method'  => 'POST',
+				'timeout' => 20,
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => wp_json_encode(
+					array(
+						'site'  => home_url( '/' ),
+						'id'    => (int) $p->ID,
+						'token' => $token,
+						'edit'  => 1,
+					)
+				),
+			)
+		);
+		delete_post_meta( $p->ID, '_stubli_token' );
+		$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+		$body = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
+		if ( $code < 200 || $code >= 300 || empty( $body['ok'] ) ) {
+			// Both copies keep saying the same thing: ours goes back to the words they have.
+			self::set_words( $p->ID, $old );
+			/* translators: %s: the other person's name */
+			return new \WP_Error( 'stubli_edit_not_sent', sprintf( __( '%s\'s Stubli didn\'t take the change just now, so the letter stays as it was. Try again in a moment.', 'stubli' ), self::name_of( $p ) ), array( 'status' => 502 ) );
+		}
+		update_post_meta( $p->ID, '_stubli_edited', time() );
+		return array( 'letter' => self::shape( get_post( $p->ID ) ), 'changed' => true );
+	}
+
+	/**
+	 * Can this letter we sent still be changed?
+	 *
+	 * @param \WP_Post $p Our letter.
+	 * @return bool
+	 */
+	public static function can_edit( \WP_Post $p ) {
+		return 'out' === get_post_meta( $p->ID, '_stubli_dir', true )
+			&& 'sent' === get_post_meta( $p->ID, '_stubli_state', true )
+			&& get_post_meta( $p->ID, '_stubli_edits', true )
+			&& time() < self::sent_at( $p ) + self::EDIT_WINDOW;
+	}
+
+	/**
+	 * When a letter was written, as a Unix time.
+	 *
+	 * @param \WP_Post $p Letter.
+	 * @return int
+	 */
+	private static function sent_at( \WP_Post $p ) {
+		return (int) strtotime( $p->post_date_gmt . ' UTC' );
+	}
+
+	/**
+	 * Put new words in a letter, keeping its date.
+	 *
+	 * @param int    $id   Letter.
+	 * @param string $text Words.
+	 */
+	private static function set_words( $id, $text ) {
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => (int) $id,
+					'post_title'   => wp_trim_words( $text, 8, '…' ),
+					'post_content' => $text,
+				)
+			)
+		);
+	}
+
+	/**
+	 * The other person's name on a letter, for wording (never a pronoun).
+	 *
+	 * @param \WP_Post $p Letter.
+	 * @return string
+	 */
+	private static function name_of( \WP_Post $p ) {
+		$n = self::shape( $p );
+		if ( 'out' === $n['dir'] ) {
+			$f = Follows::find_by_site( Follows::origin( $n['site'] ) . '/' );
+			if ( $f && ! empty( $f['name'] ) ) {
+				return wp_specialchars_decode( (string) $f['name'], ENT_QUOTES );
+			}
+		}
+		return '' !== $n['name'] ? $n['name'] : __( 'The other Stubli', 'stubli' );
+	}
+
 	/* ── Receiving ── */
 
 	/**
@@ -512,9 +639,10 @@ class Notes {
 	 * @param string $site  Sender's address.
 	 * @param int    $id    Their note ID.
 	 * @param string $token Proof token.
+	 * @param bool   $edit  True when the sender changed a letter it sent before (0.71.0).
 	 * @return array|\WP_Error
 	 */
-	public static function receive( $site, $id, $token ) {
+	public static function receive( $site, $id, $token, $edit = false ) {
 		$site  = esc_url_raw( (string) $site );
 		$token = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $token ) );
 		if ( ! $site || (int) $id < 1 || strlen( $token ) < 20 ) {
@@ -547,6 +675,9 @@ class Notes {
 		// Blocked sites get the same answer as everyone else, and nothing is kept.
 		if ( Moderation::is_blocked( $site ) ) {
 			return array( 'ok' => true );
+		}
+		if ( $edit ) {
+			return self::receive_edit( $origin, (int) $id, $data );
 		}
 		if ( ! self::under_limit( 'site_' . md5( $origin ), 20, DAY_IN_SECONDS ) ) {
 			return new \WP_Error( 'stubli_note_limit', __( 'That\'s a lot of notes for one day. Try again tomorrow.', 'stubli' ), array( 'status' => 429 ) );
@@ -583,6 +714,8 @@ class Notes {
 						'_stubli_avatar' => esc_url_raw( (string) ( $data['avatar'] ?? '' ) ),
 						'_stubli_state'  => $state,
 						'_stubli_prompt' => $quote ? wp_json_encode( $quote ) : '',
+						// Their number for the letter, so a change they make later finds this copy (0.71.0).
+						'_stubli_their'  => (int) $id,
 					),
 				)
 			),
@@ -598,7 +731,43 @@ class Notes {
 		return array(
 			'ok'    => true,
 			'state' => $state,
+			// Tells the sender this Stubli can take a changed letter (0.71.0).
+			'edits' => 1,
 		);
+	}
+
+	/**
+	 * The sender changed a letter: replace our copy's words (0.71.0). Nobody's phone buzzes for a change, and the
+	 * letter keeps its place and its read or unread state. A letter we no longer have stays gone.
+	 *
+	 * @param string $origin Sender's site, already checked.
+	 * @param int    $their  Their number for the letter.
+	 * @param array  $data   What their site answered.
+	 * @return array|\WP_Error
+	 */
+	private static function receive_edit( $origin, $their, array $data ) {
+		$text = self::clean_text( $data['text'] ?? '' );
+		if ( is_wp_error( $text ) ) {
+			return $text;
+		}
+		$ids = get_posts(
+			array(
+				'post_type'      => self::POST_TYPE,
+				'post_status'    => 'private',
+				'posts_per_page' => 20,
+				'fields'         => 'ids',
+				'meta_key'       => '_stubli_their', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => (int) $their, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		foreach ( $ids as $mine ) {
+			if ( 'in' === get_post_meta( $mine, '_stubli_dir', true ) && Follows::origin( (string) get_post_meta( $mine, '_stubli_site', true ) ) === $origin ) {
+				self::set_words( $mine, $text );
+				update_post_meta( $mine, '_stubli_edited', time() );
+				return array( 'ok' => true );
+			}
+		}
+		return new \WP_Error( 'stubli_note_gone', 'That letter isn\'t here any more.', array( 'status' => 404 ) );
 	}
 
 	/**
@@ -761,7 +930,8 @@ class Notes {
 	public static function shape( \WP_Post $p ) {
 		$quote = json_decode( (string) get_post_meta( $p->ID, '_stubli_prompt', true ), true );
 		$site  = (string) get_post_meta( $p->ID, '_stubli_site', true );
-		$name  = (string) get_post_meta( $p->ID, '_stubli_name', true );
+		$name   = (string) get_post_meta( $p->ID, '_stubli_name', true );
+		$edited = (int) get_post_meta( $p->ID, '_stubli_edited', true );
 		return array(
 			'id'      => (int) $p->ID,
 			'dir'     => (string) get_post_meta( $p->ID, '_stubli_dir', true ),
@@ -775,6 +945,9 @@ class Notes {
 			'prompt'  => is_array( $quote ) ? $quote : null,
 			'replied' => (bool) get_post_meta( $p->ID, '_stubli_replied', true ),
 			'date'    => gmdate( 'c', (int) strtotime( $p->post_date_gmt . ' UTC' ) ),
+			// Changed after sending (0.71.0): when, or ''. And until when you can still change your own.
+			'edited'  => $edited ? gmdate( 'c', $edited ) : '',
+			'edit_by' => self::can_edit( $p ) ? gmdate( 'c', self::sent_at( $p ) + self::EDIT_WINDOW ) : '',
 		);
 	}
 
@@ -1042,6 +1215,17 @@ class Notes {
 			)
 		);
 		Rest::register(
+			'/letters/(?P<id>\d+)',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => static function ( \WP_REST_Request $r ) {
+					$res = self::edit( (int) $r['id'], (string) $r['text'] );
+					return is_wp_error( $res ) ? $res : rest_ensure_response( $res );
+				},
+				'permission_callback' => array( Rest::class, 'is_owner' ),
+			)
+		);
+		Rest::register(
 			'/notes/send',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -1057,7 +1241,7 @@ class Notes {
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => static function ( \WP_REST_Request $r ) {
-					$res = self::receive( (string) $r['site'], (int) $r['id'], (string) $r['token'] );
+					$res = self::receive( (string) $r['site'], (int) $r['id'], (string) $r['token'], ! empty( $r['edit'] ) );
 					return is_wp_error( $res ) ? $res : rest_ensure_response( $res );
 				},
 				'permission_callback' => '__return_true', // Proven by fetching the note back from the sender.
