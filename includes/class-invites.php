@@ -169,6 +169,8 @@ class Invites {
 		$all[ self::key( $token ) ]['used_by']   = Follows::origin( $site );
 		$all[ self::key( $token ) ]['used_at']   = time();
 		update_option( self::OPTION, $all, false );
+		// Tell the inviter their friend has arrived, with Say hello (0.73.0).
+		Tell::friend_joined( $follow );
 		return array(
 			'followed' => true,
 			'name'     => Posts::site_name(),

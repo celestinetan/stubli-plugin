@@ -498,6 +498,9 @@ class Setup {
 			'accents'   => $accents,
 			'mode'      => self::mode(),
 			'digest'    => (string) get_option( 'stubli_digest_time', '08:00' ),
+			// The summary by email starts ticked for a new Stubli (0.73.0, Celestine 20 Dec); a choice made before stays.
+			'email'     => (bool) get_option( 'stubli_digest_email', 1 ),
+			'address'   => (string) get_option( 'admin_email' ),
 			'hidden'    => ! get_option( 'blog_public', 1 ) || ! get_option( 'stubli_setup_done' ),
 			'block_ai'  => (bool) get_option( 'stubli_block_ai', 1 ),
 			'hello'     => (bool) get_option( 'stubli_hello' ),
@@ -582,6 +585,9 @@ class Setup {
 		if ( array_key_exists( 'digest', $c ) ) {
 			Settings::update( array( 'digest_time' => $c['digest'] ) );
 		}
+		if ( array_key_exists( 'digest_email', $c ) ) {
+			Settings::update( array( 'digest_email' => $c['digest_email'] ) );
+		}
 		if ( array_key_exists( 'step', $c ) ) {
 			update_option( 'stubli_setup_step', max( 0, min( 4, (int) $c['step'] ) ), false );
 		}
@@ -590,6 +596,8 @@ class Setup {
 				// The owner was told on the last step: replies from other sites need comments open.
 				update_option( 'default_comment_status', 'open' );
 				update_option( 'comment_registration', 0 );
+				// A new Stubli (0.73.0): the first time the app opens from the Home Screen, it offers phone notifications once.
+				update_option( 'stubli_ask_push', 1, false );
 			}
 			update_option( 'stubli_setup_done', 1 );
 			delete_option( 'stubli_setup_step' );

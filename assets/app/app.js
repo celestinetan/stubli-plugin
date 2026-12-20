@@ -2478,9 +2478,11 @@
 					'<button type="button" class="a-btn" data-ds-on' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' +
 				// Said plainly (0.67.1, audit B5): with notifications on, letters and Library requests come as they arrive.
 				( ds.on ? '<label class="a-check"><span><strong>' + __( 'Letters on this phone', 'stubli' ) + '</strong><span class="muted small">' + __( 'A notification for each letter, as it arrives.', 'stubli' ) + '</span></span><input type="checkbox" data-ds-letters' + ( ! ds.info || ds.info.letters !== false ? ' checked' : '' ) + '></label>' +
+					// Comments from your people as they come (0.73.0), with their own switch like letters.
+					'<label class="a-check"><span><strong>' + __( 'Comments on this phone', 'stubli' ) + '</strong><span class="muted small">' + __( 'A notification when someone you follow comments or signs your guest book.', 'stubli' ) + '</span></span><input type="checkbox" data-ds-comments' + ( ! ds.info || ds.info.comments !== false ? ' checked' : '' ) + '></label>' +
 					'<p class="muted small">' + __( 'Library requests and answers also arrive as they come.', 'stubli' ) + '</p>' : '' );
 		}
-		return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) ) + helpLink( 'reading-and-following/daily-summary', __( 'the daily summary', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
+		return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) ) + helpLink( 'reading-and-following/daily-summary', __( 'the daily summary', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Once a day, at the time you pick, for new posts from your people. Comments and letters from people you follow arrive as they are written. Never one per post.', 'stubli' ) + '</p>' ) +
 			( '<label class="a-label" for="a-ds-time" style="margin-top:4px">' + __( 'Time', 'stubli' ) + '</label><select id="a-ds-time" class="a-field a-su-select" data-ds-time>' ) + timeOptions( i.time ) + '</select>' +
 			( '<p class="a-label">' + __( 'On your phone', 'stubli' ) + '</p>' ) + phone +
 			( '<label class="a-check"><span><strong>' + __( 'Also by email', 'stubli' ) + '</strong><span class="muted small">' + _f( __( 'To %s. Handy if notifications don\'t reach you.', 'stubli' ), esc( i.address ) ) ) + '</span></span><input type="checkbox" data-ds-email' + ( i.email ? ' checked' : '' ) + '></label>' +
@@ -2490,11 +2492,15 @@
 		var m = function ( t ) { ds.msg = t; var e = $( '[data-ds-msg]' ); if ( e ) { e.textContent = t; } };
 		var tm = $( '[data-ds-time]' ); if ( tm ) { tm.addEventListener( 'change', function () { send( 'POST', 'settings', { digest_time: tm.value } ).then( function () { ds.info.time = tm.value; m( _f( __( 'Saved. It arrives around %s when something is new.', 'stubli' ), tm.value ) ); }, function ( e ) { m( e.message ); } ); } ); }
 		var em = $( '[data-ds-email]' ); if ( em ) { em.addEventListener( 'change', function () { send( 'POST', 'settings', { digest_email: em.checked } ).then( function () { ds.info.email = em.checked; m( em.checked ? __( 'Email is on.', 'stubli' ) : __( 'Email is off.', 'stubli' ) ); }, function ( e ) { em.checked = ! em.checked; m( e.message ); } ); } ); }
-		var on = $( '[data-ds-on]' ); if ( on ) { on.addEventListener( 'click', function () { ds.busy = true; ds.msg = ''; rerender(); enablePush().then( function () { ds.busy = false; ds.msg = __( 'On. Your summary arrives on this phone once a day, when something is new, and letters as they come.', 'stubli' ); rerender(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); rerender(); } ); } ); }
+		var on = $( '[data-ds-on]' ); if ( on ) { on.addEventListener( 'click', function () { ds.busy = true; ds.msg = ''; rerender(); enablePush().then( function () { ds.busy = false; ds.msg = __( 'On. Your summary arrives on this phone once a day, when something is new, and letters and comments from your people as they come.', 'stubli' ); rerender(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); rerender(); } ); } ); }
 		var off = $( '[data-ds-off]' ); if ( off ) { off.addEventListener( 'click', function () { ds.busy = true; rerender(); disablePush().then( function () { ds.busy = false; ds.msg = __( 'Off for this phone.', 'stubli' ); rerender(); }, function () { ds.busy = false; rerender(); } ); } ); }
 		var lw = $( '[data-ds-letters]' ); if ( lw ) { lw.addEventListener( 'change', function () {
 			lw.disabled = true;
 			send( 'POST', 'push/letters', { endpoint: ds.ep, on: lw.checked } ).then( function ( r ) { lw.disabled = false; ds.info.letters = !! r.letters; m( r.letters ? __( 'Letters will arrive on this phone.', 'stubli' ) : __( 'Letters won\'t arrive on this phone. They still wait in Letters.', 'stubli' ) ); }, function ( e ) { lw.disabled = false; lw.checked = ! lw.checked; m( e.message ); } );
+		} ); }
+		var cw = $( '[data-ds-comments]' ); if ( cw ) { cw.addEventListener( 'change', function () {
+			cw.disabled = true;
+			send( 'POST', 'push/comments', { endpoint: ds.ep, on: cw.checked } ).then( function ( r ) { cw.disabled = false; ds.info.comments = !! r.comments; m( r.comments ? __( 'Comments from your people will arrive on this phone.', 'stubli' ) : __( 'Comments won\'t arrive on this phone. They\'re still in your daily summary.', 'stubli' ) ); }, function ( e ) { cw.disabled = false; cw.checked = ! cw.checked; m( e.message ); } );
 		} ); }
 		var te = $( '[data-ds-test]' ); if ( te ) { te.addEventListener( 'click', function () { te.disabled = true; send( 'POST', 'push/test', {} ).then( function ( r ) { te.disabled = false; m( r.sent ? __( 'Sent. It should appear in a moment.', 'stubli' ) : __( 'Your phone\'s notification service didn\'t accept it. Turn it off and on again.', 'stubli' ) ); }, function ( e ) { te.disabled = false; m( e.message ); } ); } ); }
 	}
@@ -2621,6 +2627,57 @@
 					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>' ) ) + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
 			} ).join( '' ) + '</ul><button type="button" class="a-text-btn a-fd-hide" data-fd-hide>' + __( 'Hide this', 'stubli' ) + '</button></section>';
 	}
+	/* ── Closing the loop (0.73.0): a friend has joined by your invite, and the once-only notifications question ── */
+	function joinedCards() {
+		return ( B.joined || [] ).map( function ( j ) {
+			var o = originOf( j.site );
+			return '<section class="a-card a-joined" aria-label="' + esc( _f( __( '%s has made a Stubli', 'stubli' ), j.name ) ) + '"><div class="a-joined-who">' + face( j.avatar, j.name, 44 ) +
+				'<p>' + esc( _f( __( '%s has made a Stubli. You follow each other now.', 'stubli' ), j.name ) ) + '</p></div>' +
+				'<div class="a-actions"><a class="a-btn" href="#letters/' + encodeURIComponent( o ) + '/write" data-joined-done="' + esc( j.site ) + '">' + __( 'Say hello', 'stubli' ) + '</a><button type="button" class="a-text-btn" data-joined-done="' + esc( j.site ) + '">' + __( 'Close', 'stubli' ) + '</button></div></section>';
+		} ).join( '' );
+	}
+	// Offered once on each phone, the first time a new Stubli opens from the Home Screen, where phones allow notifications.
+	var pa = { busy: false, msg: '', checked: false };
+	function pushAskWanted() { return !! B.askPush && B.setupDone && isStandalone() && pushSupported() && ! store.get( 'stubli-push-asked' ) && ( ! ds.loaded || ! ds.on ); }
+	function pushAskCard() {
+		if ( ! pushAskWanted() ) { return pa.msg ? '<section class="a-card a-push-ask"><p role="status">' + esc( pa.msg ) + '</p></section>' : ''; }
+		if ( ! pa.checked ) {
+			// Whether this phone already has them on is known only after asking the phone; Home is drawn again then.
+			pa.checked = true;
+			loadSummary().then( function () { if ( location.hash === '' || location.hash === '#home' ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } } );
+			return '';
+		}
+		if ( ! ds.loaded ) { return ''; }
+		return '<section class="a-card a-push-ask" aria-labelledby="a-pa-h"><h2 id="a-pa-h">' + __( 'Shall Stubli tell this phone when a friend writes to you?', 'stubli' ) + '</h2>' +
+			'<div class="a-actions"><button type="button" class="a-btn" data-pa-yes' + ( pa.busy ? ' disabled' : '' ) + '>' + ( pa.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Yes, tell me', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-pa-no' + ( pa.busy ? ' disabled' : '' ) + '>' + __( 'Not now', 'stubli' ) + '</button></div></section>';
+	}
+	function bindLoop() {
+		$$( '[data-joined-done]' ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				var site = b.dataset.joinedDone;
+				B.joined = ( B.joined || [] ).filter( function ( j ) { return j.site !== site; } );
+				send( 'POST', 'joined/done', { site: site } ).catch( function () {} );
+				if ( b.tagName === 'BUTTON' ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); }
+			} );
+		} );
+		var again = function () { if ( location.hash === '' || location.hash === '#home' ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } };
+		var no = $( '[data-pa-no]' ); if ( no ) { no.addEventListener( 'click', function () { store.set( 'stubli-push-asked', '1' ); pa.msg = ''; again(); } ); }
+		var yes = $( '[data-pa-yes]' );
+		if ( yes ) {
+			yes.addEventListener( 'click', function () {
+				pa.busy = true; again();
+				enablePush().then( function () {
+					store.set( 'stubli-push-asked', '1' ); pa.busy = false;
+					pa.msg = __( 'On. Your summary arrives on this phone once a day, when something is new, and letters and comments from your people as they come.', 'stubli' );
+					again();
+				}, function ( e ) {
+					store.set( 'stubli-push-asked', '1' ); pa.busy = false;
+					pa.msg = ( e && e.message ) || __( 'That didn\'t work. You can try again later in You → Settings and more → Daily summary.', 'stubli' );
+					again();
+				} );
+			} );
+		}
+	}
 	/* ── Support Stubli, once: about four weeks after setup, until Support Stubli or Not now (0.72.0) ── */
 	function supportNoteCard() {
 		if ( ! B.supportNote || B.firstDay ) { return ''; }
@@ -2667,8 +2724,8 @@
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
 			'<h1 class="a-greet a-greet-sky">' + sky( 36 ) + '<span>' + esc( greeting() ) + '</span></h1>' + ( sub ? '<p class="muted" style="margin:-2px 0 14px">' + esc( sub ) + '</p>' : '' ) +
-			setupCard() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
-		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote();
+			setupCard() + pushAskCard() + joinedCards() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
+		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote(); bindLoop();
 		var fr = $( '[data-feed-retry]' ); if ( fr ) { fr.addEventListener( 'click', retryFeed ); }
 		$$( '[data-list]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.list = b.dataset.list; loadFeed( true ).then( renderHome ); } ); } );
 		var older = $( '[data-older]' );
@@ -5113,10 +5170,12 @@
 			for ( var h = 6; h <= 22; h++ ) { times.push( ( h < 10 ? '0' : '' ) + h + ':00' ); }
 			if ( times.indexOf( d.digest ) < 0 ) { times.push( d.digest ); times.sort(); }
 			body = ( '<h2 class="a-su-title">' + __( 'You\'re ready', 'stubli' ) + '</h2><p class="muted">' + __( 'A few last choices, then your feed.', 'stubli' ) + '</p>' ) +
-				( '<label class="a-label" for="a-su-dig">' + __( 'Your daily summary', 'stubli' ) + '</label><p class="muted" style="margin:0 0 8px">' + __( 'Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post.', 'stubli' ) + '</p>' ) +
+				( '<label class="a-label" for="a-su-dig">' + __( 'Your daily summary', 'stubli' ) + '</label><p class="muted" style="margin:0 0 8px">' + __( 'Once a day, at the time you pick, for new posts from your people. Comments and letters from people you follow arrive as they are written. Never one per post.', 'stubli' ) + '</p>' ) +
 				'<select id="a-su-dig" class="a-field a-su-select" data-su-dig>' + times.map( function ( t ) { return '<option' + ( t === d.digest ? ' selected' : '' ) + '>' + t + '</option>'; } ).join( '' ) + '</select>' +
 				( pushSupported() && ! iosNeedsInstall() ? '<div class="a-actions" style="margin-top:10px">' + ( ds.on ? '<p class="a-ds-status">' + icon( 'check', 16 ) + ( __( 'It will arrive on this phone', 'stubli' ) + '</p>' ) : '<button type="button" class="a-btn quiet" data-su-push' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' : ( '<p class="a-help">' + __( 'You can turn on phone notifications later in You → Settings and more → Daily summary.', 'stubli' ) + '</p>' ) ) +
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +
+				// Email starts ticked for a new Stubli (0.73.0), so nobody leaves setup without one reminder that works.
+				( '<label class="a-check"><span><strong>' + __( 'Email me my summary too', 'stubli' ) + '</strong><span class="muted small">' + __( 'At most one a day, and only when something is new.', 'stubli' ) + ( d.address ? ' ' + esc( _f( __( 'To %s.', 'stubli' ), d.address ) ) : '' ) + '</span></span><input type="checkbox" data-su-email' ) + ( d.email !== false ? ' checked' : '' ) + '></label>' +
 				( isStandalone() ? '' : ( '<p class="a-label">' + __( 'Put Stubli on your home screen', 'stubli' ) + '</p><div class="a-su-hs"><section' ) + ( ios ? ' class="is-you"' : '' ) + ( '><strong>iPhone</strong><p class="muted">' + __( 'In Safari, tap ⋯, then Share, then', 'stubli' ) + ' <strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>.</p></section><section' ) + ( /android/i.test( navigator.userAgent ) ? ' class="is-you"' : '' ) + ( '><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + __( 'Open the browser menu ⋮, then', 'stubli' ) + ' <strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong> or <strong>' + __( 'Install app', 'stubli' ) + '</strong>.</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
 				( '<p class="a-label">' + __( 'Your site', 'stubli' ) + '</p>' ) +
 				( '<label class="a-check"><span><strong>' + __( 'Keep my site out of search engines', 'stubli' ) + '</strong><span class="muted small">' + __( 'Google and others won\'t list it. Friends still find you through Stubli.', 'stubli' ) + '</span></span><input type="checkbox" data-su-hidden' ) + ( d.hidden ? ' checked' : '' ) + '></label>' +
@@ -5264,6 +5323,7 @@
 		} else {
 			var dig = $( '[data-su-dig]' );
 			dig.addEventListener( 'change', function () { d.digest = dig.value; } );
+			var sem = $( '[data-su-email]' ); if ( sem ) { sem.addEventListener( 'change', function () { d.email = sem.checked; } ); }
 			var hid = $( '[data-su-hidden]' ), ai = $( '[data-su-ai]' );
 			hid.addEventListener( 'change', function () { d.hidden = hid.checked; } );
 			ai.addEventListener( 'change', function () { d.block_ai = ai.checked; } );
@@ -5278,7 +5338,7 @@
 			}
 			next.addEventListener( 'click', function () {
 				var finish = function () {
-					setupSave( { digest: d.digest, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, done: true } ).then( function () { su.helperFail = ''; B.setupDone = true; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = '#home'; } );
+					setupSave( { digest: d.digest, digest_email: d.email !== false, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, done: true } ).then( function () { su.helperFail = ''; B.setupDone = true; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = '#home'; } );
 				};
 				if ( d.helper === 'active' || su.helperFail ) { return finish(); }
 				// Add the Webmention plugin (from WordPress.org) so comments can travel between sites.

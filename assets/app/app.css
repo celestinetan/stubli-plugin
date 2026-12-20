@@ -742,6 +742,14 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 @keyframes a-sheet-in { from { transform: translate(-50%, 100%); } }
 @media (prefers-reduced-motion: reduce) { .a-sheet { animation: none; } }
 
+/* Closing the loop (0.73.0): a friend has joined; the once-only notifications question. */
+.a-joined-who { display: flex; align-items: center; gap: 12px; }
+.a-joined-who p { margin: 0; }
+.a-joined-who img, .a-joined-who .a-av { flex: none; border-radius: 50%; object-fit: cover; }
+.a-joined .a-actions, .a-push-ask .a-actions { margin-top: 12px; }
+.a-push-ask h2 { margin: 0; font-size: 1.05rem; line-height: 1.35; }
+.a-push-ask p { margin: 0; }
+
 /* Your first day */
 .a-fd { padding-bottom: 8px; }
 .a-fd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

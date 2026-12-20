@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.72.0
+Stable tag: 0.73.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,7 +96,7 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 * **Find in Libraries (only when you search).** Your site asks the Stubli sites of the people you follow (with their friend key, if they gave you one) and of the people they follow publicly for their Library, and searches it on your site. Those sites see your site's address, never what you searched for. Your site keeps each answer for an hour.
 * **Moving your Stubli (only when you paste a move link).** Your new site downloads your posts, photos, videos, journal, guest book, Library, people and settings from your old site, using the move link you made there. The link works for 7 days and only for that.
 * **Open Library (only when you add a book to your Library by its barcode or ISBN, or tap Pick a cover from Open Library).** Your site asks Open Library (openlibrary.org, run by the Internet Archive) for the book's title, author, year and cover, sending only the book's ISBN, or, to pick a cover, the title and author you typed. While you choose, your own browser shows the covers straight from covers.openlibrary.org. Your site keeps a copy of the cover you pick in your media, so visitors load it from your site, never from Open Library. Privacy: https://archive.org/about/terms.php
-* **Phone notifications (only if you turn them on).** The daily summary, letters and Library requests are sent through your phone browser's own push service (for example Apple, Google or Mozilla), encrypted end to end so the service can't read them.
+* **Phone notifications (only if you turn them on).** The daily summary, letters, comments from people you follow and Library requests are sent through your phone browser's own push service (for example Apple, Google or Mozilla), encrypted end to end so the service can't read them.
 
 == Screenshots ==
 
@@ -111,6 +111,11 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.73.0 =
+* Comments and guest book entries from people you follow now arrive on your phone as they are written, by name: "Anna commented on your photo". New posts stay in the daily summary, and comments from strangers still wait quietly for your OK. A new "Comments on this phone" switch turns them off for one phone.
+* When a friend sets up their Stubli with your invite, you're told, with a Say hello button that opens a letter to them.
+* New Stublis: the email summary starts ticked in setup (one tap to untick), and the first time the app opens from the Home Screen it asks once whether to send notifications to that phone.
 
 = 0.72.0 =
 * Support Stubli has its own card in Settings and more, in place of the small line at the bottom.
@@ -154,9 +159,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.64.0 =
 * Library: add a skill, like bike repairs, next to your books and tools. People you follow back can ask you for help from their app. You answer in What's new and agree the rest in Letters. A skill is never lent, so there's nothing to give back.
-
-= 0.63.2 =
-* Settings → Stubli offers to turn on automatic updates when they're off, so you always have the newest fixes. One tap turns them on; Not now hides the reminder for 90 days.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

@@ -7056,14 +7056,6 @@ msgid "Library requests and answers also arrive as they come."
 msgstr ""
 
 #: 0.67.1
-msgid "Once a day, at the time you pick, and only when something is new: comments, guest book entries and new posts from your people. Never one per post."
-msgstr ""
-
-#: 0.67.1
-msgid "On. Your summary arrives on this phone once a day, when something is new, and letters as they come."
-msgstr ""
-
-#: 0.67.1
 msgid "Letters will arrive on this phone."
 msgstr ""
 
@@ -7146,4 +7138,99 @@ msgstr ""
 
 #: assets/app/app.js
 msgid "This note shows once. A gift unlocks nothing: every Stubli is the same for everyone."
+msgstr ""
+
+#. translators: %s: a person's name
+#: includes/class-tell.php:106
+#, php-format
+msgid "%s signed your guest book"
+msgstr ""
+
+#: includes/class-tell.php:115
+#, php-format
+msgid "%s commented on your journal entry"
+msgstr ""
+
+#: includes/class-tell.php:117
+#, php-format
+msgid "%s commented on your photo"
+msgstr ""
+
+#. translators: %s: a person's name
+#: includes/class-tell.php:170
+#: assets/app/app.js:2634
+#, js-format,php-format
+msgid "%s has made a Stubli"
+msgstr ""
+
+#: includes/class-tell.php:171
+msgid "You follow each other now. Say hello?"
+msgstr ""
+
+#: assets/app/app.js:1967
+#, js-format
+msgid "To %s"
+msgstr ""
+
+#: assets/app/app.js:1994
+#: assets/app/app.js:1997
+#: assets/app/app.js:2787
+#: assets/app/app.js:3199
+msgid "Unfollow"
+msgstr ""
+
+#: assets/app/app.js:2482
+msgid "Comments on this phone"
+msgstr ""
+
+#: assets/app/app.js:2482
+msgid "A notification when someone you follow comments or signs your guest book."
+msgstr ""
+
+#: assets/app/app.js:2485
+#: assets/app/app.js:5173
+msgid "Once a day, at the time you pick, for new posts from your people. Comments and letters from people you follow arrive as they are written. Never one per post."
+msgstr ""
+
+#: assets/app/app.js:2495
+#: assets/app/app.js:2671
+msgid "On. Your summary arrives on this phone once a day, when something is new, and letters and comments from your people as they come."
+msgstr ""
+
+#: assets/app/app.js:2503
+msgid "Comments from your people will arrive on this phone."
+msgstr ""
+
+#: assets/app/app.js:2503
+msgid "Comments won't arrive on this phone. They're still in your daily summary."
+msgstr ""
+
+#: assets/app/app.js:2635
+#, js-format
+msgid "%s has made a Stubli. You follow each other now."
+msgstr ""
+
+#: assets/app/app.js:2636
+msgid "Say hello"
+msgstr ""
+
+#: assets/app/app.js:2651
+msgid "Shall Stubli tell this phone when a friend writes to you?"
+msgstr ""
+
+#: assets/app/app.js:2652
+msgid "Yes, tell me"
+msgstr ""
+
+#: assets/app/app.js:5178
+msgid "Email me my summary too"
+msgstr ""
+
+#: assets/app/app.js:5178
+msgid "At most one a day, and only when something is new."
+msgstr ""
+
+#: assets/app/app.js:5178
+#, js-format
+msgid "To %s."
 msgstr ""

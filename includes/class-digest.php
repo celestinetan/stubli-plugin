@@ -2,7 +2,8 @@
 /**
  * The daily summary (DESIGN §12): once a day, at the time the owner
  * picks, and only when something is new. Letters (unless turned off for a
- * phone) and Library requests are sent as they come (0.67.1, audit B5). Sent to the installed app as a
+ * phone) and Library requests are sent as they come (0.67.1, audit B5), and so are comments and
+ * guest book entries from people you follow (0.73.0, class-tell.php). Sent to the installed app as a
  * phone notification (Web Push), with email as the fallback.
  *
  * Web Push is implemented here without outside libraries: VAPID (RFC 8292)
@@ -40,7 +41,10 @@ class Digest {
 	 * Counts for the summary.
 	 *
 	 * @param int $since Unix time.
-	 * @return array { waiting, comments, guestbook, posts, people[] }.
+	 * Comments and guest book entries a phone was already told about (0.73.0) are counted apart, in
+	 * told_comments and told_guestbook, so the phone's summary doesn't repeat them; the email still has them.
+	 *
+	 * @return array { waiting, comments, guestbook, told_comments, told_guestbook, posts, people[] }.
 	 */
 	public static function summary( $since ) {
 		global $wpdb;
@@ -51,6 +55,8 @@ class Digest {
 			'waiting'   => 0,
 			'comments'  => 0,
 			'guestbook' => 0,
+			'told_comments'  => 0,
+			'told_guestbook' => 0,
 			'posts'     => 0,
 			'people'    => array(),
 		);
@@ -69,10 +75,9 @@ class Digest {
 				if ( ! get_comment_meta( $c->comment_ID, 'stubli_later', true ) ) {
 					++$out['waiting'];
 				}
-			} elseif ( (int) $c->comment_post_ID === (int) $guestbook ) {
-				++$out['guestbook'];
 			} else {
-				++$out['comments'];
+				$told = get_comment_meta( $c->comment_ID, Tell::TOLD, true ) ? 'told_' : '';
+				++$out[ $told . ( (int) $c->comment_post_ID === (int) $guestbook ? 'guestbook' : 'comments' ) ];
 			}
 		}
 		$items = Install::items_table();
@@ -93,6 +98,10 @@ class Digest {
 	 * @return array { title, body, url } or empty array.
 	 */
 	public static function message( array $s ) {
+		$s    += array(
+			'told_comments'  => 0,
+			'told_guestbook' => 0,
+		);
 		$lines = array();
 		if ( $s['waiting'] ) {
 			/* translators: %d: number */
@@ -154,16 +163,33 @@ class Digest {
 			),
 			false
 		);
-		$msg = self::message( self::summary( $since ) );
-		if ( ! $msg ) {
+		$sum = self::summary( $since );
+		// The email tells everything new; a phone already heard about comments from your people as they came (0.73.0).
+		$all = self::message( self::with_told( $sum ) );
+		if ( ! $all ) {
 			return 'nothing new';
 		}
-		$pushed = self::push_all( $msg + self::daily_tag() );
+		$msg    = self::message( $sum );
+		$pushed = $msg ? self::push_all( $msg + self::daily_tag() ) : 0;
 		$mailed = false;
 		if ( Settings::get()['digest_email'] ) {
-			$mailed = self::email( $msg );
+			$mailed = self::email( $all );
 		}
 		return sprintf( 'pushed %d, email %s', $pushed, $mailed ? 'yes' : 'no' );
+	}
+
+	/**
+	 * The summary with the comments that phones were already told about counted back in (for email).
+	 *
+	 * @param array $s Summary.
+	 * @return array
+	 */
+	public static function with_told( array $s ) {
+		$s['comments']      += (int) ( $s['told_comments'] ?? 0 );
+		$s['guestbook']     += (int) ( $s['told_guestbook'] ?? 0 );
+		$s['told_comments']  = 0;
+		$s['told_guestbook'] = 0;
+		return $s;
 	}
 
 	/**
@@ -427,6 +453,10 @@ class Digest {
 			if ( 'letter' === ( $msg['kind'] ?? '' ) && isset( $sub['letters'] ) && ! $sub['letters'] ) {
 				continue;
 			}
+			// "Comments on this phone" (0.73.0): the same, for comments and guest book entries from your people.
+			if ( 'comment' === ( $msg['kind'] ?? '' ) && isset( $sub['comments'] ) && ! $sub['comments'] ) {
+				continue;
+			}
 			$code = self::push( $sub, $msg );
 			if ( $code >= 200 && $code < 300 ) {
 				++$ok;
@@ -469,6 +499,7 @@ class Digest {
 								'key'     => $v ? $v['public'] : '',
 								// "Letters on this phone": on unless this phone turned it off (0.67.1).
 								'letters' => ! $mine || ! isset( $mine['letters'] ) || (bool) $mine['letters'],
+								'comments' => ! $mine || ! isset( $mine['comments'] ) || (bool) $mine['comments'],
 								'devices' => count( (array) get_option( self::SUBS, array() ) ),
 								'time'    => Settings::get()['digest_time'],
 								'email'   => Settings::get()['digest_email'],
@@ -495,6 +526,7 @@ class Digest {
 							'device'   => mb_substr( sanitize_text_field( (string) $r['device'] ), 0, 60 ),
 							'since'    => time(),
 							'letters'  => ! isset( $was['letters'] ) || (bool) $was['letters'],
+							'comments' => ! isset( $was['comments'] ) || (bool) $was['comments'],
 						);
 						update_option( self::SUBS, array_slice( $subs, -self::MAX_SUBS, null, true ), false );
 						return rest_ensure_response( array( 'devices' => count( $subs ) ) );
@@ -513,29 +545,32 @@ class Digest {
 				),
 			)
 		);
-		Rest::register(
-			'/push/letters',
-			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => static function ( \WP_REST_Request $r ) {
-					$subs = (array) get_option( self::SUBS, array() );
-					$key  = md5( esc_url_raw( (string) $r['endpoint'] ) );
-					if ( ! isset( $subs[ $key ] ) ) {
-						return new \WP_Error( 'stubli_push', __( 'Notifications aren\'t on for this phone yet.', 'stubli' ), array( 'status' => 404 ) );
-					}
-					$subs[ $key ]['letters'] = rest_sanitize_boolean( $r['on'] );
-					update_option( self::SUBS, $subs, false );
-					return rest_ensure_response( array( 'letters' => $subs[ $key ]['letters'] ) );
-				},
-				'permission_callback' => $owner,
-			)
-		);
+		// One switch per phone for each kind that comes as it arrives: letters (0.67.1) and comments (0.73.0).
+		foreach ( array( 'letters', 'comments' ) as $what ) {
+			Rest::register(
+				'/push/' . $what,
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => static function ( \WP_REST_Request $r ) use ( $what ) {
+						$subs = (array) get_option( self::SUBS, array() );
+						$key  = md5( esc_url_raw( (string) $r['endpoint'] ) );
+						if ( ! isset( $subs[ $key ] ) ) {
+							return new \WP_Error( 'stubli_push', __( 'Notifications aren\'t on for this phone yet.', 'stubli' ), array( 'status' => 404 ) );
+						}
+						$subs[ $key ][ $what ] = rest_sanitize_boolean( $r['on'] );
+						update_option( self::SUBS, $subs, false );
+						return rest_ensure_response( array( $what => $subs[ $key ][ $what ] ) );
+					},
+					'permission_callback' => $owner,
+				)
+			);
+		}
 		Rest::register(
 			'/push/test',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => static function () {
-					$msg = self::message( self::summary( time() - DAY_IN_SECONDS ) );
+					$msg = self::message( self::with_told( self::summary( time() - DAY_IN_SECONDS ) ) );
 					if ( ! $msg ) {
 						$msg = array(
 							'title' => __( 'Your Stubli today', 'stubli' ),

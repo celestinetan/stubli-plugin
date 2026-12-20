@@ -223,6 +223,9 @@ class App {
 			'setupDone'   => (bool) get_option( 'stubli_setup_done' ),
 			'firstDay'    => self::first_day(),
 			'supportNote' => self::support_note(),
+			// Closing the loop (0.73.0): friends who joined by your invite, and the once-only notifications question.
+			'joined'      => Tell::joined(),
+			'askPush'     => (bool) get_option( 'stubli_ask_push' ),
 			'logo'        => Seasonal::logo(),
 			'maxUpload'   => (int) wp_max_upload_size(),
 			'videoTypes'  => Posts::video_types_allowed(),

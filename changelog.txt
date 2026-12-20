@@ -2,6 +2,9 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.63.2 =
+* Settings → Stubli offers to turn on automatic updates when they're off, so you always have the newest fixes. One tap turns them on; Not now hides the reminder for 90 days.
+
 = 0.63.0 =
 * App: tap the name of someone you follow to see their page inside the app: their picture, bio and recent photos, with the bottom bar still there. Tap a photo to see it larger and comment. Their Journal, Guest book, Favourites and Library open on their own site.
 
