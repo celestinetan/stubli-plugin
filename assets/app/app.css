@@ -1340,7 +1340,15 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-hs-line { display: flex; align-items: flex-start; gap: 10px; }
 .a-hs-line p { margin: 0; flex: 1 1 auto; }
 .a-hs-line .a-text-btn { flex: none; margin: -6px -8px 0 0; }
-/* A photo opened from a grid shows its small picture until the large one has come (0.74.0). */
-.a-track img.a-pic-wait { opacity: 1; transition: none; background-position: center; background-size: cover; background-repeat: no-repeat; }
-.a-track img.a-pic-wait.is-in { background-image: none !important; }
-.a-fr-skel.a-pic-wait { background-position: center; background-size: cover; background-repeat: no-repeat; }
+/* A photo opened from a grid shows the grid's small picture under it until the large one has come (0.74.0; 0.74.1 as
+   its own picture, since the track's grey sat over a background). */
+.a-pic-under { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.a-photos.has-under > .a-track { position: relative; background: transparent; }
+.a-photos.has-under:has(.a-track > :first-child.is-in) > .a-pic-under { visibility: hidden; }
+.a-fr-skel { position: relative; overflow: hidden; }
+/* A letter's top line (0.74.1, iPhone check): name over address, each on one line, also inside the link to their page. */
+.a-lt-head { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.a-lt-head h1 { min-width: 0; max-width: 100%; justify-self: center; }
+.a-lt-head h1 .a-lt-who { min-width: 0; max-width: 100%; }
+.a-lt-head .a-lt-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; text-align: left; }
+.a-lt-head .a-lt-name, .a-lt-head .a-lt-names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

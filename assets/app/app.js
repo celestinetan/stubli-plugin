@@ -1882,7 +1882,9 @@
 	function openedFrom( def ) { var u = nav.h[ tm.idx - 1 ]; return undefined !== u && /^(friend\/\d+|discover)$/.test( u ) ? '#' + u : def; }
 	// In a conversation, the name opens that person's page in the app when you follow them (0.66.0, audit L2).
 	function threadHead( p, back, title, link ) {
-		var who = ( p.av ? face( p.av, p.name, 28 ) : '' ) + '<span>' + esc( title ) + ( p.site && ! p.guest && hostOf( p.site ) !== p.name ? '<small class="muted">' + esc( hostOf( p.site ) ) + '</small>' : '' ) + '</span>';
+		// Name over address, each on one line (cut with … when long), also inside the link to their page (0.74.1, iPhone check:
+		// in the link the two ran together and the name wrapped).
+		var who = ( p.av ? face( p.av, p.name, 28 ) : '' ) + '<span class="a-lt-names"><span class="a-lt-name">' + esc( title ) + '</span>' + ( p.site && ! p.guest && hostOf( p.site ) !== p.name ? '<small class="muted">' + esc( hostOf( p.site ) ) + '</small>' : '' ) + '</span>';
 		if ( link && p.fid && ! p.guest ) { who = '<a class="a-lt-who" href="#friend/' + p.fid + '">' + who + '</a>'; }
 		return '<header class="a-head a-lt-head"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( '#letters' === back ? __( 'Back to Letters', 'stubli' ) : __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + who + '</h1><span></span></header>';
 	}
@@ -2791,6 +2793,10 @@
 		var to = fid ? '#friend/' + fid : it.author.url;
 		// The caption folds after one line in Home and three on a post screen (0.68.0, audit item 16); a journal entry's never.
 		var fold = o && typeof o === 'object' && undefined !== o.fold ? o.fold : 1;
+		// A post opened from a grid (0.74.1, iPhone check): the grid's small picture, already on the phone, shows under
+		// the first photo at once, until the large one has come.
+		var t0 = onPage && ! note && imgs[ 0 ] && ! imgs[ 0 ].video && imgs[ 0 ].tile && imgs[ 0 ].tile !== imgs[ 0 ].url ? imgs[ 0 ].tile : '';
+		var under = t0 ? '<img class="a-pic-under" src="' + esc( t0 ) + '" alt="" aria-hidden="true">' : '';
 		return '<article class="a-item" data-item="' + it.id + '">' +
 			'<header class="a-item-head">' + ( onPage ? face( it.author.avatar, it.author.name, 32 ) : '<a class="a-item-face" href="' + esc( to ) + '" tabindex="-1" aria-hidden="true">' + face( it.author.avatar, it.author.name, 32 ) + '</a>' ) +
 			'<span>' + ( onPage ? '<strong>' + esc( unent( it.author.name ) ) + '</strong>' : '<a class="a-item-who" href="' + esc( to ) + '"><strong>' + esc( unent( it.author.name ) ) + '</strong></a>' ) + ' <span class="muted">' + esc( gentle( it.published ) ) + '</span>' + ( it.audience === 'friends' ? ( ' <span class="a-friends-tag">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + ( isNew ? ( ' <span class="a-new">' + __( 'New', 'stubli' ) + '</span>' ) : '' ) + '</span>' +
@@ -2810,7 +2816,7 @@
 				// Mute (0.67.1, audit B3): keep following, but their posts leave Home. Undone in place, or in Blocked and muted.
 				'<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), who, who ) ) + ' <button type="button" class="a-btn quiet" data-item-mute="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( who ) + '</span></button></p>' +
 				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
-			( imgs.length ? '<div class="a-photos' + ( note ? ' has-note' : '' ) + '"><div class="a-track" tabindex="0" aria-label="' + esc( __( 'Photos', 'stubli' ) ) + '">' + imgs.map( function ( im ) {
+			( imgs.length ? '<div class="a-photos' + ( note ? ' has-note' : '' ) + ( under ? ' has-under' : '' ) + '">' + under + '<div class="a-track" tabindex="0" aria-label="' + esc( __( 'Photos', 'stubli' ) ) + '">' + imgs.map( function ( im ) {
 					if ( im.video && /^https?:\/\//.test( im.video ) ) {
 						return '<button type="button" class="a-play" data-play="' + esc( im.video ) + '" data-type="' + esc( im.type || 'video/mp4' ) + '" aria-label="' + esc( note ? __( 'Play video', 'stubli' ) : ( im.alt ? _f( __( 'Play video: %s', 'stubli' ), im.alt ) : __( 'Play video', 'stubli' ) ) ) + '"><img src="' + esc( im.url ) + '" alt="" loading="lazy" decoding="async"><span class="a-play-icon" aria-hidden="true">' + icon( 'play', 28 ) + '</span></button>';
 					}
@@ -3235,16 +3241,22 @@
 	// A photo opened from a grid (0.74.0, iPhone audit) shows its small picture at once, in the room kept for it, until
 	// the large one has come; before, it started grey.
 	var gridPic = { h: '', src: '' };
-	document.addEventListener( 'pointerdown', function ( e ) {
+	function gridPicNote( e ) {
 		var a = e.target && e.target.closest ? e.target.closest( 'a[href^="#friend/"], a[href^="#post/"]' ) : null, i = a && a.querySelector( 'img' );
 		if ( i && i.complete && i.naturalWidth && /^#(friend\/\d+\/[pj]?\d+|post\/\d+)$/.test( a.getAttribute( 'href' ) ) ) { gridPic = { h: a.getAttribute( 'href' ), src: i.currentSrc || i.src }; }
-	}, { capture: true, passive: true } );
+	}
+	document.addEventListener( 'pointerdown', gridPicNote, { capture: true, passive: true } );
+	document.addEventListener( 'click', gridPicNote, true );
 	function gridPicShow() {
 		if ( ! gridPic.src || location.hash !== gridPic.h ) { return; }
-		var bg = 'url("' + gridPic.src.replace( /["\\\n]/g, '' ) + '")';
-		var first = $( '#main .a-track img' );
-		if ( first ) { if ( ! first.classList.contains( 'is-in' ) && ! first.classList.contains( 'a-pic-wait' ) ) { first.classList.add( 'a-pic-wait' ); first.style.backgroundImage = bg; } return; }
-		var sk = $( '#main > .a-fr-skel' ); if ( sk && ! sk.style.backgroundImage ) { sk.classList.add( 'a-pic-wait' ); sk.style.backgroundImage = bg; }
+		var ph = $( '#main .a-photos' ), first = $( '#main .a-track > img' );
+		if ( ph && first ) {
+			if ( ph.querySelector( '.a-pic-under' ) || first.classList.contains( 'is-in' ) || ph.classList.contains( 'has-note' ) ) { return; }
+			var u = document.createElement( 'img' ); u.className = 'a-pic-under'; u.alt = ''; u.setAttribute( 'aria-hidden', 'true' ); u.src = gridPic.src;
+			ph.insertBefore( u, ph.firstChild ); ph.classList.add( 'has-under' ); return;
+		}
+		var sk = $( '#main > .a-fr-skel' );
+		if ( sk && ! sk.querySelector( 'img' ) ) { var w = document.createElement( 'img' ); w.className = 'a-pic-under'; w.alt = ''; w.src = gridPic.src; sk.appendChild( w ); }
 	}
 	new MutationObserver( function () {
 		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
@@ -3333,7 +3345,7 @@
 	var op = { id: 0, c: {}, run: null };
 	function postShape( d ) {
 		return { id: d.id, author: { name: B.name || '', url: B.home, avatar: ( me.p && me.p.avatar ) || '' }, published: d.date, permalink: d.url,
-			images: ( d.photos || [] ).map( function ( ph ) { return { url: ph.src || ph.url, alt: ph.alt || '' }; } ),
+			images: ( d.photos || [] ).map( function ( ph, k ) { var g = ! k && mine.items.filter( function ( i ) { return +i.id === +d.id; } )[ 0 ]; return { url: ph.src || ph.url, alt: ph.alt || '', tile: ( g && g.thumb ) || '' }; } ),
 			caption_html: esc( d.caption || '' ).replace( /\n/g, '<br>' ), content_note: d.note || '', audience: d.audience || '', my_comments: 0 };
 	}
 	// The photo posts on the tab of You you're on, in its order (pins first where your page puts them first).
@@ -3783,7 +3795,7 @@
 		if ( fr.shapes[ id ] ) { return fr.shapes[ id ]; }
 		var e = p.kind === 'entry' ? ( p.entry || p ) : null;
 		return ( fr.shapes[ id ] = e ? { id: id, follow: fid, author: frWho( d ), published: e.date || p.date, permalink: e.url || p.link || '', images: [], caption_html: ( e.title ? '<h2 class="a-fr-entry-h">' + esc( e.title ) + '</h2>' : '' ) + '<div class="a-fr-entry-text">' + frLinksOut( e.html ) + '</div>', content_note: '', audience: '', my_comments: 0, curl: e.url || p.link || '', rpost: e.id || p.id, entry: true } :
-			{ id: id, follow: fid, author: frWho( d ), published: p.date, permalink: p.link, image: ( p.images[ 0 ] || {} ).url || '', images: p.images.map( function ( im ) { return { url: im.url, alt: im.alt, video: im.video, type: im.type }; } ), caption_html: frLinksOut( p.caption ), content_note: p.note || '', audience: p.friends ? 'friends' : '', my_comments: p.mine || 0, curl: p.item ? '' : p.link, rpost: p.id } );
+			{ id: id, follow: fid, author: frWho( d ), published: p.date, permalink: p.link, image: ( p.images[ 0 ] || {} ).url || '', images: p.images.map( function ( im ) { return { url: im.url, alt: im.alt, video: im.video, type: im.type, tile: im.tile }; } ), caption_html: frLinksOut( p.caption ), content_note: p.note || '', audience: p.friends ? 'friends' : '', my_comments: p.mine || 0, curl: p.item ? '' : p.link, rpost: p.id } );
 	}
 	// A post or entry of theirs already asked for, by the address's last part (a Home id, p<post>, j<entry>).
 	function frFind( iid, fid, d ) {

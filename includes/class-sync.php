@@ -17,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
 class Sync {
 
 	const MAX_ITEMS_PER_FETCH = 30;
+
+	/** How the guid of WordPress's sample post ends (its ID is 1). */
+	const SAMPLE_GUID_END = '/?p=1';
 	const MAX_CAPTION_LENGTH  = 2200;
 
 	/**
@@ -112,6 +115,11 @@ class Sync {
 
 			$aud      = $item->get_item_tags( Posts::NS, 'audience' );
 			$audience = ! empty( $aud[0]['data'] ) && 'friends' === trim( (string) $aud[0]['data'] ) ? 'friends' : '';
+
+			// WordPress's own sample post ("Hello world!") on a friend's new site is never news (0.74.1).
+			if ( ! $images && self::is_sample_post( $guid ) ) {
+				continue;
+			}
 
 			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE follow_id = %d AND guid = %s", $table, $follow['id'], $guid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $exists ) {
@@ -277,6 +285,7 @@ class Sync {
 				"SELECT i.*, f.name AS author_name, f.avatar_url AS author_avatar, f.site_url AS author_url, f.list_name AS list_name
 				FROM %i i INNER JOIN %i f ON f.id = i.follow_id
 				WHERE ( f.muted = 0 OR %d > 0 ) AND ( %s = '' OR f.list_name = %s ) AND ( %d = 0 OR f.id = %d )
+				AND NOT ( i.image_url = '' AND i.guid LIKE %s )
 				ORDER BY i.published DESC
 				LIMIT %d OFFSET %d",
 				$items,
@@ -286,6 +295,7 @@ class Sync {
 				$list_name,
 				(int) $follow_id,
 				(int) $follow_id,
+				'%' . $wpdb->esc_like( self::SAMPLE_GUID_END ),
 				(int) $per_page,
 				$offset
 			),
@@ -320,6 +330,19 @@ class Sync {
 			},
 			$rows
 		);
+	}
+
+	/**
+	 * Whether a feed item is WordPress's sample post, the "Hello world!" every new WordPress site starts with (0.74.1,
+	 * from the iPhone check: two of six posts in Home were friends' sample posts). WordPress gives it ID 1 and the guid
+	 * <home>/?p=1 in every language; Stubli only leaves it out when it has no photo, so a real first photo post stays.
+	 *
+	 * @param string $guid The item's guid.
+	 * @return bool
+	 */
+	public static function is_sample_post( $guid ) {
+		$guid = (string) $guid;
+		return strlen( $guid ) >= strlen( self::SAMPLE_GUID_END ) && substr( $guid, -strlen( self::SAMPLE_GUID_END ) ) === self::SAMPLE_GUID_END;
 	}
 
 	/**
