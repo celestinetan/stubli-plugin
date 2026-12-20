@@ -1787,6 +1787,7 @@ msgstr ""
 msgid "%d days ago"
 msgstr ""
 
+#: assets/app/app.js:3282
 #: look/inc/helpers.php:569
 msgid "A photo"
 msgstr ""
@@ -7114,4 +7115,31 @@ msgstr ""
 #: assets/app/app.js:2945
 #: includes/class-act.php:124
 msgid "Unfollow %s"
+msgstr ""
+
+#. A button at the end of a folded caption or bio in the app (after one line in Home, three on a post screen or a profile); it shows the rest of the words in place, like Instagram's "more".
+#: assets/app/app.js:2536
+msgctxt "show the rest of the words"
+msgid "more"
+msgstr ""
+
+#. translators: %s: the name of someone you follow. Under your own comment in the comments sheet of their post, while their site hasn't shown it yet.
+#: assets/app/app.js:2787
+msgid "Waiting for %s's OK"
+msgstr ""
+
+#. translators: %s: the name of someone you follow. In the comments sheet of their post when their Stubli is older (or can't be reached), so only the writing box shows.
+#: assets/app/app.js:2792
+msgid "%s's comments can't be shown here yet."
+msgstr ""
+
+#. translators: 1: the first name of someone you follow, 2: the same name. Their Library tab, when it has a skill (as on their page since 0.64.0; in the app since 0.69.0).
+#: assets/app/app.js:3432
+#: look/inc/views.php:1155
+msgid "Things %1$s is happy to lend, and what %2$s can help with."
+msgstr ""
+
+#. A kind of thing in a Library (0.64.0).
+#: assets/app/app.js:4039
+msgid "Skills"
 msgstr ""

@@ -2,6 +2,20 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.61.3 =
+* App: pulling down to refresh Home takes a shorter pull, and Stubli's little face shows when you have pulled far enough.
+* App: the sign-in screen's button now says Sign in, and the iPhone steps for adding Stubli to your Home Screen match today's Safari (⋯, then Share).
+
+= 0.61.2 =
+* App: opens fast, and offline it opens with your feed from last time. The app keeps only its own files on your phone, never your posts or letters; signing out clears what it kept.
+* App: pull down at the top of Home to refresh it.
+* App: no more page bounce, the status bar follows Light or Paper, Send on a letter stays above the keyboard, and the app's icon shows how many letters are waiting (where the phone supports it).
+* App: when your session ends, the app asks you to sign in again in its own look, then brings you back.
+
+= 0.61.1 =
+* App: drag the photo options sheet down to close it. Tab stays inside it while it's open, and Escape closes it.
+* App: going back returns to where you were on the screen. Tap the tab you're on to go back to its top.
+
 = 0.61.0 =
 * Setup: when the first questions were answered before Stubli was added (Stubli Setup on stubli.app), the app's setup opens at Your people with suggestions ready.
 * The Stubli look: Make your Stubli asks the questions first, then connects your site and sets Stubli up for you (used on stubli.app).

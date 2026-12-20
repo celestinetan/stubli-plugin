@@ -304,8 +304,39 @@ class Follows {
 			'following' => true,
 			// Muted: their posts stay out of Home but show here, as on Instagram (0.67.1, audit B3).
 			'muted'     => (bool) (int) $follow['muted'],
+			// "Followed by": up to two of the people you follow who follow them too (0.68.0), from the lists your
+			// Stubli already keeps for Discover. Names only, never a number.
+			'followed_by' => self::followed_by( $follow ),
 			'items'     => self::page_items( $items, (int) $follow['id'], $demo || '' !== Friends::key_from( $follow['site_url'] ) ),
 		);
+	}
+
+	/**
+	 * Up to two people you follow who also follow this site, named on their page in the app (0.68.0). Read from their
+	 * public "Sites I follow" lists, which your Stubli keeps for Discover; nothing is asked. Never a total.
+	 *
+	 * @param array $follow The followed site.
+	 * @return array[] { name, fid }
+	 */
+	public static function followed_by( array $follow ) {
+		$origin = self::origin( (string) $follow['site_url'] );
+		$out    = array();
+		foreach ( self::all() as $f ) {
+			if ( (int) $f['id'] === (int) $follow['id'] || ! empty( $f['muted'] ) || Moderation::is_blocked( (string) $f['site_url'] ) ) {
+				continue;
+			}
+			$theirs = json_decode( (string) ( $f['their_follows'] ?? '' ), true );
+			if ( is_array( $theirs ) && in_array( $origin, $theirs, true ) && '' !== trim( (string) $f['name'] ) ) {
+				$out[] = array(
+					'name' => (string) $f['name'],
+					'fid'  => (int) $f['id'],
+				);
+				if ( count( $out ) >= 2 ) {
+					break;
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**

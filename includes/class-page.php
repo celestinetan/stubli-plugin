@@ -124,6 +124,34 @@ class Page {
 				),
 			)
 		);
+		// The conversation under one of their posts (0.68.0): their site's public comments on it, and yours.
+		Rest::register(
+			'/friend/(?P<id>\d+)/comments',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => static function ( WP_REST_Request $r ) {
+					$res = self::comments( (int) $r['id'], (int) $r['item'], (int) $r['post'], (string) $r['url'] );
+					return is_wp_error( $res ) ? $res : rest_ensure_response( $res );
+				},
+				'permission_callback' => array( Rest::class, 'is_owner' ),
+				'args'                => $id + array(
+					'item' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+					'post' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+					'url'  => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -202,7 +230,10 @@ class Page {
 			$used[ (int) Journal::topic_of( $eid ) ] = true;
 		}
 		return array(
-			'v'           => 1,
+			// 2 (0.69.0): also the Latest card and the pages in the top bar, so the app draws what the page draws.
+			'v'           => 2,
+			'latest'      => self::latest(),
+			'pages'       => self::top_pages(),
 			'all'         => self::look() && function_exists( 'stubli_has_all' ) ? (bool) stubli_has_all() : false,
 			'collections' => $colls,
 			'guestbook'   => Guestbook::page_id() ? Guestbook::url() : '',
@@ -211,6 +242,80 @@ class Page {
 			'topics'      => array_values( array_filter( Journal::topics(), static fn( $t ) => isset( $used[ (int) $t['id'] ] ) ) ),
 			'pins'        => Journal::pins(),
 		);
+	}
+
+	/**
+	 * The Latest card, as the page draws it (0.69.0): the six newest public posts, each with the collection it's in, and
+	 * the rest of this week's (at most five, as the page's "This week" panel). Never a number: week_more only says there
+	 * are more than five, for "See everything in All". Public posts only, with or without a friend's key, as on the page.
+	 *
+	 * @return array { items[], week[], week_more }
+	 */
+	private static function latest() {
+		$out = array(
+			'items'     => array(),
+			'week'      => array(),
+			'week_more' => false,
+		);
+		if ( ! self::look() || ! function_exists( 'stubli_latest_photos' ) ) {
+			return $out;
+		}
+		$with = static function ( $p ) {
+			$d    = self::post_data( $p, 'thumbnail' );
+			$coll = function_exists( 'stubli_post_collection' ) ? stubli_post_collection( $p->ID ) : null;
+			$d['coll'] = $coll && function_exists( 'stubli_collection_name' ) ? stubli_collection_name( $coll ) : '';
+			return $d;
+		};
+		$recent = array_values( array_filter( stubli_latest_photos( 6 ), static fn( $p ) => 'publish' === $p->post_status ) );
+		if ( ! $recent ) {
+			return $out;
+		}
+		$out['items'] = array_map( $with, $recent );
+		if ( function_exists( 'stubli_latest_more' ) ) {
+			$more             = stubli_latest_more( $recent[0] );
+			$out['week']      = array_map( $with, array_slice( $more['posts'], 0, 5 ) );
+			$out['week_more'] = $more['count'] > 5 && function_exists( 'stubli_has_all' ) && stubli_has_all();
+		}
+		return $out;
+	}
+
+	/**
+	 * The pages in the page's top bar (0.69.0), by the same rule: ordered under 90, not the guest book, not WordPress's
+	 * sample or an unedited starter page, not the front page.
+	 *
+	 * @return array[] { title, url }
+	 */
+	private static function top_pages() {
+		$front = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+		$pages = get_pages(
+			array(
+				'sort_column' => 'menu_order,post_title',
+				'exclude'     => Guestbook::page_id() ? array( Guestbook::page_id() ) : array(),
+			)
+		);
+		$starter = static function ( $pg ) {
+			if ( function_exists( 'stubli_is_starter_page' ) ) {
+				return stubli_is_starter_page( $pg );
+			}
+			if ( $pg->post_modified_gmt !== $pg->post_date_gmt ) {
+				return false;
+			}
+			$text = wp_strip_all_tags( (string) $pg->post_content );
+			return false !== strpos( $text, 'This is an example of a page.' ) || false !== strpos( $text, 'Write a few lines about yourself and your photos here.' );
+		};
+		$pages = array_filter( (array) $pages, static fn( $pg ) => (int) $pg->menu_order < 90 && 'sample-page' !== $pg->post_name && ! $starter( $pg ) && (int) $pg->ID !== $front );
+		/** This filter is documented in look/inc/views.php. */
+		$pages = (array) apply_filters( 'stubli_top_pages', array_values( $pages ) );
+		$out   = array();
+		foreach ( array_slice( $pages, 0, 10 ) as $pg ) {
+			if ( $pg instanceof \WP_Post && 'publish' === $pg->post_status && '' === $pg->post_password ) {
+				$out[] = array(
+					'title' => wp_specialchars_decode( get_the_title( $pg ), ENT_QUOTES ),
+					'url'   => (string) get_permalink( $pg ),
+				);
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -483,6 +588,8 @@ class Page {
 		);
 		if ( is_array( $out['page'] ) ) {
 			$out['library'] = $out['page']['library'];
+			// The Latest card (0.69.0): null from a Stubli older than 0.69.0, which doesn't send it.
+			$out['page']['latest'] = is_array( $page['latest'] ?? null ) ? self::clean_latest( $page['latest'], $f ) : null;
 		} elseif ( 'old' === $page ) {
 			// An older Stubli doesn't say whether it has a Library: its shelf does (0.46.0 and later).
 			$lib            = Library::of( (int) $f['id'] );
@@ -560,7 +667,18 @@ class Page {
 				);
 			}
 		}
-		$gb = esc_url_raw( (string) ( $d['guestbook'] ?? '' ), array( 'http', 'https' ) );
+		$gb    = esc_url_raw( (string) ( $d['guestbook'] ?? '' ), array( 'http', 'https' ) );
+		$pages = array();
+		foreach ( array_slice( (array) ( $d['pages'] ?? array() ), 0, 10 ) as $pg ) {
+			$url   = is_array( $pg ) ? esc_url_raw( (string) ( $pg['url'] ?? '' ), array( 'http', 'https' ) ) : '';
+			$title = is_array( $pg ) ? mb_substr( sanitize_text_field( (string) ( $pg['title'] ?? '' ) ), 0, 80 ) : '';
+			if ( '' !== $url && '' !== $title && Follows::origin( $url ) === Follows::origin( $site ) ) {
+				$pages[] = array(
+					'title' => $title,
+					'url'   => $url,
+				);
+			}
+		}
 		return array(
 			'all'         => ! empty( $d['all'] ),
 			'collections' => $colls,
@@ -569,6 +687,35 @@ class Page {
 			'library'     => ! empty( $d['library'] ),
 			'topics'      => $topics,
 			'pins'        => array_slice( array_values( array_filter( array_map( 'intval', (array) ( $d['pins'] ?? array() ) ) ) ), 0, 10 ),
+			'pages'       => $pages,
+		);
+	}
+
+	/**
+	 * Their Latest card, cleaned like a collection (so a row opens the post as their grid's tiles do), each row with
+	 * the name of its collection.
+	 *
+	 * @param array $l Their answer's latest.
+	 * @param array $f Follow row.
+	 * @return array { items[], week[], week_more }
+	 */
+	public static function clean_latest( array $l, array $f ) {
+		$part = static function ( $list ) use ( $f ) {
+			$list  = array_slice( array_values( array_filter( (array) $list, 'is_array' ) ), 0, 6 );
+			$colls = array();
+			foreach ( $list as $p ) {
+				$colls[ (int) ( $p['id'] ?? 0 ) ] = mb_substr( sanitize_text_field( (string) ( $p['coll'] ?? '' ) ), 0, 100 );
+			}
+			$items = self::clean_collection( array( 'items' => $list ), $f )['items'];
+			foreach ( $items as $k => $it ) {
+				$items[ $k ]['coll'] = $colls[ $it['id'] ] ?? '';
+			}
+			return $items;
+		};
+		return array(
+			'items'     => $part( $l['items'] ?? array() ),
+			'week'      => array_slice( $part( $l['week'] ?? array() ), 0, 5 ),
+			'week_more' => ! empty( $l['week_more'] ),
 		);
 	}
 
@@ -703,6 +850,123 @@ class Page {
 	}
 
 	/**
+	 * GET friend/<id>/comments: the conversation under one of their posts, as their page shows it (their site's public
+	 * GET posts/<id>/comments, asked with your friend key), and the comments you wrote on it. A post Home keeps is named
+	 * by Home's id (item); any other by its number on their site (post) and its address (url). Their post's number comes
+	 * from its feed id (WordPress writes ?p=<id>) when only Home's id is known. why: '' (all there), unknown (their post's number can't be told), unreachable. Nothing is stored.
+	 *
+	 * @param int    $id   Follow ID.
+	 * @param int    $item Home's id of the post, or 0.
+	 * @param int    $post The post's number on their site, or 0.
+	 * @param string $url  The post's address (with $post).
+	 * @return array|WP_Error { ok, why, comments[], mine[] }
+	 */
+	public static function comments( $id, $item = 0, $post = 0, $url = '' ) {
+		$f = self::follow( $id );
+		if ( is_wp_error( $f ) ) {
+			return $f;
+		}
+		$site   = (string) $f['site_url'];
+		$origin = Follows::origin( $site );
+		$guid   = '';
+		if ( $item ) {
+			$row = Sync::get_item( (int) $item );
+			if ( ! $row || (int) $row['follow_id'] !== (int) $f['id'] ) {
+				return new WP_Error( 'stubli_not_found', __( 'That post isn\'t in your feed.', 'stubli' ), array( 'status' => 404 ) );
+			}
+			$url  = (string) $row['permalink'];
+			$guid = (string) $row['guid'];
+		}
+		$url = esc_url_raw( remove_query_arg( Friends::PARAM, html_entity_decode( (string) $url, ENT_QUOTES ) ), array( 'http', 'https' ) );
+		if ( '' === $url || Follows::origin( $url ) !== $origin ) {
+			return new WP_Error( 'stubli_bad_url', __( 'That doesn\'t look like a page address.', 'stubli' ), array( 'status' => 400 ) );
+		}
+		$mine = Replies::for_target( $url, (int) $item );
+		$out  = array(
+			'ok'       => false,
+			'why'      => '',
+			'comments' => array(),
+			'mine'     => $mine,
+		);
+		// A muted site is asked like any other: its profile shows in full (0.67.1), and so do its conversations.
+		if ( ! $post ) {
+			foreach ( array( $guid, $url ) as $s ) {
+				if ( preg_match( '/[?&]p=(\d+)/', html_entity_decode( $s, ENT_QUOTES ), $m ) ) {
+					$post = (int) $m[1];
+					break;
+				}
+			}
+		}
+		if ( Demo::on() && Demo::person( $site ) ) {
+			return array_merge( $out, array( 'ok' => true ) );
+		}
+		if ( ! $post ) {
+			return array_merge( $out, array( 'why' => 'unknown' ) );
+		}
+		$r = self::ask( $site, '/posts/' . (int) $post . '/comments', self::keyed( $f ) );
+		if ( ! is_array( $r ) ) {
+			return array_merge( $out, array( 'why' => 'unreachable' ) );
+		}
+		$home = Follows::origin( home_url() );
+		$list = array();
+		foreach ( array_slice( $r, 0, 300 ) as $c ) {
+			if ( ! is_array( $c ) || empty( $c['id'] ) ) {
+				continue;
+			}
+			$a     = is_array( $c['author'] ?? null ) ? $c['author'] : array();
+			$guest = ! empty( $a['guest'] );
+			$aurl  = $guest ? '' : esc_url_raw( (string) ( $a['url'] ?? '' ), array( 'http', 'https' ) );
+			if ( '' !== $aurl && Moderation::is_blocked( $aurl ) ) {
+				continue; // Someone you blocked stays out of what you see.
+			}
+			$me     = '' !== $aurl && Follows::origin( $aurl ) === $home;
+			$known  = $aurl && ! $me ? self::followed( $aurl ) : null;
+			$list[] = array(
+				'id'     => (int) $c['id'],
+				'parent' => (int) ( $c['parent'] ?? 0 ),
+				'name'   => mb_substr( sanitize_text_field( (string) ( $a['name'] ?? '' ) ), 0, 100 ),
+				'url'    => $aurl,
+				'avatar' => $guest ? '' : esc_url_raw( (string) ( $a['avatar'] ?? '' ), array( 'http', 'https' ) ),
+				'owner'  => ! empty( $a['owner'] ),
+				'guest'  => $guest,
+				'from'   => $guest ? mb_substr( sanitize_text_field( (string) ( $a['from'] ?? '' ) ), 0, 40 ) : '',
+				'text'   => mb_substr( sanitize_textarea_field( (string) ( $c['text'] ?? '' ) ), 0, 1000 ),
+				'date'   => self::date( $c['date'] ?? '' ),
+				'fid'    => $known ? (int) $known['id'] : 0,
+				'mine'   => $me,
+				'reply'  => 0,
+			);
+		}
+		// Your comments that show there can be taken back: each is matched with the page on your site that carries it.
+		foreach ( $list as $k => $c ) {
+			if ( ! $c['mine'] ) {
+				continue;
+			}
+			foreach ( $mine as $j => $m ) {
+				if ( trim( $m['text'] ) === trim( $c['text'] ) ) {
+					$list[ $k ]['reply'] = $m['reply'];
+					unset( $mine[ $j ] );
+					break;
+				}
+			}
+		}
+		// Words their site changed a little (spaces, quotes): the rest are paired oldest first.
+		foreach ( $list as $k => $c ) {
+			if ( $c['mine'] && ! $c['reply'] && $mine ) {
+				$m                   = array_shift( $mine );
+				$list[ $k ]['reply'] = $m['reply'];
+			}
+		}
+		return array(
+			'ok'       => true,
+			'why'      => '',
+			'comments' => $list,
+			// Yours that don't show there (yet): they wait for their OK, or their site hasn't heard back.
+			'mine'     => array_values( $mine ),
+		);
+	}
+
+	/**
 	 * Someone you follow (and haven't blocked), by any address on their site.
 	 *
 	 * @param string $url Address.
@@ -790,6 +1054,8 @@ class Page {
 			'html'    => self::clean_html( (string) ( $e['html'] ?? '' ) ),
 			'url'     => '' !== $url && Follows::origin( $url ) === Follows::origin( $site ) ? $url : '',
 			'topic'   => (int) ( $e['topic'] ?? 0 ),
+			// Its tile on their Journal tab (0.69.0): the photo, '' for a paper tile, null when their Stubli doesn't say.
+			'tile'    => array_key_exists( 'tile', $e ) ? esc_url_raw( (string) $e['tile'], array( 'http', 'https' ) ) : null,
 		);
 	}
 

@@ -1152,7 +1152,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-entry strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .a-fr-entry-x { font: 400 14px/1.45 var(--serif); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .a-fr-entry svg { vertical-align: -1px; margin-right: 2px; }
-.a-fr-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.a-fr-topics { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .a-fr-gbs { display: flex; flex-direction: column; gap: 8px; }
 .a-fr-gb { padding: 12px 14px; border-radius: 12px; background: var(--bg); }
 .a-fr-gb > p { margin: 0 0 8px; font: 400 16px/1.5 var(--serif); white-space: pre-line; overflow-wrap: anywhere; }
@@ -1170,3 +1170,130 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-entry-text img { height: auto; border-radius: 10px; }
 .a-fr-panel .a-lib-grid { margin: 0; }
 .a-fr-panel .a-lib-where { margin: 4px 4px 12px; }
+
+/* Smoother browsing (0.68.0, DESIGN.md §34). A tapped photo opens "Posts": the title with whose they are under it,
+   the posts one under the other, and the end of the list. */
+.a-head h1.a-posts-h { display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; min-width: 0; }
+.a-posts-h small { font-size: 12.5px; font-weight: 500; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-fr-one .a-item + .a-item { margin-top: 18px; }
+.a-posts-end { margin-top: 18px; }
+/* The conversation under a friend's post (audit item 1): a sheet over about three quarters of the screen, the
+   comments scrolling inside it, the writing box at its bottom, lifted above the keyboard on an iPhone. */
+.a-cms { overflow: hidden; height: min(76vh, 640px); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.a-kb-open .a-cms { bottom: var(--a-kb, 0px); height: min(76vh, calc(100vh - var(--a-kb, 0px) - 24px)); }
+.a-cms-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: -4px 0 4px; }
+.a-cms-top h2 { grid-column: 2; margin: 0; text-align: center; font-size: 16px; font-weight: 650; }
+.a-cms-top .a-text-btn { grid-column: 3; justify-self: end; font-size: 14px; color: var(--muted); }
+.a-cms-list { overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 14px; padding: 6px 6px 12px; border-top: 1px solid var(--field); }
+.a-cms-list .a-cm-text { white-space: pre-line; }
+.a-cms-who { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
+.a-cms-wait { margin: 0 0 2px; }
+.a-cms-why, .a-cms-none { margin: 10px 4px 0; text-align: center; }
+.a-cms-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding-top: 10px; border-top: 1px solid var(--field); }
+.a-cms-box .a-textarea { width: 100%; box-sizing: border-box; min-height: 44px; max-height: 120px; resize: none; }
+.a-cms-box .a-btn { min-height: 44px; }
+.a-cms-box .a-help { grid-column: 1 / -1; margin: 2px 4px 0; font-size: 12.5px; }
+.a-cms-skel { display: grid; gap: 16px; padding: 4px 0; }
+.a-cms-skel span { display: block; height: 40px; border-radius: 10px; background: linear-gradient(90deg, var(--surface) 0 36px, transparent 36px 46px, var(--surface) 46px 70%, transparent 70%); }
+/* Grid marks (audit item 9): one quiet white mark at a tile's top right, pin, stacked photos or play, the same on You
+   and a friend's page. You and a friend's grid share one gap, so their tiles are the same size. */
+.a-tile-mark, .a-fr-grid .a-tile-mark.a-fr-pin { position: absolute; top: 6px; right: 6px; left: auto; bottom: auto; display: inline-flex; padding: 0; min-width: 0; height: auto; border-radius: 0; background: none; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); pointer-events: none; }
+.a-tile-mark svg { display: block; }
+.a-tile-mark.a-fr-pin svg { fill: currentColor; }
+[data-you-grid] .a-mine-grid { gap: 4px; margin-top: 0; }
+/* A line under each tile, as their page writes it (0.69.0, DESIGN.md §35): "Dec 2024 · its name". The tile's picture keeps
+   its shape, corners and marks in .a-tile-pic; the line keeps room for two lines whatever it says, so every tile is the
+   same size and nothing moves when it comes. The whole tile, picture and line, is one link. */
+.a-mine-grid.has-cap > a, .a-mine-grid.has-cap > span, .a-fr-grid.has-cap li,
+.a-mine-grid.has-cap.is-landscape > a, .a-mine-grid.has-cap.is-square > a, .a-mine-grid.has-cap.is-tall > a,
+.a-fr-grid.has-cap.is-landscape li, .a-fr-grid.has-cap.is-square li, .a-fr-grid.has-cap.is-tall li { aspect-ratio: auto; height: auto; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+.a-mine-grid.has-cap > a, .a-fr-grid.has-cap a { display: block; text-decoration: none; color: var(--ink); }
+.a-tile-pic { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: var(--field); }
+.a-fr-grid .a-tile-pic { border-radius: 6px; }
+.has-cap.is-landscape .a-tile-pic { aspect-ratio: 3 / 2; }
+.has-cap.is-square .a-tile-pic { aspect-ratio: 1; }
+.has-cap.is-tall .a-tile-pic { aspect-ratio: 2 / 3; }
+.has-cap .a-tile-pic > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.has-cap .a-mine-paper { height: 100%; }
+.a-tile-cap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: calc(2 * 1.35em); margin: 4px 2px 2px; font-size: 12px; line-height: 1.35; font-weight: 400; color: var(--ink); overflow-wrap: anywhere; text-align: left; }
+.a-tile-cap .muted { color: var(--muted); }
+.a-fr-grid.has-cap a:focus-visible, .a-mine-grid.has-cap > a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+/* "more" (audit items 10 and 16): words fold after a few lines; "more" sits over the end of the last line. */
+.a-fold-wrap { position: relative; }
+.a-fold { --fold-lh: 1.5em; line-height: 1.5; }
+.a-fold.is-folded { max-height: calc(var(--fold-lh) * var(--fold, 3)); overflow: hidden; }
+.a-fold > p:last-child { margin-bottom: 0; }
+.a-fold:focus { outline: none; }
+.a-fold-more { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; justify-content: flex-end; font: inherit; color: var(--muted); cursor: pointer; }
+.a-fold-more span { line-height: 1.5; padding-left: 28px; background: linear-gradient(to right, transparent, var(--bg) 22px); }
+.a-fold-more:focus-visible { outline: none; }
+.a-fold-more:focus-visible span { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.a-fold-wrap:has(> .a-fr-bio) { margin: 0 0 12px; }
+.a-fold-wrap > .a-fr-bio { margin: 0; }
+.a-fr-by { margin: -6px 0 12px; }
+
+/* A post's photos and caption, like Instagram (0.68.0, audit items 16 and 17; DESIGN.md §34). Dots under several
+   photos (the row is drawn with the post, so nothing moves), "1/8" at the top right, and a caption that folds after
+   one line in Home and three on a post screen. Folded, its paragraphs run on without gaps; open, they part downwards. */
+.a-dots { display: flex; justify-content: center; gap: 4px; height: 6px; padding: 8px 0 0; }
+.a-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--field); background: color-mix(in srgb, var(--muted) 38%, transparent); transition: background-color .15s ease; }
+.a-dots span.is-on { background: var(--accent); }
+.a-dots + .a-caption { padding-top: 6px; }
+.a-count-pill { font-variant-numeric: tabular-nums; }
+.a-cap-in.is-folded > p { margin-bottom: 0; }
+.a-caption .a-fold-more { right: 0; }
+/* Pinch to zoom: the photo grows inside its own frame (the strip clips it); it eases back unless motion is reduced. */
+.a-track > img { touch-action: pan-x pan-y; transform-origin: center; transition: transform .2s ease; }
+.a-track > img.is-zooming { transition: none; }
+.a-track > img.is-zoomed, .a-track > img.is-zooming { position: relative; z-index: 1; }
+.a-photos:has(img.is-zoomed) .a-count-pill, .a-photos:has(img.is-zooming) .a-count-pill { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .a-track > img, .a-dots span { transition: none; } }
+
+/* Opening a friend's page feels instant (0.68.0, audit item 19; DESIGN.md §34). While their profile is on its way,
+   grey shapes hold the places of their face, name, tabs and grid, so nothing moves when it comes; photos fade in on
+   the grey kept for them (at once when already there, and without fading when motion is reduced). */
+.a-fr-head-wait .a-av { display: block; }
+.a-fr-head-wait .a-fr-who { gap: 8px; }
+.a-fr-head-wait .a-fr-who span { display: block; height: 14px; width: 46%; border-radius: 7px; background: var(--field); }
+.a-fr-head-wait .a-fr-who span + span { width: 30%; height: 11px; }
+.a-fr-tabs-wait .a-ctab { width: 72px; cursor: default; }
+.a-fr-tabs-wait .a-ctab:last-child { width: 96px; }
+.a-fr-grid img, .a-mine-grid img, .a-track img { opacity: 0; transition: opacity .22s ease; }
+.a-track > img { transition: opacity .22s ease, transform .2s ease; }
+.a-fr-grid img.is-in, .a-mine-grid img.is-in, .a-track img.is-in { opacity: 1; }
+.a-fr-grid img.is-now, .a-mine-grid img.is-now, .a-track img.is-now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .a-fr-grid img, .a-mine-grid img, .a-track img { transition: none; } }
+.a-track > img.is-now { transition: transform .2s ease; }
+
+/* A friend's profile matches their website (0.69.0, DESIGN.md §35). Latest: one row of a fixed height, as their page
+   shows it on a phone, and This week opening the rest in place. */
+.a-fr-latest { margin: 10px 0 4px; border-radius: 12px; background: var(--surface); padding: 2px 6px; }
+.a-fr-lrow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 6px; color: var(--ink); text-decoration: none; border-radius: 10px; }
+.a-fr-lrow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.a-fr-lrow img, .a-fr-lthumb { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: var(--field); }
+.a-fr-lrow img.is-noted { filter: blur(10px); }
+.a-fr-ltext { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 15px; line-height: 1.3; }
+.a-fr-ltext > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-fr-lrow > svg { flex: none; color: var(--muted); }
+.a-fr-week-b, .a-fr-week-all { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; }
+.a-fr-week-b[aria-expanded="true"] svg { transform: rotate(180deg); }
+.a-fr-week { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--field); }
+/* Journal: tiles as on their Journal tab, and All entries by month. */
+.a-fr-jnav { margin: 0 0 6px; }
+.a-fr-jnav .a-text-btn, .a-fr-jback { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; font-weight: 600; }
+.a-fr-month ul { list-style: none; margin: 0; padding: 0; }
+.a-fr-month a { display: flex; align-items: baseline; gap: 12px; min-height: 44px; padding: 10px 2px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--field); }
+.a-fr-month time { flex: none; width: 4.2em; color: var(--muted); font-size: 14px; }
+.a-fr-month span { min-width: 0; overflow-wrap: anywhere; }
+.a-fr-month span.is-words { font-family: var(--serif, Literata, Georgia, serif); color: var(--muted); }
+/* Signing their guest book. */
+.a-fr-gbform { margin: 14px 0 6px; }
+.a-fr-gbform .a-textarea { width: 100%; box-sizing: border-box; }
+.a-fr-gbform .small .a-text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.a-fr-away svg { margin-right: 6px; }
+.a-fr-gbdone { margin-top: 14px; }
+/* Their Library's parts. */
+.a-fr-libline { margin: 0 0 6px; }
+.a-fr-panel > .a-label { margin: 18px 0 8px; }
+.a-fr-panel .a-lib-grid + .a-label { margin-top: 22px; }
+.a-fr-panel .a-lib-kinds + .a-lib-grid { margin-top: 4px; }

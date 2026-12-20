@@ -551,6 +551,8 @@ class Library {
 			'handover' => $s['handover'],
 			'friend'   => $friend,
 			'items'    => $items,
+			// What the page lists under Borrowed (0.69.0): titles and kinds only, never who lent them.
+			'borrowed' => class_exists( Borrow::class ) ? Borrow::public_borrowed() : array(),
 		);
 	}
 
@@ -624,6 +626,18 @@ class Library {
 			'handover' => mb_substr( sanitize_text_field( (string) ( $data['handover'] ?? '' ) ), 0, 140 ),
 			'friend'   => ! empty( $data['friend'] ),
 			'items'    => array_values( array_filter( $items, static fn( $b ) => '' !== $b['title'] ) ),
+			'borrowed' => array_values(
+				array_filter(
+					array_map(
+						static fn( $b ) => is_array( $b ) ? array(
+							'title' => mb_substr( sanitize_text_field( (string) ( $b['title'] ?? '' ) ), 0, 200 ),
+							'kind'  => in_array( (string) ( $b['kind'] ?? '' ), self::KINDS, true ) ? (string) $b['kind'] : 'book',
+						) : null,
+						array_slice( (array) ( $data['borrowed'] ?? array() ), 0, 50 )
+					),
+					static fn( $b ) => $b && '' !== $b['title']
+				)
+			),
 		);
 	}
 

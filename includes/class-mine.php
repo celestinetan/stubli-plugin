@@ -194,6 +194,7 @@ class Mine {
 				'video'   => $photos && $photos[0]['video'],
 				'friends' => Friends::is_friends_post( $p ),
 				'title'   => html_entity_decode( wp_strip_all_tags( get_the_title( $p ) ), ENT_QUOTES, 'UTF-8' ),
+				'alt'     => $photos ? (string) $photos[0]['alt'] : '', // Its name under the tile when it has no title, as on your page (0.69.0).
 				'url'     => (string) get_permalink( $p ),
 				'date'    => get_post_time( 'c', true, $p ),
 				'coll'    => self::collection_of( $p->ID ),
@@ -206,6 +207,8 @@ class Mine {
 			'missing' => self::missing_count(),
 			'shapes'  => 1 === max( 1, (int) $page ) ? Arrange::shapes() : null,
 			'orders'  => 1 === max( 1, (int) $page ) ? (object) Arrange::hand_orders() : null,
+			// Pinned posts by collection name (0.68.0): You marks them and puts them first, as the page does.
+			'pins'    => 1 === max( 1, (int) $page ) ? (object) self::pins_by_name() : null,
 			// Every collection with posts, in your page's order, so You shows all its tabs even before
 			// older posts have loaded (0.45.18; Celestine 8 Nov: tabs were missing in the app).
 			'colls'   => 1 === max( 1, (int) $page ) && '' === $coll ? array_values( array_filter( array_column( Arrange::collections(), 'name' ), static fn( $n ) => __( 'All', 'stubli' ) !== $n ) ) : null,
@@ -611,5 +614,21 @@ class Mine {
 				'args'                => $id,
 			)
 		);
+	}
+
+	/**
+	 * Pinned post IDs by collection name, for the app's You tabs (0.68.0).
+	 *
+	 * @return array name => post IDs
+	 */
+	public static function pins_by_name() {
+		$pins = Arrange::all_pins();
+		$out  = array();
+		foreach ( Arrange::collections() as $c ) {
+			if ( ! empty( $pins[ (int) $c['id'] ] ) ) {
+				$out[ $c['name'] ] = array_map( 'intval', $pins[ (int) $c['id'] ] );
+			}
+		}
+		return $out;
 	}
 }

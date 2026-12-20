@@ -572,6 +572,50 @@ class Replies {
 	}
 
 	/**
+	 * The comments you wrote on one post of someone else's (0.68.0), oldest first: by Home's id when Home keeps it, and
+	 * by the post's address.
+	 *
+	 * @param string $url     The post's address.
+	 * @param int    $item_id Home's id of it, or 0.
+	 * @return array[] { reply, text, date }
+	 */
+	public static function for_target( $url, $item_id = 0 ) {
+		$url   = (string) $url;
+		$where = array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_stubli_in_reply_to',
+				'value'   => array_values( array_unique( array( $url, trailingslashit( $url ), untrailingslashit( $url ) ) ) ),
+				'compare' => 'IN',
+			),
+		);
+		if ( $item_id ) {
+			$where[] = array(
+				'key'   => '_stubli_item_id',
+				'value' => (int) $item_id,
+			);
+		}
+		$out = array();
+		foreach ( get_posts(
+			array(
+				'post_type'      => self::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => 50,
+				'orderby'        => 'date',
+				'order'          => 'ASC',
+				'meta_query'     => $where, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			)
+		) as $p ) {
+			$out[] = array(
+				'reply' => (int) $p->ID,
+				'text'  => (string) $p->post_content,
+				'date'  => get_post_time( 'c', true, $p ),
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * Comments you've written on one reader item.
 	 *
 	 * @param int $item_id Reader item ID.

@@ -124,6 +124,18 @@ class Journal {
 	}
 
 	/**
+	 * The address of an entry's tile photo, as the Journal tab draws it (0.69.0), or '' for a paper tile.
+	 *
+	 * @param int $id Entry.
+	 * @return string
+	 */
+	public static function tile_url( $id ) {
+		$photo = self::tile_photo( $id );
+		$src   = $photo ? wp_get_attachment_image_src( $photo, 'stubli-tile' ) : false;
+		return $src ? (string) $src[0] : '';
+	}
+
+	/**
 	 * The first photo in an entry's text, 0 if none.
 	 *
 	 * @param int $id Entry.
@@ -901,6 +913,8 @@ class Journal {
 					'draft'      => true,
 					'title'      => self::title( $post->ID ),
 					'topic'      => self::topic_of( $post->ID ),
+					// The entry's tile on the Journal tab (0.69.0): its photo, or '' for a paper tile with its words.
+					'tile'       => self::tile_url( $post->ID ),
 					'excerpt'    => wp_html_excerpt( trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( str_replace( '</', ' </', $post->post_content ) ), ENT_QUOTES ) ) ), 140, '…' ),
 				);
 			},
@@ -943,6 +957,8 @@ class Journal {
 					'edited'     => self::edited( $post->ID ) ? gmdate( 'c', self::edited( $post->ID ) ) : '',
 					'title'      => self::title( $post->ID ),
 					'topic'      => self::topic_of( $post->ID ),
+					// The entry's tile on the Journal tab (0.69.0): its photo, or '' for a paper tile with its words.
+					'tile'       => self::tile_url( $post->ID ),
 					'excerpt'    => wp_html_excerpt( trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( str_replace( '</', ' </', $post->post_content ) ), ENT_QUOTES ) ) ), 140, '…' ),
 				);
 			},

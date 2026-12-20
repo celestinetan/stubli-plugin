@@ -82,6 +82,7 @@
 		up: '<path d="M6 15l6-6 6 6"/>',
 		down: '<path d="M6 9l6 6 6-6"/>',
 		pin: '<path d="M12 17v5"/><path d="M8 3h8l-1 6 3 4H6l3-4z"/>',
+		stack: '<rect x="8" y="8" width="12" height="12" rx="2" fill="currentColor" stroke="none"/><path d="M5 16V6a2 2 0 0 1 2-2h10" stroke-width="2.2"/>',
 		menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		dots: '<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
 		mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
@@ -770,6 +771,8 @@
 	function routeTo( h ) {
 		if ( h !== 'you' ) { me.edit = false; me.renaming = 0; }
 		if ( me.sheet && me.sheet.at !== h ) { me.sheet = null; } // A sheet belongs to the screen it opened on.
+		if ( cs && me.sheet !== cs ) { cs = null; }
+		zm = null; // A zoomed photo belongs to its screen; its step in history, if left behind, is skipped like a sheet's.
 		if ( h === 'new' ) { if ( ! post ) { newPost(); } return viewPick(); }
 		if ( h === 'posted' ) { if ( nav.done ) { return doneView.apply( null, nav.done ); } goReplace( cameFrom ); return; }
 		if ( h === 'new/details' ) { if ( ! post || ! post.photos.length ) { goReplace( '#new' ); return; } return viewDetails(); }
@@ -994,30 +997,44 @@
 			if ( Math.abs( dx ) > 40 && Math.abs( dx ) > Math.abs( dy ) ) { go( dx < 0 ? 1 : -1 ); }
 		} );
 	}
+	// You's grid while it loads: grey places with their captions' room kept, so nothing moves when it comes.
+	function youSkel() { return '<div class="a-mine-grid has-cap" aria-hidden="true">' + new Array( 4 ).join( '<span><span class="a-tile-pic"></span><span class="a-tile-cap"></span></span>' ) + '</div>'; }
 	function youGrid() {
-		if ( ! mine.loaded ) { return '<div class="a-mine-grid" aria-hidden="true"><span></span><span></span><span></span></div>'; }
+		if ( ! mine.loaded ) { return youSkel(); }
 		// A collection's own posts come from the server when not all posts are loaded yet (0.45.18).
 		var own = me.coll && ( mine.more || mine.page > 1 ) ? mine.by[ me.coll ] : null;
-		if ( me.coll && ( mine.more || mine.page > 1 ) && ! own ) { loadColl( me.coll ); return '<div class="a-mine-grid" aria-hidden="true"><span></span><span></span><span></span></div>'; }
-		if ( own && own.loading && ! own.items.length ) { return '<div class="a-mine-grid" aria-hidden="true"><span></span><span></span><span></span></div>'; }
-		var list = own ? own.items.slice() : mine.items.filter( function ( i ) { return ! me.coll || i.coll === me.coll; } );
-		var hand = me.coll && mine.orders ? mine.orders[ me.coll ] : null;
-		if ( hand ) { list.sort( function ( a, b ) { return hand.indexOf( a.id ) - hand.indexOf( b.id ); } ); } // Arranged by hand: the page's order.
+		if ( me.coll && ( mine.more || mine.page > 1 ) && ! own ) { loadColl( me.coll ); return youSkel(); }
+		if ( own && own.loading && ! own.items.length ) { return youSkel(); }
+		var list = youOrder( own ? own.items.slice() : mine.items.filter( function ( i ) { return ! me.coll || i.coll === me.coll; } ) );
 		if ( ! list.length ) { return '<div class="a-empty-you">' + smile() + '<p>' + ( me.coll ? _f( __( 'Nothing in %s yet.', 'stubli' ), esc( me.coll ) ) : __( 'Your page is waiting for its first photo.', 'stubli' ) ) + ( '</p><a class="a-btn quiet" href="#new">' + __( 'Post a photo', 'stubli' ) + '</a></div>' ); }
 		var firstMissing = mine.items.filter( function ( i ) { return i.missing; } )[ 0 ];
 		var shape = me.coll && mine.shapes ? mine.shapes[ me.coll ] : '';
 		return ( '' ) + // Descriptions are optional (23 Oct): no reminders.
-			'<div class="a-mine-grid' + ( shape && shape !== 'portrait' ? ' is-' + shape : '' ) + '">' + list.map( function ( i ) {
-				if ( i.kind === 'entry' ) { return entryTile( i ); }
+			'<div class="a-mine-grid has-cap' + ( shape && shape !== 'portrait' ? ' is-' + shape : '' ) + '">' + list.map( function ( i ) {
+				if ( i.kind === 'entry' ) { return entryTile( i, true ); }
 				var label = ( i.title || ( i.video ? __( 'Video post', 'stubli' ) : __( 'Photo post', 'stubli' ) ) ) + ( i.count > 1 ? _f( __( ', %s photos', 'stubli' ), i.count ) : '' ) + ( i.friends ? __( ', friends only', 'stubli' ) : '' );
 				// A tap shows the post, like a friend's photo; Edit is behind its ⋯ (0.66.0, audit M5).
-				return '<a href="#post/' + i.id + '" aria-label="' + esc( label ) + '">' + ( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy">' : '' ) +
-					( i.count > 1 ? '<span class="a-mine-n" aria-hidden="true">' + i.count + '</span>' : i.video ? '<span class="a-mine-n" aria-hidden="true">' + icon( 'play', 12 ) + '</span>' : '' ) +
-					( i.friends ? ( '<span class="a-mine-friends" aria-hidden="true">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + '</a>';
+				var pinned = youPinned( i.id );
+				return '<a href="#post/' + i.id + '" aria-label="' + esc( label + ( pinned ? ', ' + __( 'Pinned', 'stubli' ) : '' ) ) + '"><span class="a-tile-pic">' + ( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy" decoding="async">' : '' ) +
+					tileMark( pinned, i.count > 1, !! i.video, true ) +
+					( i.friends ? ( '<span class="a-mine-friends" aria-hidden="true">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + '</span>' + tileCap( i.date, i.title || i.alt ) + '</a>';
 			} ).join( '' ) + '</div>' +
 			( mine.more && ! me.coll ? ( '<button type="button" class="a-btn quiet wide" data-mine-more style="margin-top:12px">' + __( 'Show more', 'stubli' ) + '</button>' ) : '' ) +
 			( own && own.more ? ( '<button type="button" class="a-btn quiet wide" data-coll-more style="margin-top:12px">' + __( 'Show more', 'stubli' ) + '</button>' ) : '' );
 	}
+	// A tab of You in your page's order: arranged by hand when you did, else its pins first, as your page shows them.
+	function youOrder( list ) {
+		var hand = me.coll && mine.orders ? mine.orders[ me.coll ] : null, pins = youPins();
+		if ( hand ) { list.sort( function ( a, b ) { return hand.indexOf( a.id ) - hand.indexOf( b.id ); } ); }
+		else if ( pins.length ) {
+			var at = function ( x ) { var k = pins.indexOf( x.id ); return k < 0 ? pins.length : k; };
+			list = list.map( function ( x, k ) { return [ x, k ]; } ).sort( function ( a, b ) { return at( a[ 0 ] ) - at( b[ 0 ] ) || a[ 1 ] - b[ 1 ]; } ).map( function ( x ) { return x[ 0 ]; } );
+		}
+		return list;
+	}
+	// Pins belong to a collection: they show (and come first) on that collection's tab, not on All.
+	function youPins() { return me.coll && mine.pins && ! ( mine.orders && mine.orders[ me.coll ] ) ? ( mine.pins[ me.coll ] || [] ) : []; }
+	function youPinned( id ) { return youPins().indexOf( id ) > -1; }
 	function loadColl( c ) {
 		var o = mine.by[ c ] = mine.by[ c ] || { items: [], page: 0, more: false, loading: false };
 		if ( o.loading ) { return; }
@@ -1028,11 +1045,12 @@
 		}, function () { o.loading = false; o.more = false; } );
 	}
 	// A journal entry filed in a collection: its photo, or a paper tile with its title and first lines. It opens in the journal editor.
-	function entryTile( i ) {
+	// cap: with the line under it, in You's grid (0.69.0).
+	function entryTile( i, cap ) {
 		var label = _f( __( 'Journal entry: %s', 'stubli' ), i.title || i.words || '' );
-		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' +
+		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
 			( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy">' : '<span class="a-mine-paper" aria-hidden="true">' + ( i.title ? '<b>' + esc( i.title ) + '</b>' : '' ) + '<span>' + esc( i.words || '' ) + '</span></span>' ) +
-			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span></a>';
+			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + tileCap( i.date, i.title || __( 'Journal entry', 'stubli' ) ) : '' ) + '</a>';
 	}
 	function smile() {
 		return '<svg class="a-smile" viewBox="0 0 60 80" width="26" height="35" aria-hidden="true" focusable="false"><path d="M10.5 35.5V52a19.5 19.5 0 0 0 39 0V35.5" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><circle cx="19" cy="15" r="6.2" fill="currentColor"/><circle cx="41" cy="15" r="6.2" fill="currentColor"/></svg>';
@@ -1308,8 +1326,9 @@
 		var done = function () {
 			if ( me.sheet !== sh ) { return; }
 			me.sheet = null; sheetGone( sh );
+			if ( sh.kind === 'cm' ) { csGone( sh ); return; }
 			sheetRedraw();
-			var from = sh.from && ( sh.from === '[data-post-more]' ? $( sh.from ) : $( '[data-you-grid] a[href="' + String( sh.from ).replace( /["\\]/g, '\\$&' ) + '"]' ) );
+			var from = sh.from && ( /^\[data-post-more/.test( sh.from ) ? $( sh.from ) : $( '[data-you-grid] a[href="' + String( sh.from ).replace( /["\\]/g, '\\$&' ) + '"]' ) );
 			if ( from ) { from.focus( { preventScroll: true } ); }
 		};
 		if ( instant || ! el || reducedMotion() ) { done(); return; }
@@ -1363,7 +1382,7 @@
 		if ( ! el ) { return; }
 		if ( e.key === 'Escape' ) { e.preventDefault(); closeSheet(); return; }
 		if ( e.key !== 'Tab' ) { return; }
-		var f = $$( 'a[href], button:not([disabled])', el ), a = document.activeElement;
+		var f = $$( 'a[href], button:not([disabled]), textarea', el ), a = document.activeElement;
 		if ( ! f.length ) { return; }
 		var first = f[ 0 ], last = f[ f.length - 1 ];
 		if ( ! el.contains( a ) ) { e.preventDefault(); ( e.shiftKey ? last : first ).focus(); return; }
@@ -1387,6 +1406,7 @@
 		} ).then( function ( r ) { if ( r && me.sheet ) { me.sheet.pins = r.pins || []; me.sheet.max = r.max; me.sheet.loading = false; sheetRedraw(); } }, function ( e ) { if ( me.sheet ) { me.sheet.loading = false; me.sheet.msg = e.message; sheetRedraw(); } } );
 	}
 	function sheetHtml() {
+		if ( me.sheet && me.sheet.kind === 'cm' ) { return ''; }
 		var sh = me.sheet, on = sh.pins.indexOf( sh.id ) > -1;
 		// Drawn again while it loads: it slides in only the first time.
 		return '<div class="a-sheet-back' + ( sh.shown ? ' is-shown' : '' ) + '" data-sheet-close aria-hidden="true"></div><div class="a-sheet' + ( sh.shown ? ' is-shown' : '' ) + '" role="dialog" aria-modal="true" aria-label="' + esc( sh.entry ? __( 'Entry options', 'stubli' ) : __( 'Photo options', 'stubli' ) ) + '" data-sheet>' +
@@ -1933,6 +1953,7 @@
 			var id = +go.dataset.unfollow, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ], name = f ? ( f.name || hostOf( f.site_url ) ) : '';
 			pp.busy = true; redrawPeople();
 			send( 'DELETE', 'follows/' + id, null ).then( function () {
+				frForget( id );
 				pp.list = pp.list.filter( function ( x ) { return +x.id !== id; } );
 				B.friends = pp.list.filter( function ( x ) { return x.friend; } ).length;
 				pp.ask = 0; pp.busy = false; pp.msg = _f( __( 'You no longer follow %s.', 'stubli' ), name ); feed.loaded = false; feed.items = []; feed.page = 1; feed.more = true;
@@ -2051,7 +2072,7 @@
 		if ( reset ) { mine.page = 1; }
 		return send( 'GET', 'mine?page=' + mine.page, null ).then( function ( r ) {
 			mine.items = reset ? r.items : mine.items.concat( r.items );
-			mine.more = r.more; mine.total = r.total; mine.missing = r.missing; mine.loaded = true; if ( r.shapes ) { mine.shapes = r.shapes; } if ( r.orders ) { mine.orders = r.orders; } if ( r.colls ) { mine.colls = r.colls; } if ( reset ) { mine.by = {}; }
+			mine.more = r.more; mine.total = r.total; mine.missing = r.missing; mine.loaded = true; if ( r.shapes ) { mine.shapes = r.shapes; } if ( r.orders ) { mine.orders = r.orders; } if ( r.pins ) { mine.pins = r.pins; } if ( r.colls ) { mine.colls = r.colls; } if ( reset ) { mine.by = {}; }
 		}, function () { mine.loaded = true; } );
 	}
 	function mineSection() {
@@ -2588,6 +2609,27 @@
 		var o = originOf( it && it.author && it.author.url ), f = o && ( feed.follows || [] ).filter( function ( x ) { return originOf( x.site_url ) === o; } )[ 0 ];
 		return f ? +f.id : 0;
 	}
+	// Long words fold after a few lines with "more", like Instagram (0.68.0, audit items 10 and 16): a caption after one
+	// line in Home and three on a post screen, a bio after three. "more" sits on the last line, over the words, so nothing
+	// moves when it appears; tapping it opens the rest in place, downwards. Remembered for the session.
+	var foldOpen = {};
+	function foldHtml( key, inner, n, tag, cls ) {
+		tag = tag || 'div';
+		if ( ! n || foldOpen[ key ] ) { return '<' + tag + ' class="' + cls + '">' + inner + '</' + tag + '>'; }
+		return '<div class="a-fold-wrap"><' + tag + ' class="' + cls + ' a-fold is-folded" style="--fold:' + n + '" data-fold="' + esc( key ) + '">' + inner + '</' + tag + '></div>';
+	}
+	function bindFolds() {
+		$$( '[data-fold].is-folded' ).forEach( function ( el ) {
+			if ( el.scrollHeight <= el.clientHeight + 2 ) { el.classList.remove( 'is-folded' ); return; }
+			if ( el.parentNode.querySelector( '.a-fold-more' ) ) { return; }
+			el.insertAdjacentHTML( 'afterend', '<button type="button" class="a-fold-more" aria-expanded="false"><span>' + esc( _x( 'more', 'show the rest of the words', 'stubli' ) ) + '</span></button>' );
+			var b = el.nextElementSibling;
+			b.addEventListener( 'click', function () {
+				foldOpen[ el.dataset.fold ] = true; el.classList.remove( 'is-folded' ); b.parentNode.removeChild( b );
+				el.setAttribute( 'tabindex', '-1' ); el.focus( { preventScroll: true } );
+			} );
+		} );
+	}
 	// o.page: drawn on that person's own page in the app (0.63.0), so no link to it and no Unfollow ⋯.
 	function item( it, o ) {
 		if ( it.gone && it.mutedFid ) { return '<p class="a-help a-item-gone" role="status">' + esc( _f( __( 'You muted %s. Nobody is told.', 'stubli' ), it.gone ) ) + ' <button type="button" class="a-text-btn" data-item-unmute="' + it.mutedFid + '">' + __( 'Undo', 'stubli' ) + '</button></p>'; }
@@ -2595,15 +2637,18 @@
 		var imgs = ( it.images && it.images.length ? it.images : ( it.image ? [ { url: it.image, alt: '' } ] : [] ) );
 		var isNew = Date.parse( it.published ) > ( feed.seenBefore || 0 ) && feed.seenBefore;
 		var note = it.content_note && ! feed.open[ it.id ];
-		var c = feed.open[ 'c' + it.id ];
 		var onPage = !! ( o && o.page ), fid = followOf( it ), asked = fid && ! onPage && feed.ask === String( it.id ), who = whoOf( it );
 		// Someone you follow opens their page in the app (0.63.0); anyone else keeps the link to their website.
 		var to = fid ? '#friend/' + fid : it.author.url;
+		// The caption folds after one line in Home and three on a post screen (0.68.0, audit item 16); a journal entry's never.
+		var fold = o && typeof o === 'object' && undefined !== o.fold ? o.fold : 1;
 		return '<article class="a-item" data-item="' + it.id + '">' +
 			'<header class="a-item-head">' + ( onPage ? face( it.author.avatar, it.author.name, 32 ) : '<a class="a-item-face" href="' + esc( to ) + '" tabindex="-1" aria-hidden="true">' + face( it.author.avatar, it.author.name, 32 ) + '</a>' ) +
 			'<span>' + ( onPage ? '<strong>' + esc( unent( it.author.name ) ) + '</strong>' : '<a class="a-item-who" href="' + esc( to ) + '"><strong>' + esc( unent( it.author.name ) ) + '</strong></a>' ) + ' <span class="muted">' + esc( gentle( it.published ) ) + '</span>' + ( it.audience === 'friends' ? ( ' <span class="a-friends-tag">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + ( isNew ? ( ' <span class="a-new">' + __( 'New', 'stubli' ) + '</span>' ) : '' ) + '</span>' +
 			// Unfollow from the post itself (0.60.0, Celestine 17 Dec: "via the home feed… it's more direct"): the post's ⋯ asks in place, like People's Unfollow.
-			( fid && ! onPage ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-expanded="' + ( asked ? 'true' : 'false' ) + '" aria-label="' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) + '</header>' +
+			( fid && ! onPage ? '<button type="button" class="a-item-more" data-item-more="' + it.id + '" aria-expanded="' + ( asked ? 'true' : 'false' ) + '" aria-label="' + esc( _f( __( 'Unfollow %s', 'stubli' ), who ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) +
+			// Your own post: its ⋯ (Pin, Edit post, Comments) sits on the post itself, as each post in a list has its own (0.68.0).
+			( o && o.own ? '<button type="button" class="a-item-more" data-post-more="' + it.id + '" aria-haspopup="dialog" aria-label="' + esc( __( 'Photo options', 'stubli' ) ) + '">' + icon( 'dots', 20 ) + '</button>' : '' ) + '</header>' +
 			( asked ? '<div class="a-item-ask" data-item-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), who ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), who ) ) + '</p>' +
 				'<div class="a-actions"><button type="button" class="a-btn" data-item-unfollow="' + it.id + '"' + ( feed.askBusy ? ' disabled' : '' ) + '>' + ( feed.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-item-keep>' + __( 'Keep following', 'stubli' ) + '</button></div>' +
 				// Mute (0.67.1, audit B3): keep following, but their posts leave Home. Undone in place, or in Blocked and muted.
@@ -2611,17 +2656,18 @@
 				( feed.askMsg ? '<p class="a-help" role="alert">' + esc( feed.askMsg ) + '</p>' : '' ) + '</div>' : '' ) +
 			( imgs.length ? '<div class="a-photos' + ( note ? ' has-note' : '' ) + '"><div class="a-track" tabindex="0" aria-label="' + esc( __( 'Photos', 'stubli' ) ) + '">' + imgs.map( function ( im ) {
 					if ( im.video && /^https?:\/\//.test( im.video ) ) {
-						return '<button type="button" class="a-play" data-play="' + esc( im.video ) + '" data-type="' + esc( im.type || 'video/mp4' ) + '" aria-label="' + esc( note ? __( 'Play video', 'stubli' ) : ( im.alt ? _f( __( 'Play video: %s', 'stubli' ), im.alt ) : __( 'Play video', 'stubli' ) ) ) + '"><img src="' + esc( im.url ) + '" alt="" loading="lazy"><span class="a-play-icon" aria-hidden="true">' + icon( 'play', 28 ) + '</span></button>';
+						return '<button type="button" class="a-play" data-play="' + esc( im.video ) + '" data-type="' + esc( im.type || 'video/mp4' ) + '" aria-label="' + esc( note ? __( 'Play video', 'stubli' ) : ( im.alt ? _f( __( 'Play video: %s', 'stubli' ), im.alt ) : __( 'Play video', 'stubli' ) ) ) + '"><img src="' + esc( im.url ) + '" alt="" loading="lazy" decoding="async"><span class="a-play-icon" aria-hidden="true">' + icon( 'play', 28 ) + '</span></button>';
 					}
-					return '<img src="' + esc( im.url ) + '" alt="' + esc( note ? '' : ( im.alt || '' ) ) + '" loading="lazy">';
+					return '<img src="' + esc( im.url ) + '" alt="' + esc( note ? '' : ( im.alt || '' ) ) + '" loading="lazy" decoding="async">';
 				} ).join( '' ) + '</div>' +
-				( imgs.length > 1 ? '<span class="a-count-pill" aria-hidden="true">' + _f( __( '%s of %s', 'stubli' ), 1, imgs.length ) + '</span>' : '' ) +
-				( note ? '<button type="button" class="a-reveal" data-reveal="' + it.id + '"><strong>' + esc( it.content_note ) + ( '</strong><span>' + __( 'Show photo', 'stubli' ) + '</span></button>' ) : '' ) + '</div>' : '' ) +
-			( it.caption_html ? '<div class="a-caption">' + it.caption_html + '</div>' : '' ) +
+				// Several photos: "1/8" at the top right and dots under them (0.68.0, audit item 17), as on Instagram.
+				( imgs.length > 1 ? '<span class="a-count-pill" aria-hidden="true">1/' + imgs.length + '</span>' : '' ) +
+				( note ? '<button type="button" class="a-reveal" data-reveal="' + it.id + '"><strong>' + esc( it.content_note ) + ( '</strong><span>' + __( 'Show photo', 'stubli' ) + '</span></button>' ) : '' ) + '</div>' +
+				( imgs.length > 1 ? '<div class="a-dots" aria-hidden="true">' + imgs.map( function ( im, i ) { return '<span' + ( i ? '' : ' class="is-on"' ) + '></span>'; } ).join( '' ) + '</div>' : '' ) : '' ) +
+			( it.caption_html ? '<div class="a-caption">' + foldHtml( 'cap:' + it.id + ':' + fold, it.caption_html, fold, 'div', 'a-cap-in' ) + '</div>' : '' ) +
 			// Your own post (0.66.0): no Comment box here; its comments are behind ⋯.
 			( o && o.own ? '<div class="a-item-acts"><a class="a-text-btn muted" href="' + esc( it.permalink ) + '">' + __( 'Open', 'stubli' ) + '</a></div>' :
-			'<div class="a-item-acts"><button type="button" class="a-text-btn" data-comment="' + it.id + '" aria-expanded="' + ( c ? 'true' : 'false' ) + ( '">' + __( 'Comment', 'stubli' ) + '</button>' ) + ( it.my_comments ? ( '<span class="muted small">' + __( 'You commented', 'stubli' ) + '</span>' ) : '' ) + '<a class="a-text-btn muted" href="' + esc( fid && ! onPage ? '#friend/' + fid + '/' + it.id : it.permalink ) + ( '">' + __( 'Open', 'stubli' ) + '</a></div>' ) ) +
-			( c ? '<div class="a-comment-box"><label class="sr" for="a-cm-' + it.id + ( '">' + __( 'Your comment', 'stubli' ) + '</label><textarea id="a-cm-' ) + it.id + '" class="a-textarea" maxlength="1000" placeholder="' + esc( __( 'Say something kind…', 'stubli' ) ) + '">' + esc( c.text || '' ) + '</textarea><div class="a-actions" style="margin-top:8px"><button type="button" class="a-btn" data-send-comment="' + it.id + ( '">' + __( 'Send', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-comment="' ) + it.id + ( '">' + __( 'Cancel', 'stubli' ) + '</button></div><p class="a-help" data-cm-msg="' ) + it.id + '" aria-live="polite">' + esc( c.msg || _f( __( 'It\'s saved on your own site too. If %s follows you, it shows on the post right away; otherwise once %s says OK.', 'stubli' ), whoOf( it ), whoOf( it ) ) ) + '</p></div>' : '' ) +
+			'<div class="a-item-acts"><button type="button" class="a-text-btn" data-comment="' + it.id + '" aria-haspopup="dialog">' + __( 'Comment', 'stubli' ) + '</button>' + ( it.my_comments ? ( '<span class="muted small">' + __( 'You commented', 'stubli' ) + '</span>' ) : '' ) + '<a class="a-text-btn muted" href="' + esc( fid && ! onPage ? '#friend/' + fid + '/' + it.id : it.permalink ) + ( '">' + __( 'Open', 'stubli' ) + '</a></div>' ) ) +
 			'</article>';
 	}
 	// redraw and list: the screen the posts are on and its posts (Home's by default; a friend's page, 0.63.0).
@@ -2641,6 +2687,7 @@
 			if ( ! fid ) { return; }
 			feed.askBusy = true; feed.askMsg = ''; stay();
 			send( 'DELETE', 'follows/' + fid, null ).then( function () {
+				frForget( fid );
 				// The post becomes a quiet line; that person's other posts leave Home.
 				var theirs = function ( x ) { return ! x.gone && ( +x.follow === fid || ( o && originOf( x.author && x.author.url ) === o ) ); };
 				feed.items = feed.items.map( function ( x ) { return x === it ? { id: 'gone-' + fid, gone: name } : x; } ).filter( function ( x ) { return ! theirs( x ); } );
@@ -2668,25 +2715,11 @@
 			setMuted( fid, false ).then( function () { if ( draw === renderHome ) { viewHome(); } else { stay(); } }, function ( e ) { b.disabled = false; toast( e.message ); } );
 		} ); } );
 		$$( '[data-reveal]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.open[ b.dataset.reveal ] = true; stay(); } ); } );
-		$$( '[data-comment]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { var k = 'c' + b.dataset.comment; feed.open[ k ] = feed.open[ k ] ? null : { text: '' }; var y = window.scrollY; draw(); window.scrollTo( 0, y ); var t = $( '#a-cm-' + b.dataset.comment ); if ( t ) { t.focus( { preventScroll: true } ); } } ); } );
-		$$( '.a-comment-box textarea' ).forEach( function ( t ) { t.addEventListener( 'input', function () { var k = 'c' + t.id.replace( 'a-cm-', '' ); if ( feed.open[ k ] ) { feed.open[ k ].text = t.value; } } ); } );
-		$$( '[data-send-comment]' ).forEach( function ( b ) {
-			b.addEventListener( 'click', function () {
-				var id = b.dataset.sendComment, k = 'c' + id, t = $( '#a-cm-' + id ), m = $( '[data-cm-msg="' + id + '"]' );
-				if ( ! t.value.trim() ) { t.focus(); return; }
-				b.disabled = true; b.textContent = __( 'Sending…', 'stubli' );
-				// A friend's post that Home doesn't have (0.67.0): commented on by its address, as from their website.
-				var it0 = posts().filter( function ( x ) { return String( x.id ) === String( id ); } )[ 0 ];
-				( it0 && it0.curl ? send( 'POST', 'comments', { url: it0.curl, text: t.value.trim() } ) : send( 'POST', 'items/' + id + '/comments', { text: t.value.trim() } ) ).then( function ( r ) {
-					var it = posts().filter( function ( x ) { return String( x.id ) === String( id ); } )[ 0 ];
-					if ( it ) { it.my_comments = ( it.my_comments || 0 ) + 1; }
-					feed.items.forEach( function ( x ) { if ( x !== it && String( x.id ) === String( id ) ) { x.my_comments = ( x.my_comments || 0 ) + 1; } } );
-					var who = whoOf( it ), msg = r && r.status === 'paused' ? _f( __( 'Saved. %s is taking a break, so Stubli will keep sending it and it shows once %s is back.', 'stubli' ), who, who ) : r && r.status === 'not_sent' ? _f( __( 'Saved on your site. %s didn\'t answer just now, so Stubli will keep trying for a week.', 'stubli' ), who ) : __( 'Sent. Thank you.', 'stubli' );
-					feed.open[ k ] = null; var y = window.scrollY; draw(); window.scrollTo( 0, y );
-					var art = $( '[data-item="' + id + '"] .a-item-acts' ); if ( art ) { art.insertAdjacentHTML( 'afterend', '<p class="a-help" role="status">' + esc( msg ) + '</p>' ); }
-				}, function ( e ) { b.disabled = false; b.textContent = __( 'Send', 'stubli' ); m.textContent = ( e && e.message ) || __( 'Couldn\'t send that. Try again.', 'stubli' ); } );
-			} );
-		} );
+		// Comment opens the conversation in a sheet (0.68.0, audit item 1), like Instagram.
+		$$( '[data-comment]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var id = b.dataset.comment, it = posts().filter( function ( x ) { return String( x.id ) === String( id ); } )[ 0 ];
+			if ( it ) { csOpen( it, '[data-comment="' + id + '"]' ); }
+		} ); } );
 		$$( '[data-play]' ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
 				// Tap to play, with sound. Nothing downloads before the tap.
@@ -2699,10 +2732,223 @@
 			} );
 		} );
 		$$( '.a-photos .a-track' ).forEach( function ( tr ) {
-			var pill = tr.parentNode.querySelector( '.a-count-pill' ), n = tr.children.length;
+			var pill = tr.parentNode.querySelector( '.a-count-pill' ), n = tr.children.length, dots = tr.parentNode.nextElementSibling, at = 0;
+			zoomBind( tr );
 			if ( ! pill ) { return; }
-			tr.addEventListener( 'scroll', function () { var i = Math.round( tr.scrollLeft / Math.max( 1, tr.clientWidth ) ); pill.textContent = _f( __( '%s of %s', 'stubli' ), i + 1, n ); }, { passive: true } );
+			dots = dots && dots.classList.contains( 'a-dots' ) ? dots.children : [];
+			tr.addEventListener( 'scroll', function () {
+				var i = Math.min( n - 1, Math.max( 0, Math.round( tr.scrollLeft / Math.max( 1, tr.clientWidth ) ) ) );
+				if ( i === at ) { return; }
+				if ( dots[ at ] ) { dots[ at ].className = ''; }
+				at = i; pill.textContent = ( i + 1 ) + '/' + n;
+				if ( dots[ i ] ) { dots[ i ].className = 'is-on'; }
+				zoomReset();
+			}, { passive: true } );
 		} );
+		bindFolds();
+	}
+
+	/* ── Pinch to zoom a photo (0.68.0, audit item 17) ── */
+	// Two fingers on a photo in a post zoom it, up to four times, inside the photo's own frame (the strip of photos clips
+	// it), and move it while both fingers are down. One finger always scrolls the page or the photos, and the edge
+	// back-swipe is the phone's, so nothing of the page is taken over. A double tap, the phone's Back (a step in history,
+	// like a sheet's) or Escape puts it back first. With reduced motion it snaps back instead of easing.
+	var zm = null;
+	function zoomSet( z ) {
+		var w = z.img.offsetWidth, hh = z.img.offsetHeight;
+		var mx = ( z.s - 1 ) * w / 2, my = ( z.s - 1 ) * hh / 2;
+		z.x = Math.max( -mx, Math.min( mx, z.x ) ); z.y = Math.max( -my, Math.min( my, z.y ) );
+		z.img.style.transform = z.s > 1 ? 'translate(' + z.x.toFixed( 1 ) + 'px,' + z.y.toFixed( 1 ) + 'px) scale(' + z.s.toFixed( 3 ) + ')' : '';
+	}
+	function zoomReset( keepStep ) {
+		var z = zm; if ( ! z ) { return; }
+		zm = null;
+		if ( z.img ) { z.img.classList.remove( 'is-zooming' ); z.img.style.transform = ''; z.img.classList.remove( 'is-zoomed' ); }
+		if ( ! keepStep ) { sheetGone( z ); }
+	}
+	function zoomBind( tr ) {
+		var pin = null, tap = 0, tapX = 0, tapY = 0;
+		var dist = function ( t ) { return Math.hypot( t[ 0 ].clientX - t[ 1 ].clientX, t[ 0 ].clientY - t[ 1 ].clientY ); };
+		var mid = function ( t ) { return { x: ( t[ 0 ].clientX + t[ 1 ].clientX ) / 2, y: ( t[ 0 ].clientY + t[ 1 ].clientY ) / 2 }; };
+		tr.addEventListener( 'touchstart', function ( e ) {
+			var img = e.target && e.target.closest ? e.target.closest( '.a-track > img' ) : null;
+			if ( e.touches.length !== 2 || ! img || img.closest( '.has-note' ) ) { pin = null; return; }
+			if ( zm && zm.img !== img ) { zoomReset(); }
+			if ( ! zm ) { zm = { img: img, s: 1, x: 0, y: 0, hist: false }; }
+			pin = { d: dist( e.touches ), s: zm.s, x: zm.x, y: zm.y, m: mid( e.touches ) };
+			img.classList.add( 'is-zooming' );
+		}, { passive: true } );
+		tr.addEventListener( 'touchmove', function ( e ) {
+			if ( ! pin || ! zm || e.touches.length !== 2 ) { return; }
+			e.preventDefault();
+			var m = mid( e.touches );
+			zm.s = Math.max( 1, Math.min( 4, pin.s * dist( e.touches ) / Math.max( 1, pin.d ) ) );
+			zm.x = pin.x + m.x - pin.m.x; zm.y = pin.y + m.y - pin.m.y;
+			zoomSet( zm );
+		}, { passive: false } );
+		tr.addEventListener( 'touchend', function ( e ) {
+			if ( pin && e.touches.length < 2 ) {
+				pin = null;
+				if ( zm ) {
+					zm.img.classList.remove( 'is-zooming' );
+					if ( zm.s <= 1.02 ) { zoomReset(); } else { zm.img.classList.add( 'is-zoomed' ); if ( ! zm.hist ) { sheetCame( zm ); } }
+				}
+				tap = 0; return;
+			}
+			if ( e.touches.length || e.changedTouches.length !== 1 ) { return; }
+			var t = e.changedTouches[ 0 ], now = Date.now();
+			if ( zm && now - tap < 320 && Math.abs( t.clientX - tapX ) < 30 && Math.abs( t.clientY - tapY ) < 30 ) { tap = 0; zoomReset(); return; }
+			tap = now; tapX = t.clientX; tapY = t.clientY;
+		}, { passive: true } );
+		tr.addEventListener( 'dblclick', function () { if ( zm ) { zoomReset(); } } );
+	}
+	window.addEventListener( 'popstate', function () {
+		if ( zm && zm.hist && ! ( history.state && history.state.stubliSheet ) ) { zm.hist = false; zoomReset( true ); }
+	} );
+	document.addEventListener( 'keydown', function ( e ) {
+		if ( e.key === 'Escape' && zm && ! me.sheet ) { e.preventDefault(); e.stopPropagation(); zoomReset(); }
+	}, true );
+
+	/* ── The conversation under a friend's post, in a sheet (0.68.0, audit items 1 and 7; DESIGN.md §34) ── */
+	// Comment opens the app's bottom sheet: the comments their page shows (asked from their site through yours,
+	// GET friend/<id>/comments; a muted site is asked too, as its profile shows in full since 0.67.1), yours among them with Delete, and the writing box at the
+	// bottom, above the keyboard. Grey rows while it loads; no counts. When their comments can't be read (an older or
+	// unreachable Stubli), the box still works and a line says so. The sheet is drawn in its own
+	// holder, so the screen under it can be drawn again without losing what you're writing.
+	var cs = null;
+	function csQuery( it ) {
+		var fid = followOf( it );
+		if ( ! fid ) { return ''; }
+		if ( it.curl ) { return 'friend/' + fid + '/comments?post=' + ( +it.rpost || 0 ) + '&url=' + encodeURIComponent( it.curl ); }
+		return /^\d+$/.test( String( it.id ) ) ? 'friend/' + fid + '/comments?item=' + it.id : '';
+	}
+	function csOpen( it, from ) {
+		if ( me.sheet ) { return; }
+		cs = me.sheet = { kind: 'cm', it: it, id: String( it.id ), from: from, at: ( location.hash || '#home' ).slice( 1 ), d: null, why: '', busy: true, ask: 0, text: '', msg: '', sending: false };
+		sheetCame( cs );
+		csDraw( true );
+		csLoad();
+	}
+	function csLoad() {
+		var sh = cs, q = csQuery( sh.it );
+		if ( ! q ) { sh.busy = false; sh.d = { ok: false, why: 'unknown', comments: [], mine: [] }; csList(); return; }
+		sh.busy = true;
+		send( 'GET', q, null ).then( function ( r ) {
+			if ( cs !== sh ) { return; }
+			sh.busy = false; sh.d = r && typeof r === 'object' ? r : { ok: false, why: 'unknown', comments: [], mine: [] }; csList();
+		}, function ( e ) {
+			if ( cs !== sh ) { return; }
+			sh.busy = false; sh.d = { ok: false, why: e && e.code === 'offline' ? 'offline' : 'unreachable', comments: [], mine: [] }; csList();
+		} );
+	}
+	function csHost() { return $( '[data-cms-host]' ); }
+	// The whole sheet: drawn when it opens, and again if the screen under it was drawn anew.
+	function csDraw( first ) {
+		var sh = cs, it = sh.it, who = whoOf( it ), host = csHost();
+		if ( ! host ) { root.insertAdjacentHTML( 'beforeend', '<div data-cms-host></div>' ); host = csHost(); }
+		host.innerHTML = '<div class="a-sheet-back' + ( first ? '' : ' is-shown' ) + '" data-sheet-close aria-hidden="true"></div>' +
+			'<div class="a-sheet a-cms' + ( first ? '' : ' is-shown' ) + '" role="dialog" aria-modal="true" aria-labelledby="a-cms-h" data-sheet>' +
+			'<div class="a-sheet-grab" data-sheet-grab aria-hidden="true"></div>' +
+			'<div class="a-cms-top"><h2 id="a-cms-h">' + __( 'Comments', 'stubli' ) + '</h2><button type="button" class="a-text-btn" data-sheet-close>' + __( 'Close', 'stubli' ) + '</button></div>' +
+			'<div class="a-cms-list" data-cms-list></div>' +
+			'<div class="a-cms-box"><label class="sr" for="a-cm-' + esc( sh.id ) + '">' + __( 'Your comment', 'stubli' ) + '</label>' +
+			'<textarea id="a-cm-' + esc( sh.id ) + '" class="a-textarea" maxlength="1000" rows="2" placeholder="' + esc( __( 'Say something kind…', 'stubli' ) ) + '">' + esc( sh.text ) + '</textarea>' +
+			'<button type="button" class="a-btn" data-send-comment="' + esc( sh.id ) + '"' + ( sh.sending ? ' disabled' : '' ) + '>' + ( sh.sending ? __( 'Sending…', 'stubli' ) : __( 'Send', 'stubli' ) ) + '</button>' +
+			'<p class="a-help" data-cm-msg="' + esc( sh.id ) + '" aria-live="polite">' + esc( sh.msg || _f( __( 'It\'s saved on your own site too. If %s follows you, it shows on the post right away; otherwise once %s says OK.', 'stubli' ), who, who ) ) + '</p></div></div>';
+		csList();
+		$$( '[data-cms-host] [data-sheet-close]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { closeSheet(); } ); } );
+		bindSheetDrag();
+		var t = $( '#a-cm-' + cssId( sh.id ) );
+		t.addEventListener( 'input', function () { sh.text = t.value; } );
+		t.addEventListener( 'focus', function () { sh.inBox = true; } );
+		t.addEventListener( 'blur', function () { sh.inBox = false; } );
+		$( '[data-send-comment]', host ).addEventListener( 'click', csSend );
+		host.addEventListener( 'click', csClick );
+		if ( first ) {
+			var h = $( '.a-cms-top [data-sheet-close]', host ); if ( h ) { h.focus( { preventScroll: true } ); }
+			setTimeout( function () { if ( cs === sh ) { sh.shown = true; } }, 0 );
+		} else if ( sh.inBox ) { t.focus( { preventScroll: true } ); }
+	}
+	function cssId( id ) { return String( id ).replace( /[^\w-]/g, '\\$&' ); }
+	// The list: grey rows while it loads, then each comment (replies under theirs), yours with Delete.
+	function csList() {
+		var sh = cs, el = $( '[data-cms-list]' );
+		if ( ! sh || ! el ) { return; }
+		var d = sh.d, who = whoOf( sh.it );
+		if ( sh.busy && ! d ) {
+			el.innerHTML = '<div class="a-cms-skel" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>';
+			return;
+		}
+		var list = d.comments || [], kids = {}, tops = [];
+		list.forEach( function ( c ) { if ( c.parent && list.some( function ( x ) { return x.id === c.parent; } ) ) { ( kids[ c.parent ] = kids[ c.parent ] || [] ).push( c ); } else { tops.push( c ); } } );
+		var row = function ( c, reply, waiting ) {
+			var name = c.mine ? ( B.name || c.name ) : c.name, k = c.reply || 0;
+			var nm = c.fid ? '<a class="a-cms-who" href="#friend/' + c.fid + '"><strong>' + esc( unent( name ) ) + '</strong></a>' : '<strong>' + esc( unent( name ) ) + '</strong>';
+			var acts = '';
+			if ( k && sh.ask === k ) {
+				acts = '<div class="a-cm-sure"><p><strong>' + __( 'Delete this comment?', 'stubli' ) + '</strong></p><div class="a-row"><button type="button" class="a-btn a-danger" data-cms-del-yes="' + k + '"' + ( sh.delBusy ? ' disabled' : '' ) + '>' + ( sh.delBusy ? __( 'Deleting…', 'stubli' ) : __( 'Delete comment', 'stubli' ) ) + '</button><button type="button" class="a-text-btn" data-cms-del="' + k + '">' + __( 'Keep it', 'stubli' ) + '</button></div></div>';
+			} else if ( k ) {
+				acts = '<span class="a-cm-acts"><button type="button" class="a-text-btn a-danger-text" data-cms-del="' + k + '">' + __( 'Delete', 'stubli' ) + '</button></span>';
+			}
+			return '<div class="a-cm' + ( reply ? ' is-reply' : '' ) + '">' + face( c.mine ? ( ( me.p && me.p.avatar ) || c.avatar ) : c.avatar, name, 32 ) +
+				'<div><p class="a-cm-meta">' + nm + ' <span class="muted">· ' + esc( gentle( c.date ) ) + '</span></p><p class="a-cm-text">' + esc( c.text ) + '</p>' +
+				( waiting ? '<p class="muted small a-cms-wait">' + esc( _f( __( 'Waiting for %s\'s OK', 'stubli' ), who ) ) + '</p>' : '' ) + acts + '</div></div>';
+		};
+		var html = tops.map( function ( c ) { return row( c, false ) + ( kids[ c.id ] || [] ).map( function ( r ) { return row( r, true ); } ).join( '' ); } ).join( '' );
+		// Yours that their page doesn't show (yet): only you see them here.
+		html += ( d.mine || [] ).map( function ( m ) { return row( { mine: true, name: B.name || '', avatar: '', text: m.text, date: m.date, reply: m.reply }, false, d.ok ); } ).join( '' );
+		var line = d.ok ? '' : d.why === 'offline' ? __( 'No connection right now. Try again when you\'re back online.', 'stubli' ) : d.why === 'unreachable' ? __( 'Their site couldn\'t be reached just now. Try again in a little while.', 'stubli' ) : _f( __( '%s\'s comments can\'t be shown here yet.', 'stubli' ), who );
+		el.innerHTML = ( line ? '<p class="a-help a-cms-why">' + esc( line ) + '</p>' : '' ) + ( html || ( d.ok ? '<p class="muted a-cms-none">' + __( 'No comments yet.', 'stubli' ) + '</p>' : '' ) ) +
+			( sh.delMsg ? '<p class="a-help" role="status">' + esc( sh.delMsg ) + '</p>' : '' );
+	}
+	function csClick( e ) {
+		var sh = cs, t = e.target && e.target.closest ? e.target.closest( '[data-cms-del], [data-cms-del-yes]' ) : null;
+		if ( ! sh || ! t ) { return; }
+		if ( t.hasAttribute( 'data-cms-del' ) ) {
+			var k = +t.dataset.cmsDel; sh.ask = sh.ask === k ? 0 : k; sh.delMsg = ''; csList();
+			var f = $( sh.ask ? '[data-cms-del-yes="' + k + '"]' : '[data-cms-del="' + k + '"]' ); if ( f ) { f.focus( { preventScroll: true } ); }
+			return;
+		}
+		var id = +t.dataset.cmsDelYes; sh.delBusy = true; csList();
+		send( 'DELETE', 'replies/' + id, null ).then( function () {
+			if ( cs !== sh ) { return; }
+			sh.delBusy = false; sh.ask = 0; sh.delMsg = __( 'Deleted.', 'stubli' );
+			sh.d.comments = ( sh.d.comments || [] ).filter( function ( c ) { return c.reply !== id; } );
+			sh.d.mine = ( sh.d.mine || [] ).filter( function ( m ) { return m.reply !== id; } );
+			sh.it.my_comments = Math.max( 0, ( sh.it.my_comments || 0 ) - 1 );
+			csList(); var top = $( '.a-cms-top [data-sheet-close]' ); if ( top ) { top.focus( { preventScroll: true } ); }
+		}, function ( er ) { if ( cs !== sh ) { return; } sh.delBusy = false; sh.delMsg = ( er && er.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); csList(); } );
+	}
+	function csSend() {
+		var sh = cs, it = sh.it, id = sh.id, t = $( '#a-cm-' + cssId( id ) ), b = $( '[data-send-comment]' ), m = $( '[data-cm-msg]' );
+		if ( ! t.value.trim() ) { t.focus(); return; }
+		sh.sending = true; b.disabled = true; b.textContent = __( 'Sending…', 'stubli' );
+		// A friend's post that Home doesn't have (0.67.0): commented on by its address, as from their website.
+		( it.curl ? send( 'POST', 'comments', { url: it.curl, text: t.value.trim() } ) : send( 'POST', 'items/' + id + '/comments', { text: t.value.trim() } ) ).then( function ( r ) {
+			it.my_comments = ( it.my_comments || 0 ) + 1;
+			feed.items.forEach( function ( x ) { if ( x !== it && String( x.id ) === id ) { x.my_comments = ( x.my_comments || 0 ) + 1; } } );
+			var who = whoOf( it ), msg = r && r.status === 'paused' ? _f( __( 'Saved. %s is taking a break, so Stubli will keep sending it and it shows once %s is back.', 'stubli' ), who, who ) : r && r.status === 'not_sent' ? _f( __( 'Saved on your site. %s didn\'t answer just now, so Stubli will keep trying for a week.', 'stubli' ), who ) : __( 'Sent. Thank you.', 'stubli' );
+			// Under the post too, as before: "You commented" and how it went.
+			var acts = $( '[data-item="' + cssId( id ) + '"] .a-item-acts' );
+			if ( acts ) {
+				if ( ! acts.querySelector( '.muted.small' ) ) { acts.querySelector( '[data-comment]' ).insertAdjacentHTML( 'afterend', '<span class="muted small">' + __( 'You commented', 'stubli' ) + '</span>' ); }
+				var was = acts.parentNode.querySelector( ':scope > .a-help[role="status"]' ); if ( was ) { was.remove(); }
+				acts.insertAdjacentHTML( 'afterend', '<p class="a-help" role="status">' + esc( msg ) + '</p>' );
+			}
+			if ( cs !== sh ) { return; }
+			sh.sending = false; sh.text = ''; sh.msg = msg; t.value = ''; b.disabled = false; b.textContent = __( 'Send', 'stubli' ); m.textContent = msg;
+			csLoad();
+		}, function ( e ) {
+			if ( cs !== sh ) { return; }
+			sh.sending = false; b.disabled = false; b.textContent = __( 'Send', 'stubli' ); m.textContent = ( e && e.message ) || __( 'Couldn\'t send that. Try again.', 'stubli' );
+		} );
+	}
+	// The screen under the sheet was drawn anew (a refresh): the sheet comes back as it was.
+	if ( window.MutationObserver ) { new MutationObserver( function () { if ( cs && me.sheet === cs && ! cs.closing && ! csHost() && ( location.hash || '#home' ).slice( 1 ) === cs.at ) { csDraw( false ); } } ).observe( root, { childList: true } ); }
+	function csGone( sh ) {
+		if ( cs === sh ) { cs = null; }
+		var h = csHost(); if ( h ) { h.remove(); }
+		var from = sh.from && $( sh.from ); if ( from ) { from.focus( { preventScroll: true } ); }
 	}
 
 	/* ── A friend's page in the app (0.63.0; 0.67.0: their whole profile, DESIGN.md §32) ── */
@@ -2713,7 +2959,59 @@
 	// friend/<id>/tab); what Home already keeps (GET friend/<id>) opens the page at once. A tab their Stubli can't give
 	// yet (an older version) or that can't be reached shows a link to that part of their site. Like Instagram, the bar is
 	// hidden here; Back returns to where you were. Anyone you don't follow keeps the link to their website.
-	var fr = { id: 0, d: null, busy: 0, err: '', from: '#home', photoBack: '', fresh: false, ask: 0, askBusy: false, askMsg: '', live: null, liveBusy: 0, tab: '', tabs: {}, shapes: {}, menu: false, ci: 0, topic: 0 };
+	var fr = { id: 0, d: null, busy: 0, err: '', from: '#home', photoBack: '', fresh: false, ask: 0, askBusy: false, askMsg: '', live: null, liveBusy: 0, tab: '', tabs: {}, shapes: {}, menu: false, ci: 0, topic: 0, week: false, jall: false, gb: null, lkind: '' };
+	// A friend's page opens at once (0.68.0, audit item 19; DESIGN.md §34), like Instagram. The last pages you opened
+	// stay in memory for this visit (never stored on the phone, so they go when you sign out or close the app, like
+	// everything else that isn't Home's feed): opened again, or reached with Back, they show at once and are checked
+	// with your site quietly behind. Touching a name or picture (pointerdown) already asks for the page, their profile
+	// and the first tab, so most of it has arrived by the time the finger lifts. Each ask is shared: the screen joins
+	// one that is on its way instead of asking twice. Unfollowing them forgets them.
+	var frMem = {}, frGot = {};
+	function frGet( path ) {
+		var g = frGot[ path ];
+		if ( g && ( g.p || Date.now() - g.t < 15000 ) ) { return g.p || Promise.resolve( g.r ); }
+		g = frGot[ path ] = { p: null, r: null, t: 0 };
+		g.p = send( 'GET', path, null ).then( function ( r ) { g.p = null; g.r = r; g.t = Date.now(); return r; }, function ( e ) { if ( frGot[ path ] === g ) { delete frGot[ path ]; } throw e; } );
+		return g.p;
+	}
+	function frUsed( path ) { var g = frGot[ path ]; if ( g && ! g.p ) { delete frGot[ path ]; } }
+	function frForget( fid ) {
+		delete frMem[ fid ];
+		Object.keys( frGot ).forEach( function ( k ) { if ( k === 'friend/' + fid || k.indexOf( 'friend/' + fid + '/' ) === 0 ) { delete frGot[ k ]; } } );
+	}
+	function frKeep( fid ) {
+		if ( ! fr.d || ! fr.live || fr.id !== fid || /^(offline|unreachable)$/.test( fr.live.why ) ) { return; }
+		var m = frMem[ fid ];
+		frMem[ fid ] = { d: fr.d, live: fr.live, tabs: fr.tabs, shapes: fr.shapes, t: m && m.live === fr.live ? m.t : ( fr.liveT || Date.now() ) };
+		var ks = Object.keys( frMem );
+		if ( ks.length > 12 ) { ks.sort( function ( a, b ) { return frMem[ a ].t - frMem[ b ].t; } ); delete frMem[ ks[ 0 ] ]; }
+	}
+	function frFirstKey( L ) {
+		var pg = L && L.page;
+		if ( ! pg ) { return ''; }
+		return pg.all ? 'all' : ( pg.collections && pg.collections[ 0 ] ? 'c' + pg.collections[ 0 ].id : 'journal' );
+	}
+	function frPre( fid ) {
+		var m = frMem[ fid ];
+		if ( ( m && Date.now() - m.t < 120000 ) || ( fr.id === fid && fr.d && fr.live ) ) { return; }
+		frGet( 'friend/' + fid ).catch( function () {} );
+		frGet( 'friend/' + fid + '/live' ).then( function ( L ) {
+			var k = L && typeof L === 'object' && ! L.why ? frFirstKey( L ) : '';
+			if ( k ) { frGet( 'friend/' + fid + '/tab?key=' + encodeURIComponent( k ) + '&page=1' ).catch( function () {} ); }
+		}, function () {} );
+	}
+	// Photos in a grid or a post fade in once they've arrived, on the grey of the room kept for them (CSS: .a-fade).
+	// Already there (from the browser's cache) when drawn: shown at once, without fading.
+	function imgIn( e ) { var i = e.target; if ( i && i.tagName === 'IMG' && i.classList ) { i.classList.add( 'is-in' ); } }
+	document.addEventListener( 'load', imgIn, true );
+	document.addEventListener( 'error', imgIn, true );
+	new MutationObserver( function () {
+		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
+	} ).observe( root, { childList: true, subtree: true } );
+	document.addEventListener( 'pointerdown', function ( e ) {
+		var a = e.target && e.target.closest ? e.target.closest( 'a[href^="#friend/"]' ) : null, m = a && /^#friend\/(\d+)$/.exec( a.getAttribute( 'href' ) );
+		if ( m ) { frPre( +m[ 1 ] ); }
+	}, { capture: true, passive: true } );
 	function frHas( x, fid ) { return x && ! x.gone && +x.follow === fid && !! ( x.image || ( x.images && x.images.length ) ); }
 	// While it loads: what Home already shows of them, so the page opens at once.
 	function frSeed( fid ) {
@@ -2759,7 +3057,7 @@
 				feed.follows = ( feed.follows || [] ).filter( function ( x ) { return +x.id !== fid; } );
 				pp.list = ( pp.list || [] ).filter( function ( x ) { return +x.id !== fid; } ); pp.loaded = false;
 				store.set( FEED_KEY, JSON.stringify( feed.items.filter( function ( x ) { return ! x.gone; } ).slice( 0, 20 ) ) );
-				fr.ask = 0; fr.askBusy = false; fr.d = null; fr.id = 0; fr.live = null; fr.tabs = {};
+				frForget( fid ); fr.ask = 0; fr.askBusy = false; fr.d = null; fr.id = 0; fr.live = null; fr.tabs = {};
 				Object.keys( tm.st ).forEach( function ( t ) { tm.st[ t ] = tm.st[ t ].filter( function ( x ) { return ! new RegExp( '^friend/' + fid + '(/|$)' ).test( x.h ); } ); } ); tmSave();
 				navBack( back );
 				toast( _f( __( 'You no longer follow %s.', 'stubli' ), name ) );
@@ -2768,7 +3066,7 @@
 		// ⋯: their own website (↗, a new tab), and Unfollow.
 		var mo = $( '[data-fr-menu]' ); if ( mo ) { mo.addEventListener( 'click', function () { fr.menu = ! fr.menu; stay( fr.menu ? '.a-fr-menu a, .a-fr-menu button' : '[data-fr-menu]' ); } ); }
 		var mu = $( '[data-fr-menu-unfollow]' ); if ( mu ) { mu.addEventListener( 'click', function () { fr.menu = false; fr.ask = fid; fr.askMsg = ''; stay( '[data-fr-unfollow]' ); } ); }
-		var ml = $( '.a-fr-menu a' ); if ( ml ) { ml.addEventListener( 'click', function () { fr.menu = false; setTimeout( function () { frRedraw( fid ); }, 0 ); } ); }
+		$$( '.a-fr-menu a' ).forEach( function ( ml ) { ml.addEventListener( 'click', function () { fr.menu = false; setTimeout( function () { frRedraw( fid ); }, 0 ); } ); } );
 	}
 	document.addEventListener( 'keydown', function ( e ) {
 		if ( e.key === 'Escape' && fr.menu && /^#friend\//.test( location.hash ) ) { fr.menu = false; frRedraw( fr.id ); var b = $( '[data-fr-menu]' ); if ( b ) { b.focus( { preventScroll: true } ); } }
@@ -2776,35 +3074,80 @@
 	/* ── Your own post, to look at (0.66.0, audit M5) ── */
 	// Tapping your photo on You (or Latest, or a comment in What's new) shows the post the way a friend's photo shows;
 	// ⋯ opens the photo sheet with Edit post, Pin and Comments. Edit is no longer what a tap does.
-	var op = { id: 0, d: null, err: '' };
+	// Since 0.68.0 (audit item 2): the post you tapped first, then your next posts on that tab of You, in its order, as
+	// you scroll, like Instagram's "Posts". Each post is asked for when it comes near (mine/<id>), and kept for the session.
+	var op = { id: 0, c: {}, run: null };
 	function postShape( d ) {
 		return { id: d.id, author: { name: B.name || '', url: B.home, avatar: ( me.p && me.p.avatar ) || '' }, published: d.date, permalink: d.url,
 			images: ( d.photos || [] ).map( function ( ph ) { return { url: ph.src || ph.url, alt: ph.alt || '' }; } ),
 			caption_html: esc( d.caption || '' ).replace( /\n/g, '<br>' ), content_note: d.note || '', audience: d.audience || '', my_comments: 0 };
 	}
+	// The photo posts on the tab of You you're on, in its order (pins first where your page puts them first).
+	function youList() {
+		var own = me.coll && ( mine.more || mine.page > 1 ) ? mine.by[ me.coll ] : null;
+		var list = ( own ? own.items.slice() : mine.items.filter( function ( i ) { return ! me.coll || i.coll === me.coll; } ) );
+		return youOrder( list ).filter( function ( i ) { return i.kind !== 'entry'; } );
+	}
+	// Your posts from the one you tapped on You onwards; only that one when it was opened from anywhere else.
+	function postRun( id ) {
+		var prev = navKey( nav.h[ tm.idx - 1 ] || tmPrev() );
+		if ( prev !== 'you' || ! mine.loaded ) { return { ids: [ id ], grid: false }; }
+		var ids = youList().map( function ( i ) { return i.id; } ), at = ids.indexOf( id );
+		return at < 0 ? { ids: [ id ], grid: false } : { ids: ids.slice( at ), grid: true };
+	}
+	function opGet( id ) {
+		var c = op.c[ id ] = op.c[ id ] || { d: null, err: '', loading: false };
+		if ( c.d || c.err || c.loading ) { return c; }
+		c.loading = true;
+		send( 'GET', 'mine/' + id, null ).then( function ( d ) { c.loading = false; c.d = d; opDraw( id ); }, function ( e ) {
+			c.loading = false;
+			if ( op.id === id && location.hash === '#post/' + id && e.code !== 'offline' && tmGone() ) { return; }
+			c.err = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); opDraw( id );
+		} );
+		return c;
+	}
+	function opDraw( id ) {
+		if ( location.hash !== '#post/' + op.id || ! op.run || op.run.ids.indexOf( id ) < 0 ) { return; }
+		var y = window.scrollY; viewPost( op.id ); if ( ! scr.pending ) { scrTo( y ); } scrRestore();
+	}
+	var opSeen = null;
 	function viewPost( id ) {
-		if ( op.id !== id ) { op = { id: id, d: null, err: '' }; }
-		var fresh = ! op.d && ! op.err && ! op.loading;
-		if ( fresh ) {
-			op.loading = true;
-			send( 'GET', 'mine/' + id, null ).then( function ( d ) { op.loading = false; if ( op.id === id ) { op.d = d; if ( location.hash === '#post/' + id ) { viewPost( id ); scrRestore(); } } }, function ( e ) {
-				op.loading = false; if ( op.id !== id ) { return; }
-				if ( location.hash === '#post/' + id && e.code !== 'offline' && tmGone() ) { return; }
-				op.err = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); if ( location.hash === '#post/' + id ) { viewPost( id ); }
-			} );
+		if ( op.id !== id ) { if ( ! op.id ) { op.c = {}; } op.id = id; op.run = postRun( id ); }
+		var first = opGet( id ), run = op.run, shown = [], wait = 0;
+		// Drawn up to the first post that hasn't come yet; a post that can't be had (deleted since) is left out.
+		for ( var k = 0; k < run.ids.length; k++ ) {
+			var c = k ? op.c[ run.ids[ k ] ] : first;
+			if ( k && c && c.err ) { continue; }
+			if ( ! c || ! c.d ) { wait = run.ids[ k ]; break; }
+			shown.push( postShape( c.d ) );
 		}
-		var d = op.d, back = tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : '#you' );
-		var more = d ? '<button type="button" class="a-text-btn a-post-more" data-post-more aria-haspopup="dialog" aria-label="' + esc( __( 'Photo options', 'stubli' ) ) + '">' + icon( 'dots', 22 ) + '</button>' : '<span></span>';
-		var head = '<header class="a-head a-fr-top"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( B.name || '' ) + '</h1>' + more + '</header>';
+		var back = tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : '#you' );
+		var head = '<header class="a-head a-fr-top"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a>' + postsTitle( run.grid ? __( 'Posts', 'stubli' ) : '', B.name || '' ) + '<span></span></header>';
 		root.innerHTML = head + '<main class="a-main a-fr a-fr-one" id="main">' +
-			( op.err ? '<div class="a-notice" role="alert"><p>' + esc( op.err ) + '</p><button type="button" class="a-btn quiet" data-post-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' : '' ) +
-			( d ? item( postShape( d ), { page: true, own: true } ) : op.err ? '' : '<div class="a-fr-skel" aria-hidden="true"></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) +
+			( first.err ? '<div class="a-notice" role="alert"><p>' + esc( first.err ) + '</p><button type="button" class="a-btn quiet" data-post-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' : '' ) +
+			shown.map( function ( s ) { return item( s, { page: true, own: true, fold: 3 } ); } ).join( '' ) +
+			( first.err ? '' : wait ? '<div class="a-fr-skel" aria-hidden="true" data-post-wait="' + wait + '"></div>' + ( shown.length ? '' : '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) : run.grid ? postsEnd() : '' ) +
 			'</main>' + bar( tmBar( 'you' ) ) + ( me.sheet ? sheetHtml() : '' );
-		if ( d ) { bindItems( function () { viewPost( id ); }, function () { return [ postShape( d ) ]; } ); }
-		var pm = $( '[data-post-more]' ); if ( pm ) { pm.addEventListener( 'click', function () { openSheet( id, '[data-post-more]', { id: id, coll: d.collection || '', kind: 'photo' } ); } ); }
-		var rt = $( '[data-post-retry]' ); if ( rt ) { rt.addEventListener( 'click', function () { op.err = ''; viewPost( id ); } ); }
+		if ( shown.length ) { bindItems( function () { viewPost( id ); }, function () { return shown; } ); }
+		$$( '[data-post-more]' ).forEach( function ( pm ) { pm.addEventListener( 'click', function () {
+			var pid = +pm.dataset.postMore, pd = op.c[ pid ] && op.c[ pid ].d;
+			if ( pd ) { openSheet( pid, '[data-post-more="' + pid + '"]', { id: pid, coll: pd.collection || '', kind: 'photo' } ); }
+		} ); } );
+		var rt = $( '[data-post-retry]' ); if ( rt ) { rt.addEventListener( 'click', function () { first.err = ''; viewPost( id ); } ); }
+		// The next posts are asked for a screen or so before you reach them.
+		if ( opSeen ) { opSeen.disconnect(); opSeen = null; }
+		var w = $( '[data-post-wait]' );
+		if ( w && shown.length ) {
+			var go = function () { run.ids.slice( run.ids.indexOf( wait ), run.ids.indexOf( wait ) + 3 ).forEach( opGet ); };
+			if ( window.IntersectionObserver ) { opSeen = new IntersectionObserver( function ( es ) { if ( es.some( function ( e ) { return e.isIntersecting; } ) ) { opSeen.disconnect(); opSeen = null; go(); } }, { rootMargin: '0px 0px 1200px 0px' } ); opSeen.observe( w ); } else { go(); }
+		}
 		bindSheet();
 	}
+	// "Posts" with whose they are under it (Instagram), or just the name on a post opened on its own.
+	function postsTitle( title, name ) {
+		return title ? '<h1 class="a-posts-h">' + esc( title ) + '<small class="muted">' + esc( name ) + '</small></h1>' : '<h1>' + esc( name ) + '</h1>';
+	}
+	function postsEnd() { return '<div class="a-end a-posts-end">' + sky( 28 ) + '<strong>' + __( 'That\'s everything for now', 'stubli' ) + '</strong></div>'; }
 	// The phone's Back closes an open sheet first (0.66.0, audit L3): opening it adds a step to history (the same
 	// address), so Back removes that step and the sheet with it. Closed any other way, the step is taken back out;
 	// a choice in the sheet that opens another screen takes the step's place.
@@ -2837,14 +3180,15 @@
 		if ( fr.busy === fid ) { return; }
 		fr.busy = fid; fr.err = '';
 		if ( ! fr.live ) { frLive( fid ); }
-		send( 'GET', 'friend/' + fid, null ).then( function ( d ) {
-			fr.busy = 0;
+		frGet( 'friend/' + fid ).then( function ( d ) {
+			fr.busy = 0; frUsed( 'friend/' + fid );
 			if ( fr.id !== fid ) { return; }
 			fr.d = d && typeof d === 'object' ? d : { items: [] };
 			fr.d.items = Array.isArray( fr.d.items ) ? fr.d.items : [];
 			frRedraw( fid );
 		}, function ( e ) {
 			fr.busy = 0;
+			if ( ! ( e && e.code === 'offline' ) ) { frForget( fid ); }
 			if ( fr.id !== fid ) { return; }
 			// Opened again from its tab, and they're gone (unfollowed, blocked): the tab's start instead.
 			if ( ! ( e && e.code === 'offline' ) && /^#friend\//.test( location.hash ) && tmGone() ) { return; }
@@ -2857,9 +3201,9 @@
 	function frLive( fid ) {
 		if ( fr.liveBusy === fid ) { return; }
 		fr.liveBusy = fid;
-		send( 'GET', 'friend/' + fid + '/live', null ).then( function ( r ) {
-			fr.liveBusy = 0; if ( fr.id !== fid ) { return; }
-			fr.live = r && typeof r === 'object' && ! Array.isArray( r ) && 'why' in r ? r : { why: 'old', page: null, profile: null };
+		frGet( 'friend/' + fid + '/live' ).then( function ( r ) {
+			fr.liveBusy = 0; frUsed( 'friend/' + fid + '/live' ); if ( fr.id !== fid ) { return; }
+			fr.live = r && typeof r === 'object' && ! Array.isArray( r ) && 'why' in r ? r : { why: 'old', page: null, profile: null }; fr.liveT = Date.now();
 			frRedraw( fid );
 		}, function ( e ) {
 			fr.liveBusy = 0; if ( fr.id !== fid ) { return; }
@@ -2906,9 +3250,10 @@
 		if ( t.busy ) { return; }
 		t.busy = true; if ( ! more ) { t.why = ''; }
 		var pg = more ? t.page + 1 : 1;
-		var req = key === 'library' ? send( 'GET', 'library/of/' + fid, null ) : send( 'GET', 'friend/' + fid + '/tab?key=' + encodeURIComponent( key ) + '&page=' + pg, null );
+		var path = 'friend/' + fid + '/tab?key=' + encodeURIComponent( key ) + '&page=' + pg;
+		var req = key === 'library' ? send( 'GET', 'library/of/' + fid, null ) : pg === 1 ? frGet( path ) : send( 'GET', path, null );
 		req.then( function ( r ) {
-			t.busy = false; if ( fr.id !== fid || fr.tabs[ key ] !== t ) { return; }
+			t.busy = false; frUsed( path ); if ( fr.id !== fid || fr.tabs[ key ] !== t ) { return; }
 			if ( key === 'library' ) { t.d = r && typeof r === 'object' ? r : { on: false }; t.page = 1; }
 			else if ( ! r || ! r.ok ) { if ( more ) { t.d.more = false; } else { t.why = ( r && r.why ) || 'old'; } }
 			else if ( more && t.d ) { t.page = pg; t.d.more = !! r.more; if ( t.d.items ) { t.d.items = t.d.items.concat( r.items || [] ); } else { t.d.entries = ( t.d.entries || [] ).concat( r.entries || [] ); } }
@@ -2920,34 +3265,54 @@
 			frRedraw( fid );
 		} );
 	}
+	// One quiet mark at a tile's top right, as Instagram's grid has (0.68.0, audit item 9): a pin on a pinned post,
+	// else stacked photos on a post with several, else a play sign on a video. The same on You and a friend's page.
+	// silent: the tile's own label already says it (You).
+	function tileMark( pinned, several, video, silent ) {
+		if ( pinned ) { return silent ? '<span class="a-tile-mark a-fr-pin" aria-hidden="true">' + icon( 'pin', 16 ) + '</span>' : '<span class="a-tile-mark a-fr-pin">' + icon( 'pin', 16 ) + '<span class="sr">' + __( 'Pinned', 'stubli' ) + '</span></span>'; }
+		if ( several ) { return '<span class="a-tile-mark a-tile-stack" aria-hidden="true">' + icon( 'stack', 16 ) + '</span>'; }
+		return video ? '<span class="a-tile-mark a-fr-play" aria-hidden="true">' + icon( 'play', 16 ) + '</span>' : '';
+	}
+	// The line under each tile, as their page writes it under every tile of a grid (0.69.0, DESIGN.md §35): the month it
+	// was posted, as the page's short date ("Dec 2024"), then its name: a post's title (its caption's first eight words),
+	// else its first photo's description, else "A photo"; a journal entry's title, else "Journal entry". Never a count.
+	// The same on You and a friend's page. Hidden from screen readers: the tile's link is named already.
+	function tileCap( iso, name ) {
+		var t = Date.parse( iso || '' ), when = t ? new Date( t ).toLocaleDateString( undefined, { month: 'short', year: 'numeric' } ) : '';
+		return '<span class="a-tile-cap" aria-hidden="true">' + ( when ? '<span class="muted">' + esc( when ) + '</span> · ' : '' ) + esc( name || __( 'A photo', 'stubli' ) ) + '</span>';
+	}
+	// A post's title as WordPress made it from its caption when it was posted: the first eight words (Posts::create).
+	function capTitle( text ) {
+		var w = String( text || '' ).replace( /<[^>]*>/g, ' ' ).split( /\s+/ ).filter( Boolean );
+		return w.length > 8 ? w.slice( 0, 8 ).join( ' ' ) + '…' : w.join( ' ' );
+	}
 	// Home's posts of them (as before 0.67.0): the All tab when their own tabs can't be asked.
 	function frTile( it, fid ) {
 		var im = ( it.images && it.images[ 0 ] ) || { url: it.image, alt: '' };
 		// The link is named by its picture: the content note when there is one, else the description, else when it was posted.
 		var alt = it.content_note || im.alt || gentle( it.published );
-		return '<li><a href="#friend/' + fid + '/' + it.id + '"><img src="' + esc( im.url ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( it.content_note ? ' class="is-noted"' : '' ) + '>' +
-			( im.video ? '<span class="a-fr-play" aria-hidden="true">' + icon( 'play', 18 ) + '</span>' : '' ) +
-			( it.audience === 'friends' ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</a></li>';
+		return '<li><a href="#friend/' + fid + '/' + it.id + '"><span class="a-tile-pic"><img src="' + esc( im.url ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( it.content_note ? ' class="is-noted"' : '' ) + '>' +
+			tileMark( false, ( it.images || [] ).length > 1, !! im.video ) +
+			( it.audience === 'friends' ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span>' + tileCap( it.published, capTitle( it.caption ) || im.alt ) + '</a></li>';
 	}
 	// A post from one of their collections, as their page draws it: its tile, the count of photos or the play sign, the
 	// pin, the content note over a blurred tile, and Friends only. A journal entry filed there: its photo or a paper tile.
 	function frHref( p, fid ) { return '#friend/' + fid + '/' + ( p.kind === 'entry' ? 'j' + p.id : ( p.item ? p.item : 'p' + p.id ) ); }
 	function lvTile( p, fid ) {
 		var im = ( p.images && p.images[ 0 ] ) || {}, src = im.tile || im.url || '';
-		var pin = p.pinned ? '<span class="a-fr-pin">' + icon( 'pin', 13 ) + '<span class="sr">' + __( 'Pinned', 'stubli' ) + '</span></span>' : '';
+		var pin = p.pinned ? tileMark( true ) : '';
 		if ( p.kind === 'entry' ) {
 			var e = p.entry || {};
 			return '<li><a href="' + frHref( p, fid ) + '" class="a-fr-etile" aria-label="' + esc( _f( __( 'Journal entry: %s', 'stubli' ), e.title || e.excerpt || '' ) ) + '">' +
-				( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '<span class="a-mine-paper" aria-hidden="true">' + ( e.title ? '<b>' + esc( e.title ) + '</b>' : '' ) + '<span>' + esc( e.excerpt || '' ) + '</span></span>' ) +
-				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</a></li>';
+				'<span class="a-tile-pic">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '<span class="a-mine-paper" aria-hidden="true">' + ( e.title ? '<b>' + esc( e.title ) + '</b>' : '' ) + '<span>' + esc( e.excerpt || '' ) + '</span></span>' ) +
+				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</span>' + tileCap( p.date, e.title || __( 'Journal entry', 'stubli' ) ) + '</a></li>';
 		}
 		var alt = p.note || im.alt || p.label || gentle( p.date );
-		return '<li><a href="' + frHref( p, fid ) + '"><img src="' + esc( src ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' +
+		return '<li><a href="' + frHref( p, fid ) + '"><span class="a-tile-pic"><img src="' + esc( src ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' +
 			( p.note ? '<span class="a-fr-note" aria-hidden="true">' + esc( p.note ) + '</span>' : '' ) +
-			( p.images.length > 1 ? '<span class="a-mine-n" aria-hidden="true">' + p.images.length + '</span>' : ( im.video ? '<span class="a-fr-play" aria-hidden="true">' + icon( 'play', 18 ) + '</span>' : '' ) ) +
-			pin + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</a></li>';
+			tileMark( p.pinned, p.images.length > 1, !! im.video ) + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span>' + tileCap( p.date, p.label || im.alt ) + '</a></li>';
 	}
-	function frSkel() { return '<ul class="a-fr-grid" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
+	function frSkel() { return '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span><span class="a-tile-cap"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
 	// A tab that can't show here: why (only when it couldn't be reached), and that part of their site.
 	function frAway( key, t, d, name ) {
 		var why = t ? t.why : ( fr.live && fr.live.why );
@@ -2955,12 +3320,47 @@
 		return ( line ? '<p class="a-help" role="status">' + esc( line ) + '</p><div class="a-actions"><button type="button" class="a-btn quiet" data-fr-tab-retry="' + esc( key ) + '">' + __( 'Try again', 'stubli' ) + '</button></div>' : '' ) +
 			'<div class="a-fr-away-wrap">' + frOut( frTabUrl( key, d && d.site_url ), name ) + '</div>';
 	}
+	// Signing their guest book from the app (0.69.0, DESIGN.md §35): the same route as "Have a Stubli? Sign from your own
+	// Stubli" on their page. Your Stubli keeps the entry and sends it to their guest book (POST comments, a Webmention);
+	// their site decides, as it does for any entry from another Stubli: at once if they follow you, otherwise after
+	// their OK. Their spam checks apply. Writing privately stays a letter (Write).
+	function frGbSign( fid, gb, name, d ) {
+		var g = fr.gb = fr.gb && fr.gb.fid === fid ? fr.gb : { fid: fid, open: false, text: '', busy: false, done: false, err: '' }, o = originOf( d && d.site_url );
+		var rule = esc( _f( __( 'If %1$s follows you, it shows right away. Otherwise it waits for an OK from %1$s.', 'stubli' ), name ) );
+		if ( g.done ) { return '<div class="a-notice calm a-fr-gbdone" role="status" tabindex="-1" data-fr-gb-done><p><strong>' + __( 'Sent', 'stubli' ) + '</strong></p><p>' + rule + '</p></div>'; }
+		if ( ! g.open ) { return '<div class="a-fr-away-wrap"><button type="button" class="a-btn quiet a-fr-away" data-fr-gb-open aria-expanded="false">' + icon( 'pen', 16 ) + __( 'Sign the guest book', 'stubli' ) + '</button></div>'; }
+		return '<form class="a-fr-gbform" data-fr-gb-form novalidate><label class="a-label" for="a-fr-gbt">' + __( 'Your message', 'stubli' ) + '</label>' +
+			'<textarea id="a-fr-gbt" class="a-textarea" rows="4" maxlength="1000"' + ( g.err ? ' aria-describedby="a-fr-gberr"' : '' ) + '>' + esc( g.text ) + '</textarea>' +
+			'<p class="a-help">' + rule + ' ' + esc( __( 'It\'s saved on your own site too, and you can delete it any time.', 'stubli' ) ) + '</p>' +
+			( g.err ? '<p class="a-help" id="a-fr-gberr" role="alert">' + esc( g.err ) + '</p>' : '' ) +
+			'<div class="a-actions"><button type="submit" class="a-btn"' + ( g.busy ? ' disabled' : '' ) + '>' + ( g.busy ? __( 'Sending…', 'stubli' ) : __( 'Sign the guest book', 'stubli' ) ) + '</button><button type="button" class="a-btn quiet" data-fr-gb-cancel>' + __( 'Cancel', 'stubli' ) + '</button></div>' +
+			( o ? '<p class="small"><a class="a-text-btn" href="#letters/' + encodeURIComponent( o ) + '/write">' + icon( 'mail', 16 ) + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '</a></p>' : '' ) + '</form>';
+	}
+	function bindGbSign( fid, gb ) {
+		var g = fr.gb; if ( ! g || g.fid !== fid ) { return; }
+		var focus = function ( sel ) { var el = $( sel ); if ( el ) { el.focus( { preventScroll: true } ); } };
+		var op = $( '[data-fr-gb-open]' ); if ( op ) { op.addEventListener( 'click', function () { g.open = true; g.err = ''; frRedraw( fid ); focus( '#a-fr-gbt' ); } ); }
+		var cn = $( '[data-fr-gb-cancel]' ); if ( cn ) { cn.addEventListener( 'click', function () { g.open = false; g.err = ''; frRedraw( fid ); focus( '[data-fr-gb-open]' ); } ); }
+		var ta = $( '#a-fr-gbt' ); if ( ta ) { ta.addEventListener( 'input', function () { g.text = ta.value; } ); }
+		var f = $( '[data-fr-gb-form]' ); if ( ! f ) { return; }
+		f.addEventListener( 'submit', function ( ev ) {
+			ev.preventDefault(); if ( g.busy ) { return; }
+			g.text = ta.value;
+			if ( ! g.text.trim() ) { g.err = __( 'Write something first.', 'stubli' ); frRedraw( fid ); focus( '#a-fr-gbt' ); return; }
+			g.busy = true; g.err = ''; frRedraw( fid );
+			send( 'POST', 'comments', { url: gb, text: g.text.trim() } ).then( function () {
+				g.busy = false; g.done = true; g.open = false; g.text = ''; frRedraw( fid ); focus( '[data-fr-gb-done]' );
+			}, function ( e ) {
+				g.busy = false; g.err = e && e.code === 'offline' ? __( 'No connection right now. Try again when you\'re back online.', 'stubli' ) : ( ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ) ); frRedraw( fid ); focus( '#a-fr-gbt' );
+			} );
+		} );
+	}
 	// What the chosen tab shows.
 	function frPanel( fid, key, tabs, d, name ) {
 		var tab = tabs.filter( function ( x ) { return x.key === key; } )[ 0 ] || {}, L = fr.live || {}, pg = L.page || {}, prof = L.profile || {}, first = libFirst( name );
 		if ( tab.cached ) {
 			var list = ( d && d.items ) || [], waiting = ! fr.d && ! fr.err;
-			return ( list.length ? '<ul class="a-fr-grid">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : waiting ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' ) +
+			return ( list.length ? '<ul class="a-fr-grid has-cap">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : waiting ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' ) +
 				( fr.live ? frAway( key, null, d, name ) : '' );
 		}
 		var t = fr.tabs[ key ];
@@ -2972,17 +3372,40 @@
 			var coll = tab.coll, items = c.items || [];
 			return ( coll && tab.label !== coll.name ? '<h2 class="a-fr-wall">' + esc( coll.name ) + '</h2>' : '' ) +
 				( c.description ? '<p class="a-you-line">' + esc( c.description ) + '</p>' : '' ) +
-				( items.length ? '<ul class="a-fr-grid' + ( c.shape && c.shape !== 'portrait' ? ' is-' + esc( c.shape ) : '' ) + '">' + items.map( function ( p ) { return lvTile( p, fid ); } ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' ) + more;
+				( items.length ? '<ul class="a-fr-grid has-cap' + ( c.shape && c.shape !== 'portrait' ? ' is-' + esc( c.shape ) : '' ) + '">' + items.map( function ( p ) { return lvTile( p, fid ); } ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' ) + more;
 		}
 		if ( key === 'journal' ) {
 			var pins = pg.pins || [], topics = pg.topics || [], es = ( c.entries || [] ).slice();
 			es.sort( function ( a, b ) { var x = pins.indexOf( a.id ), y = pins.indexOf( b.id ); return ( x < 0 ? 99 : x ) - ( y < 0 ? 99 : y ); } );
 			if ( fr.topic && ! topics.some( function ( x ) { return x.id === fr.topic; } ) ) { fr.topic = 0; }
 			var shown = es.filter( function ( e ) { return ! fr.topic || e.topic === fr.topic; } );
-			return ( topics.length ? '<div class="a-lib-kinds a-fr-topics" role="group" aria-label="' + esc( __( 'Topics', 'stubli' ) ) + '"><button type="button" class="a-chip" data-fr-topic="0" aria-pressed="' + ( ! fr.topic ) + '">' + __( 'All', 'stubli' ) + '</button>' + topics.map( function ( x ) { return '<button type="button" class="a-chip" data-fr-topic="' + x.id + '" aria-pressed="' + ( fr.topic === x.id ) + '">' + esc( x.name ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
-				( shown.length ? '<ul class="a-fr-entries">' + shown.map( function ( e ) {
-					return '<li><a class="a-fr-entry" href="#friend/' + fid + '/j' + e.id + '"><span class="muted small">' + esc( gentle( e.date ) ) + ( pins.indexOf( e.id ) > -1 ? ' · ' + icon( 'pin', 12 ) + __( 'Pinned', 'stubli' ) : '' ) + '</span>' + ( e.title ? '<strong>' + esc( e.title ) + '</strong>' : '' ) + ( e.excerpt ? '<span class="a-fr-entry-x">' + esc( e.excerpt ) + '</span>' : '' ) + '</a></li>';
-				} ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + esc( _f( __( '%s\'s journal is still a blank page. Good stories take their time.', 'stubli' ), first ) ) + '</p>' ) + more;
+			// All entries (0.69.0): every public entry by month, newest first, as their page's month view. Asked a page
+			// at a time until there are no more.
+			if ( fr.jall ) {
+				if ( c.more && ! t.busy ) { frTabLoad( fid, key, true ); }
+				var months = [], lang = document.documentElement.lang || undefined;
+				( c.entries || [] ).forEach( function ( e ) {
+					var dt = new Date( e.date ), m = isNaN( dt ) ? '' : dt.toLocaleDateString( lang, { month: 'long', year: 'numeric' } ), last = months[ months.length - 1 ];
+					if ( ! last || last.m !== m ) { last = { m: m, list: [] }; months.push( last ); }
+					last.list.push( e );
+				} );
+				return '<div class="a-fr-jall"><button type="button" class="a-text-btn a-fr-jback" data-fr-jall="0">' + icon( 'back', 16 ) + __( 'Journal', 'stubli' ) + '</button><h2 class="a-fr-wall">' + __( 'All entries', 'stubli' ) + '</h2>' +
+					months.map( function ( g ) {
+						return '<section class="a-fr-month">' + ( g.m ? '<h3 class="a-label">' + esc( g.m ) + '</h3>' : '' ) + '<ul>' + g.list.map( function ( e ) {
+							var dt = new Date( e.date ), day = isNaN( dt ) ? '' : dt.toLocaleDateString( lang, { weekday: 'short', day: 'numeric' } );
+							return '<li><a href="#friend/' + fid + '/j' + e.id + '"><time datetime="' + esc( e.date ) + '">' + esc( day ) + '</time><span' + ( e.title ? '' : ' class="is-words"' ) + '>' + esc( e.title || chars( e.excerpt || '', 60 ) ) + '</span></a></li>';
+						} ).join( '' ) + '</ul></section>';
+					} ).join( '' ) +
+					( c.more ? '<p class="muted small" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '' ) + '</div>';
+			}
+			// Each entry as the tile their Journal tab draws (0.69.0): its photo, or a paper tile with its title and first lines.
+			var jtile = function ( e ) {
+				var src = typeof e.tile === 'string' ? e.tile : frEntryImg( e.html );
+				return lvTile( { kind: 'entry', id: e.id, images: src ? [ { tile: src } ] : [], pinned: pins.indexOf( e.id ) > -1, entry: { title: e.title, excerpt: e.excerpt } }, fid );
+			};
+			return ( es.length ? '<p class="a-fr-jnav"><button type="button" class="a-text-btn" data-fr-jall="1">' + __( 'All entries', 'stubli' ) + '</button></p>' : '' ) +
+				( topics.length ? '<div class="a-lib-kinds a-fr-topics" role="group" aria-label="' + esc( __( 'Topics', 'stubli' ) ) + '"><button type="button" class="a-chip" data-fr-topic="0" aria-pressed="' + ( ! fr.topic ) + '">' + __( 'All', 'stubli' ) + '</button>' + topics.map( function ( x ) { return '<button type="button" class="a-chip" data-fr-topic="' + x.id + '" aria-pressed="' + ( fr.topic === x.id ) + '">' + esc( x.name ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
+				( shown.length ? '<ul class="a-fr-grid a-fr-jgrid">' + shown.map( jtile ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + esc( _f( __( '%s\'s journal is still a blank page. Good stories take their time.', 'stubli' ), first ) ) + '</p>' ) + more;
 		}
 		if ( key === 'guestbook' ) {
 			var gb = tab.url || frTabUrl( 'guestbook', d && d.site_url ), en = c.entries || [];
@@ -2994,7 +3417,7 @@
 					return '<article class="a-fr-gb' + ( e.pinned ? ' is-pinned' : '' ) + '">' + ( e.pinned ? '<span class="a-fr-gb-pin">' + icon( 'pin', 13 ) + __( 'Pinned', 'stubli' ) + '</span>' : '' ) + '<p>' + esc( e.text ) + '</p>' +
 						'<footer>' + ( a.guest ? '<span class="a-av a-ini" style="width:28px;height:28px" aria-hidden="true">' + esc( initials( a.name ) ) + '</span>' : face( a.avatar, a.name, 28 ) ) + '<span>' + who + '<span class="muted small">' + esc( sub ) + ( e.date ? ' · ' + esc( gentle( e.date ) ) : '' ) + '</span></span></footer></article>';
 				} ).join( '' ) + '</div>' : '<p class="a-fr-none"><strong>' + __( 'No signatures yet', 'stubli' ) + '</strong><br><span class="muted">' + __( 'Be the first to say hello.', 'stubli' ) + '</span></p>' ) +
-				( prof.on_break || ! /^https?:\/\//.test( gb ) ? '' : '<div class="a-fr-away-wrap"><a class="a-btn quiet a-fr-away" href="' + esc( gb ) + '" target="_blank" rel="noopener">' + __( 'Sign the guest book', 'stubli' ) + ' <span aria-hidden="true">↗</span></a></div>' );
+				( prof.on_break || ! /^https?:\/\//.test( gb ) ? '' : frGbSign( fid, gb, name, d ) );
 		}
 		if ( key === 'favourites' ) {
 			var secs = c.sections || [], sites = c.sites || [];
@@ -3012,12 +3435,24 @@
 		}
 		if ( key === 'library' ) {
 			if ( ! c.on ) { return '<p class="muted a-fr-none">' + esc( _f( __( '%s hasn\'t added a Library yet.', 'stubli' ), first ) ) + '</p>'; }
-			var things = ( c.items || [] ).filter( function ( b ) { return ! b.just; } );
-			return ( c.area || c.handover ? '<p class="a-lib-where">' + icon( 'place', 16 ) + esc( [ c.area, c.handover ].filter( Boolean ).join( ' · ' ) ) + '</p>' : '' ) +
-				( things.length ? '<ul class="a-lib-grid">' + things.map( function ( b ) {
-					var badge = b.onLoan ? [ __( 'On loan', 'stubli' ), 'is-light' ] : ( b.reading ? [ __( 'Now reading', 'stubli' ), 'is-light' ] : ( b.friends ? [ __( 'For friends', 'stubli' ), 'is-friends' ] : null ) );
-					return '<li><a class="a-lib-pick" href="#library/of/' + fid + '" data-fr-lib="' + b.id + '">' + libCover( b ) + ( badge ? '<span class="a-lib-badge ' + badge[ 1 ] + '">' + esc( badge[ 0 ] ) + '</span>' : '' ) + '<span class="a-lib-t">' + esc( b.title ) + '</span>' + ( b.author ? '<span class="muted">' + esc( b.author ) + '</span>' : '' ) + '</a></li>';
-				} ).join( '' ) + '</ul>' : '<p class="muted">' + esc( _f( __( 'Nothing on %s\'s shelf yet.', 'stubli' ), first ) ) + '</p>' );
+			// As their Library tab draws it (0.69.0): what they lend (and help with), Borrowed, Now reading, To borrow with
+			// its kinds as filters once there's more than one.
+			var things = ( c.items || [] ).filter( function ( b ) { return ! b.just; } ), reading = things.filter( function ( b ) { return !! b.reading; } ), shelf = things.filter( function ( b ) { return ! b.reading; } ), borrowed = c.borrowed || [];
+			var kinds = libKinds().filter( function ( k ) { return shelf.some( function ( b ) { return ( b.kind || 'book' ) === k[ 0 ]; } ); } );
+			if ( fr.lkind && ! kinds.some( function ( k ) { return k[ 0 ] === fr.lkind; } ) ) { fr.lkind = ''; }
+			var ltile = function ( b, lendable ) {
+				var badge = lendable && b.onLoan ? [ __( 'On loan', 'stubli' ), 'is-light' ] : ( b.friends ? [ __( 'For friends', 'stubli' ), 'is-friends' ] : null );
+				return '<li><a class="a-lib-pick" href="#library/of/' + fid + '" data-fr-lib="' + b.id + '">' + libCover( b ) + ( badge ? '<span class="a-lib-badge ' + badge[ 1 ] + '">' + esc( badge[ 0 ] ) + '</span>' : '' ) + '<span class="a-lib-t">' + esc( b.title ) + '</span>' + ( b.author ? '<span class="muted">' + esc( b.author ) + '</span>' : ( b.kind && b.kind !== 'book' ? '<span class="muted">' + esc( libKind( b.kind )[ 4 ] ) + '</span>' : '' ) ) + '</a></li>';
+			};
+			var skills = shelf.some( function ( b ) { return b.kind === 'skill'; } );
+			return '<p class="muted a-fr-libline">' + esc( skills ? _f( __( 'Things %1$s is happy to lend, and what %2$s can help with.', 'stubli' ), first, first ) : _f( __( 'Things %s is happy to lend.', 'stubli' ), first ) ) + '</p>' +
+				( c.area || c.handover ? '<p class="a-lib-where">' + icon( 'place', 16 ) + esc( [ c.area, c.handover ].filter( Boolean ).join( ' · ' ) ) + '</p>' : '' ) +
+				( borrowed.length ? '<h3 class="a-label">' + __( 'Borrowed', 'stubli' ) + '</h3><ul class="a-lib-grid">' + borrowed.map( function ( b ) { return '<li><div class="a-lib-pick">' + libCover( { kind: b.kind, title: b.title } ) + '<span class="a-lib-t">' + esc( b.title ) + '</span><span class="muted">' + __( 'borrowed from a neighbour', 'stubli' ) + '</span></div></li>'; } ).join( '' ) + '</ul>' : '' ) +
+				( reading.length ? '<h3 class="a-label">' + __( 'Now reading', 'stubli' ) + '</h3><ul class="a-lib-grid">' + reading.map( function ( b ) { return ltile( b, false ); } ).join( '' ) + '</ul>' : '' ) +
+				( shelf.length ? ( reading.length || borrowed.length ? '<h3 class="a-label">' + __( 'To borrow', 'stubli' ) + '</h3>' : '' ) +
+					( kinds.length > 1 ? '<div class="a-lib-kinds a-fr-topics" role="group" aria-label="' + esc( __( 'Show', 'stubli' ) ) + '"><button type="button" class="a-chip" data-fr-lkind="" aria-pressed="' + ( ! fr.lkind ) + '">' + __( 'All', 'stubli' ) + '</button>' + kinds.map( function ( k ) { return '<button type="button" class="a-chip" data-fr-lkind="' + k[ 0 ] + '" aria-pressed="' + ( fr.lkind === k[ 0 ] ) + '"><span aria-hidden="true">' + k[ 5 ] + '</span> ' + esc( k[ 3 ] ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
+					'<ul class="a-lib-grid">' + shelf.filter( function ( b ) { return ! fr.lkind || ( b.kind || 'book' ) === fr.lkind; } ).map( function ( b ) { return ltile( b, true ); } ).join( '' ) + '</ul>' :
+					( reading.length || borrowed.length ? '' : '<p class="muted">' + esc( _f( __( 'Nothing on %s\'s shelf yet.', 'stubli' ), first ) ) + '</p>' ) );
 		}
 		return '';
 	}
@@ -3035,8 +3470,8 @@
 		var id = p.kind === 'entry' ? 'j' + p.id : ( p.item ? p.item : 'p' + p.id );
 		if ( fr.shapes[ id ] ) { return fr.shapes[ id ]; }
 		var e = p.kind === 'entry' ? ( p.entry || p ) : null;
-		return ( fr.shapes[ id ] = e ? { id: id, follow: fid, author: frWho( d ), published: e.date || p.date, permalink: e.url || p.link || '', images: [], caption_html: ( e.title ? '<h2 class="a-fr-entry-h">' + esc( e.title ) + '</h2>' : '' ) + '<div class="a-fr-entry-text">' + frLinksOut( e.html ) + '</div>', content_note: '', audience: '', my_comments: 0, curl: e.url || p.link || '' } :
-			{ id: id, follow: fid, author: frWho( d ), published: p.date, permalink: p.link, image: ( p.images[ 0 ] || {} ).url || '', images: p.images.map( function ( im ) { return { url: im.url, alt: im.alt, video: im.video, type: im.type }; } ), caption_html: frLinksOut( p.caption ), content_note: p.note || '', audience: p.friends ? 'friends' : '', my_comments: p.mine || 0, curl: p.item ? '' : p.link } );
+		return ( fr.shapes[ id ] = e ? { id: id, follow: fid, author: frWho( d ), published: e.date || p.date, permalink: e.url || p.link || '', images: [], caption_html: ( e.title ? '<h2 class="a-fr-entry-h">' + esc( e.title ) + '</h2>' : '' ) + '<div class="a-fr-entry-text">' + frLinksOut( e.html ) + '</div>', content_note: '', audience: '', my_comments: 0, curl: e.url || p.link || '', rpost: e.id || p.id, entry: true } :
+			{ id: id, follow: fid, author: frWho( d ), published: p.date, permalink: p.link, image: ( p.images[ 0 ] || {} ).url || '', images: p.images.map( function ( im ) { return { url: im.url, alt: im.alt, video: im.video, type: im.type }; } ), caption_html: frLinksOut( p.caption ), content_note: p.note || '', audience: p.friends ? 'friends' : '', my_comments: p.mine || 0, curl: p.item ? '' : p.link, rpost: p.id } );
 	}
 	// A post or entry of theirs already asked for, by the address's last part (a Home id, p<post>, j<entry>).
 	function frFind( iid, fid, d ) {
@@ -3047,19 +3482,78 @@
 			( c.items || [] ).forEach( function ( p ) { if ( ! found && ( ( p.kind === 'entry' ? 'j' + p.id : ( p.item ? String( p.item ) : 'p' + p.id ) ) === iid || ( iid.charAt( 0 ) === 'p' && p.kind !== 'entry' && 'p' + p.id === iid ) ) ) { found = frPostShape( p, fid, d ); } } );
 			( c.entries || [] ).forEach( function ( e ) { if ( ! found && e.html !== undefined && 'j' + e.id === iid ) { found = frPostShape( { kind: 'entry', id: e.id, entry: e }, fid, d ); } } );
 		} );
+		// A post from their Latest card (0.69.0).
+		var lt = fr.live && fr.live.page && fr.live.page.latest;
+		if ( ! found && lt ) { ( lt.items || [] ).concat( lt.week || [] ).forEach( function ( p ) { if ( ! found && ( p.kind === 'entry' ? 'j' + p.id : ( p.item ? String( p.item ) : 'p' + p.id ) ) === iid ) { found = frPostShape( p, fid, d ); } } ); }
 		return found;
+	}
+	// Their Latest card, as their page shows it on a phone (0.69.0, DESIGN.md §35): the newest post in one row ("Latest ·
+	// when", its name, the collection it's in), and This week, which opens the rest of this week's posts (at most five)
+	// in place, like the page's panel. No number: the page's "and 3 more this week" is This week here. A Stubli older
+	// than 0.69.0 doesn't send it, and while their profile is on its way: the newest post Home has of them stands in
+	// (one row of the same height, so nothing below moves when theirs comes).
+	function frLatest( fid, d ) {
+		var pg = fr.live && fr.live.page, lt = pg && pg.latest, first = null, week = [], more = false;
+		if ( lt ) { first = ( lt.items || [] )[ 0 ] || null; week = lt.week || []; more = !! lt.week_more && !! pg.all; }
+		else {
+			var h = ( ( d && d.items ) || [] ).filter( function ( x ) { return frHas( x, fid ); } )[ 0 ];
+			if ( h ) { var hi = ( h.images && h.images[ 0 ] ) || { url: h.image }; first = { home: true, href: '#friend/' + fid + '/' + h.id, src: hi.url, date: h.published, label: chars( String( h.caption || '' ).replace( /\s+/g, ' ' ).trim(), 60 ), note: h.content_note }; }
+		}
+		if ( ! first ) { return ''; }
+		var row = function ( p, top ) {
+			var im = ( p.images && p.images[ 0 ] ) || {}, src = p.home ? p.src : ( im.tile || im.url || '' ), when = gentle( p.date );
+			return '<a class="a-fr-lrow" href="' + esc( p.home ? p.href : frHref( p, fid ) ) + '">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' : '<span class="a-fr-lthumb" aria-hidden="true"></span>' ) +
+				'<span class="a-fr-ltext"><span class="muted small">' + esc( top ? _f( __( 'Latest · %s', 'stubli' ), when ) : when.charAt( 0 ).toUpperCase() + when.slice( 1 ) ) + '</span>' +
+				( p.label ? '<span>' + esc( p.label ) + ( p.coll ? ' <span class="muted">' + esc( _f( __( 'in %s', 'stubli' ), p.coll ) ) + '</span>' : '' ) + '</span>' : '' ) + '</span>' + icon( 'chev', 18 ) + '</a>';
+		};
+		return '<section class="a-fr-latest" aria-label="' + esc( __( 'Latest', 'stubli' ) ) + '">' + row( first, true ) +
+			( week.length ? '<button type="button" class="a-text-btn a-fr-week-b" data-fr-week aria-expanded="' + ( fr.week ? 'true' : 'false' ) + '">' + __( 'This week', 'stubli' ) + icon( 'down', 16 ) + '</button>' +
+				( fr.week ? '<ul class="a-fr-week">' + week.map( function ( p ) { return '<li>' + row( p, false ) + '</li>'; } ).join( '' ) + '</ul>' +
+					( more ? '<button type="button" class="a-text-btn a-fr-week-all" data-fr-week-all>' + __( 'See everything in All', 'stubli' ) + '</button>' : '' ) : '' ) : '' ) + '</section>';
+	}
+	// The first photo in a journal entry's text: its tile on a Stubli older than 0.69.0, which doesn't say.
+	function frEntryImg( html ) {
+		var m = /<img\b[^>]*\bsrc="([^"]+)"/i.exec( html || '' );
+		return m ? m[ 1 ].replace( /&amp;/g, '&' ) : '';
+	}
+	// "Followed by Anna and Ben" (0.68.0, audit item 10): only people you follow, at most two, never a number.
+	function frBy( d ) {
+		var by = ( ( d && d.followed_by ) || [] ).slice( 0, 2 ).map( function ( x ) { return unent( x.name ); } ).filter( Boolean );
+		if ( ! by.length ) { return ''; }
+		return '<p class="muted small a-fr-by">' + esc( _f( __( 'Followed by %s', 'stubli' ), by.length > 1 ? _f( __( '%s and %s', 'stubli' ), by[ 0 ], by[ 1 ] ) : by[ 0 ] ) ) + '</p>';
+	}
+	// The posts of the grid you tapped in, from the tapped one on (0.68.0): null when it wasn't tapped in their grid (Home's
+	// Open, What's new) or in their Journal, which opens one entry at a time.
+	function frRun( fid, iid, d, one ) {
+		if ( fr.photoBack !== '#friend/' + fid ) { return null; }
+		var tabs = fr.live ? frTabList() : null, key = tabs ? frTabNow( tabs ) : '', tab = tabs ? tabs.filter( function ( x ) { return x.key === key; } )[ 0 ] || {} : { cached: true };
+		var list;
+		if ( tab.cached ) { list = ( ( d && d.items ) || [] ).filter( function ( x ) { return frHas( x, fid ); } ); }
+		else if ( key === 'all' || /^c\d+$/.test( key ) ) { var t = fr.tabs[ key ]; list = ( ( t && t.d && t.d.items ) || [] ).map( function ( p ) { return frPostShape( p, fid, d ); } ); }
+		else { return null; }
+		var at = -1;
+		list.forEach( function ( x, k ) { if ( at < 0 && ( x === one || String( x.id ) === iid ) ) { at = k; } } );
+		if ( at < 0 ) { return null; }
+		list = list.slice( at ); list[ 0 ] = one;
+		return list;
 	}
 	function viewFriend( fid, iid ) {
 		iid = String( iid || '' ); if ( iid === '0' ) { iid = ''; }
-		if ( fr.id !== fid ) { fr.id = fid; fr.d = null; fr.err = ''; fr.fresh = true; fr.tab = ''; fr.menu = false; fr.ci = 0; fr.topic = 0; }
-		if ( fr.fresh ) { fr.live = null; fr.tabs = {}; fr.shapes = {}; }
+		if ( fr.id !== fid ) { fr.id = fid; fr.d = null; fr.err = ''; fr.fresh = true; fr.tab = ''; fr.menu = false; fr.ci = 0; fr.topic = 0; fr.week = false; fr.jall = false; fr.gb = null; fr.lkind = ''; }
+		var mm = fr.fresh ? frMem[ fid ] : null, stale = false;
+		if ( mm ) { fr.d = mm.d; fr.live = mm.live; fr.liveT = mm.t; fr.tabs = mm.tabs; fr.shapes = mm.shapes; stale = Date.now() - mm.t > 120000; }
+		else if ( fr.fresh ) { fr.live = null; fr.tabs = {}; fr.shapes = {}; }
 		if ( fr.fresh || ( ! fr.d && ! fr.err ) ) { fr.fresh = false; frLoad( fid ); }
+		// From memory and older than two minutes: their profile and the tab you're on are asked again, behind what shows.
+		if ( stale ) { frLive( fid ); var sk = fr.tab || frFirstKey( fr.live ); if ( sk && fr.tabs[ sk ] && fr.tabs[ sk ].d ) { frTabLoad( fid, sk ); } }
 		var d = fr.d || frSeed( fid ), L = fr.live || {}, prof = L.profile || null;
 		var name = unent( ( prof && prof.name ) || ( d && d.name ) || '' ).trim() || ( d && ( d.address || hostOf( d.site_url ) ) ) || '';
 		var back = tmPrev() || ( iid ? ( fr.photoBack || '#friend/' + fid ) : ( fr.from || '#home' ) );
 		// ⋯ at the right, like Instagram: their own website (↗, a new tab) and Unfollow.
 		var more = d ? '<button type="button" class="a-text-btn a-fr-more" data-fr-menu aria-haspopup="true" aria-expanded="' + ( fr.menu ? 'true' : 'false' ) + '" aria-label="' + esc( __( 'Options', 'stubli' ) ) + '">' + icon( 'dots', 22 ) + '</button>' : '<span></span>';
 		var menu = d && fr.menu ? '<div class="a-fr-menu">' + ( /^https?:\/\//.test( d.site_url || '' ) ? '<a class="a-fr-menu-i a-fr-out" href="' + esc( d.site_url ) + '" target="_blank" rel="noopener">' + esc( _f( __( 'See %s\'s page', 'stubli' ), name ) ) + ' <span aria-hidden="true">↗</span></a>' : '' ) +
+			// The pages in their page's top bar (0.69.0), on their site.
+			( ( L.page && L.page.pages ) || [] ).map( function ( x ) { return '<a class="a-fr-menu-i a-fr-out" href="' + esc( x.url ) + '" target="_blank" rel="noopener">' + esc( x.title ) + ' <span aria-hidden="true">↗</span></a>'; } ).join( '' ) +
 			'<button type="button" class="a-fr-menu-i" data-fr-menu-unfollow>' + esc( _f( __( 'Unfollow %s', 'stubli' ), name ) ) + '</button></div>' : '';
 		var head = '<header class="a-head a-fr-top"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( name ) + '</h1>' + more + menu + '</header>';
 		var notice = fr.err ? '<div class="a-notice" role="alert"><p>' + esc( fr.err ) + '</p><button type="button" class="a-btn quiet" data-fr-retry>' + __( 'Try again', 'stubli' ) + '</button></div>' : '';
@@ -3071,10 +3565,18 @@
 			one = one || frFind( iid, fid, d );
 			var asking = Object.keys( fr.tabs ).some( function ( k ) { return fr.tabs[ k ] && fr.tabs[ k ].busy; } );
 			if ( ! one && ( fr.d || fr.err ) && ! asking ) { if ( ! tmGone() ) { goReplace( '#friend/' + fid ); } return; }
-			root.innerHTML = head + '<main class="a-main a-fr a-fr-one" id="main">' + notice + ( one ? item( one, { page: true } ) : '<div class="a-fr-skel" aria-hidden="true"></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) + '</main>';
-			if ( one ) { bindItems( function () { viewFriend( fid, iid ); }, function () { return [ one ]; } ); }
+			// Tapped in their grid (0.68.0, audit item 2): a list titled "Posts" with their name under it, the post you
+			// tapped first and their next posts in the grid's order as you scroll, ending with "That's everything for now".
+			var run = one && frRun( fid, iid, d, one ), posts = run || ( one ? [ one ] : [] );
+			var title = run ? __( 'Posts', 'stubli' ) : iid.charAt( 0 ) === 'j' ? __( 'Journal', 'stubli' ) : '';
+			root.innerHTML = '<header class="a-head a-fr-top"><a class="a-text-btn" href="' + esc( back ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a>' + postsTitle( title, name ) + '<span></span></header>' +
+				'<main class="a-main a-fr a-fr-one" id="main">' + notice + ( one ? posts.map( function ( x ) { return item( x, { page: true, fold: x.entry ? 0 : 3 } ); } ).join( '' ) + ( run ? postsEnd() : '' ) : '<div class="a-fr-skel" aria-hidden="true"></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) + '</main>';
+			if ( one ) { bindItems( function () { viewFriend( fid, iid ); }, function () { return posts; } ); }
+			frKeep( fid );
 		} else {
 			var tabs = fr.live ? frTabList() : null, key = tabs ? frTabNow( tabs ) : '';
+			// Their profile on its way: the tabs' row and a grey grid hold its place, so nothing below moves when it comes.
+			var liveWait = ! fr.live && fr.liveBusy === fid && ! fr.err;
 			var bio = ( prof && prof.bio ) || ( d && d.bio ) || '', o = originOf( d && d.site_url );
 			var deck = prof && prof.prompts && prof.prompts.length ? prof.prompts.map( function ( c ) { return { q: c.q, a: c.a }; } ) : [];
 			var row = tabs ? '<div class="a-ctabs-row a-fr-tabs" data-a-tabs role="group" aria-label="' + esc( _f( __( '%s\'s page', 'stubli' ), libFirst( name ) ) ) + '">' + tabs.map( function ( t ) {
@@ -3082,25 +3584,35 @@
 				var on = t.key === key ? 'true' : 'false';
 				if ( t.icon ) { return '<button type="button" class="a-ctab a-ctab-named" data-fr-tab="' + t.key + '" aria-pressed="' + on + '">' + icon( t.icon, 18 ) + '<span>' + esc( t.label ) + '</span></button>'; }
 				return '<button type="button" class="a-ctab" data-fr-tab="' + esc( t.key ) + '" aria-pressed="' + on + '"' + ( t.name && t.name !== t.label ? ' aria-label="' + esc( t.name ) + '" title="' + esc( t.name ) + '"' : '' ) + '><span class="a-ctab-l">' + esc( t.label ) + '</span></button>';
-			} ).join( '' ) + '</div>' : '';
-			var panel = tabs ? '<div class="a-you-grid a-fr-panel" data-fr-panel>' + frPanel( fid, key, tabs, d, name ) + '</div>' :
-				( list.length ? '<ul class="a-fr-grid">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : ( ! fr.d && ! fr.err ) || ( fr.d && ! fr.live ) ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' );
+			} ).join( '' ) + '</div>' : liveWait ? '<div class="a-ctabs-row a-fr-tabs a-fr-tabs-wait" aria-hidden="true"><span class="a-ctab"></span><span class="a-ctab"></span><span class="a-ctab"></span><span class="a-ctabs-gap"></span><span class="a-ctab"></span></div>' : '';
+			var panel = liveWait ? '<div class="a-you-grid a-fr-panel">' + frSkel() + '</div>' : tabs ? '<div class="a-you-grid a-fr-panel" data-fr-panel>' + frPanel( fid, key, tabs, d, name ) + '</div>' :
+				( list.length ? '<ul class="a-fr-grid has-cap">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : ( ! fr.d && ! fr.err ) || ( fr.d && ! fr.live ) ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' );
 			root.innerHTML = head + '<main class="a-main a-fr" id="main">' +
 				( prof && prof.cover ? '<div class="a-fr-cover"><img src="' + esc( prof.cover ) + '" alt="" decoding="async"></div>' : '' ) + notice +
 				( d ? '<section class="a-fr-head">' + face( ( prof && prof.avatar ) || d.avatar, name, 64 ) + '<span class="a-fr-who"><strong>' + esc( name ) + '</strong>' + ( prof && prof.pronouns ? '<span class="muted a-fr-pro">' + esc( prof.pronouns ) + '</span>' : '' ) + ( d.address || d.site_url ? '<small class="muted">' + esc( d.address || hostOf( d.site_url ) ) + '</small>' : '' ) + '</span></section>' + frActs( d, fid, name ) +
-					( bio ? '<p class="a-fr-bio">' + esc( unent( bio ) ) + '</p>' : '' ) +
+					( bio ? foldHtml( 'bio:' + fid, esc( unent( bio ) ), 3, 'p', 'a-fr-bio' ) : '' ) +
 					( prof && prof.link && prof.link.url ? '<p class="a-you-link a-fr-link"><a href="' + esc( prof.link.url ) + '" target="_blank" rel="me noopener">' + icon( 'link', 16 ) + '<span>' + esc( prof.link.text || hostOf( prof.link.url ) ) + '</span></a></p>' : '' ) +
+					frBy( d ) +
 					( prof && prof.moved_to ? '<p class="a-notice calm">' + _f( esc( __( 'This Stubli has moved to %s.', 'stubli' ) ), '<a href="' + esc( prof.moved_to ) + '" target="_blank" rel="noopener">' + esc( hostOf( prof.moved_to ) ) + '</a>' ) + '</p>' : '' ) +
 					( prof && prof.on_break ? '<p class="a-help">' + esc( _f( __( '%s is taking a break from comments.', 'stubli' ), name ) ) + '</p>' : '' ) +
-					( deck.length ? '<div class="a-fr-cards" data-fr-cards>' + stackHtml( deck, fr.ci, '', { reply: function () { return prof.on_break || ! o ? '' : '<a class="a-text-btn a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write">' + __( 'Reply to this', 'stubli' ) + '</a>'; } } ) + '</div>' : '' ) : '' ) +
-				row + panel + ( list.length && ! fr.d && ! fr.err ? '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '' ) + '</main>';
+					( deck.length ? '<div class="a-fr-cards" data-fr-cards>' + stackHtml( deck, fr.ci, '', { reply: function () { return prof.on_break || ! o ? '' : '<a class="a-text-btn a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write">' + __( 'Reply to this', 'stubli' ) + '</a>'; } } ) + '</div>' : '' ) :
+					! fr.err ? '<section class="a-fr-head a-fr-head-wait" aria-hidden="true"><span class="a-av"></span><span class="a-fr-who"><span></span><span></span></span></section>' : '' ) +
+				( d ? frLatest( fid, d ) : '' ) + row + panel + ( list.length && ! fr.d && ! fr.err ? '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '' ) + '</main>';
 			if ( tabs ) { tabEdges(); }
+			bindFolds(); frKeep( fid );
 			if ( deck.length ) { bindStack( function () { return fr.ci; }, function ( v ) { fr.ci = v; }, function () { frRedraw( fid ); } ); }
 			$$( '[data-fr-tab]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+				if ( fr.tab !== b.dataset.frTab ) { fr.jall = false; }
 				fr.tab = b.dataset.frTab; frRedraw( fid );
 				var nb = $( '[data-fr-tab="' + fr.tab + '"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); }
 			} ); } );
 			$$( '[data-fr-topic]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { fr.topic = +b.dataset.frTopic; frRedraw( fid ); var nb = $( '[data-fr-topic="' + fr.topic + '"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); } );
+			// Latest's This week, All entries, kinds in their Library, signing their guest book (0.69.0).
+			var wk = $( '[data-fr-week]' ); if ( wk ) { wk.addEventListener( 'click', function () { fr.week = ! fr.week; frRedraw( fid ); var nb = $( '[data-fr-week]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); }
+			var wa = $( '[data-fr-week-all]' ); if ( wa ) { wa.addEventListener( 'click', function () { fr.week = false; fr.tab = 'all'; frRedraw( fid ); var nb = $( '[data-fr-tab="all"]' ); if ( nb ) { nb.focus(); } } ); }
+			$$( '[data-fr-jall]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { fr.jall = b.dataset.frJall === '1'; frRedraw( fid ); var nb = $( fr.jall ? '[data-fr-jall="0"]' : '[data-fr-jall="1"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); } );
+			$$( '[data-fr-lkind]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { fr.lkind = b.dataset.frLkind; frRedraw( fid ); var nb = $( '[data-fr-lkind="' + fr.lkind + '"]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); } );
+			if ( key === 'guestbook' ) { bindGbSign( fid, frTabUrl( 'guestbook', d && d.site_url ) ); }
 			var mb = $( '[data-fr-more]' ); if ( mb ) { mb.addEventListener( 'click', function () { frTabLoad( fid, key, true ); frRedraw( fid ); } ); }
 			$$( '[data-fr-tab-retry]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 				var k = b.dataset.frTabRetry;

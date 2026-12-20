@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.67.1
+Stable tag: 0.69.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,12 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.69.0 =
+* App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.
+
+= 0.68.0 =
+* App: browsing someone you follow feels like Instagram. Tap a photo on their profile to scroll on through their posts; Comment opens the conversation under the post, with your own comments and Delete. Long captions and bios fold with "more", photos show 1/8 and dots, and you can pinch to zoom. Their profile opens at once the second time.
+
 = 0.67.1 =
 * Notifications: each letter writer, Library request and daily summary now has its own notification, so a new one no longer hides the one before.
 * Letters: accept someone once and their next letters come straight to Conversations. Replies from people you wrote to first arrive there too.
@@ -148,20 +154,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.62.0 =
 * Library: Find in Libraries. Search the Libraries of the people you follow, and the people they follow, from the top of your Library in the app. Tap a result to ask to borrow it, or to follow the person first.
 * People: Discover shows suggestions again when two or more sites had to be asked at once.
-
-= 0.61.3 =
-* App: pulling down to refresh Home takes a shorter pull, and Stubli's little face shows when you have pulled far enough.
-* App: the sign-in screen's button now says Sign in, and the iPhone steps for adding Stubli to your Home Screen match today's Safari (⋯, then Share).
-
-= 0.61.2 =
-* App: opens fast, and offline it opens with your feed from last time. The app keeps only its own files on your phone, never your posts or letters; signing out clears what it kept.
-* App: pull down at the top of Home to refresh it.
-* App: no more page bounce, the status bar follows Light or Paper, Send on a letter stays above the keyboard, and the app's icon shows how many letters are waiting (where the phone supports it).
-* App: when your session ends, the app asks you to sign in again in its own look, then brings you back.
-
-= 0.61.1 =
-* App: drag the photo options sheet down to close it. Tab stays inside it while it's open, and Escape closes it.
-* App: going back returns to where you were on the screen. Tap the tab you're on to go back to its top.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.
