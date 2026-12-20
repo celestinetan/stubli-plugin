@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.74.1
+Stable tag: 0.74.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,10 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.74.2 =
+* Home and a friend's page also leave out WordPress's sample post when a friend's host words it differently ("Welcome to WordPress!").
+* App: the Back arrow always answers, also in a letter after you've opened the person's page from their name at the top.
 
 = 0.74.1 =
 * App: a photo you tap in a grid shows its small picture straight away, instead of a grey box, while the large one arrives.

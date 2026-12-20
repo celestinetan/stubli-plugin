@@ -20,6 +20,12 @@ class Sync {
 
 	/** How the guid of WordPress's sample post ends (its ID is 1). */
 	const SAMPLE_GUID_END = '/?p=1';
+
+	/**
+	 * How the sample post's words begin, in WordPress ("Welcome to WordPress.") and on hosts that change its ID or
+	 * wording ("Welcome to WordPress!"), 0.74.2.
+	 */
+	const SAMPLE_START = 'Welcome to WordPress';
 	const MAX_CAPTION_LENGTH  = 2200;
 
 	/**
@@ -117,7 +123,7 @@ class Sync {
 			$audience = ! empty( $aud[0]['data'] ) && 'friends' === trim( (string) $aud[0]['data'] ) ? 'friends' : '';
 
 			// WordPress's own sample post ("Hello world!") on a friend's new site is never news (0.74.1).
-			if ( ! $images && self::is_sample_post( $guid ) ) {
+			if ( ! $images && self::is_sample_post( $guid, (string) $item->get_content() ) ) {
 				continue;
 			}
 
@@ -285,7 +291,7 @@ class Sync {
 				"SELECT i.*, f.name AS author_name, f.avatar_url AS author_avatar, f.site_url AS author_url, f.list_name AS list_name
 				FROM %i i INNER JOIN %i f ON f.id = i.follow_id
 				WHERE ( f.muted = 0 OR %d > 0 ) AND ( %s = '' OR f.list_name = %s ) AND ( %d = 0 OR f.id = %d )
-				AND NOT ( i.image_url = '' AND i.guid LIKE %s )
+				AND NOT ( i.image_url = '' AND ( i.guid LIKE %s OR TRIM( i.caption ) LIKE %s ) )
 				ORDER BY i.published DESC
 				LIMIT %d OFFSET %d",
 				$items,
@@ -296,6 +302,7 @@ class Sync {
 				(int) $follow_id,
 				(int) $follow_id,
 				'%' . $wpdb->esc_like( self::SAMPLE_GUID_END ),
+				$wpdb->esc_like( self::SAMPLE_START ) . '%',
 				(int) $per_page,
 				$offset
 			),
@@ -336,13 +343,20 @@ class Sync {
 	 * Whether a feed item is WordPress's sample post, the "Hello world!" every new WordPress site starts with (0.74.1,
 	 * from the iPhone check: two of six posts in Home were friends' sample posts). WordPress gives it ID 1 and the guid
 	 * <home>/?p=1 in every language; Stubli only leaves it out when it has no photo, so a real first photo post stays.
+	 * Some hosts give it another ID and say "Welcome to WordPress!" (0.74.2, a friend's site on the iPhone check), so
+	 * words that begin "Welcome to WordPress" count too.
 	 *
-	 * @param string $guid The item's guid.
+	 * @param string $guid    The item's guid.
+	 * @param string $content The item's words, as HTML; optional.
 	 * @return bool
 	 */
-	public static function is_sample_post( $guid ) {
+	public static function is_sample_post( $guid, $content = '' ) {
 		$guid = (string) $guid;
-		return strlen( $guid ) >= strlen( self::SAMPLE_GUID_END ) && substr( $guid, -strlen( self::SAMPLE_GUID_END ) ) === self::SAMPLE_GUID_END;
+		if ( strlen( $guid ) >= strlen( self::SAMPLE_GUID_END ) && substr( $guid, -strlen( self::SAMPLE_GUID_END ) ) === self::SAMPLE_GUID_END ) {
+			return true;
+		}
+		$words = ltrim( html_entity_decode( wp_strip_all_tags( (string) $content ), ENT_QUOTES, 'UTF-8' ) );
+		return 0 === stripos( $words, self::SAMPLE_START );
 	}
 
 	/**

@@ -705,7 +705,7 @@
 	// underneath, it steps back (history.back()); otherwise it replaces this screen (location.replace), adding nothing.
 	// The composer (Post, its Journal side and the Shared screen), Edit post and Edit page leave no trace when closed or
 	// finished, and closing the composer returns to where it was opened.
-	var nav = { h: {}, rep: null, after: null, done: null, boot: true };
+	var nav = { h: {}, rep: null, after: null, done: null, boot: true, backAt: 0 };
 	try {
 		( function ( d ) {
 			if ( d && typeof d === 'object' ) { Object.keys( d ).forEach( function ( k ) { var x = d[ k ]; if ( /^\d{1,9}$/.test( k ) && typeof x === 'string' && x.length < 300 && ! /[<>"]/.test( x ) ) { nav.h[ k ] = x; } } ); }
@@ -730,9 +730,18 @@
 		location.replace( to );
 	}
 	// A screen's own Back arrow or Close: the screen underneath when it is the one asked for, else this screen replaced.
+	// Back always answers (0.74.2, iPhone check: in a letter, after its name was tapped, three taps on Back did nothing):
+	// if stepping back hasn't left this screen's address a moment later (the step was missing or had the same address),
+	// this screen is replaced by the one asked for.
 	function navBack( to ) {
 		var u = nav.h[ tm.idx - 1 ];
-		if ( undefined !== u && navKey( u ) === navKey( to ) ) { history.back(); return; }
+		if ( undefined !== u && navKey( u ) === navKey( to ) ) {
+			var from = location.hash, t = Date.now();
+			nav.backAt = t;
+			history.back();
+			setTimeout( function () { if ( nav.backAt === t && location.hash === from ) { nav.backAt = 0; goReplace( to ); } }, 500 );
+			return;
+		}
 		scr.back = { h: navKey( to ), t: Date.now() };
 		goReplace( to );
 	}
@@ -853,6 +862,7 @@
 		var was = ( e.oldURL || '' ).split( '#' )[ 1 ];
 		noteMove( was === undefined ? 'home' : was, ( location.hash || '' ).slice( 1 ) );
 	} );
+	window.addEventListener( 'hashchange', function () { nav.backAt = 0; } ); // Back left this address: nothing to answer for.
 	window.addEventListener( 'hashchange', route );
 
 	// The bar only on the tabs' start screens (0.70.0, Celestine 19 Dec 2026, from the real Instagram app): Home, Letters,
