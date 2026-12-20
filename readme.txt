@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.75.1
+Stable tag: 0.76.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,10 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.76.0 =
+* App: the steps to put Stubli on your home screen now match your phone and browser. Safari's steps show only in Safari, other iPhone browsers use their Share menu, Android shows its menu (Samsung Internet its own), and a computer says to open Stubli on your phone.
+* App: Chrome and other browsers on an iPhone or iPad also get the line on Home about the Home Screen, which notifications need there.
+
 = 0.75.1 =
 * App: on You, your photo and name stay at the top, and your cards about you no longer show through your line. Share looks pressed while it's open.
 * App: a friend's page looks like your You: their collections as a row of names, Journal, Guest book, Favourites and Library as small icons, and their photos edge to edge with no words under them. The Latest box is gone: their newest post is the first photo.
@@ -156,9 +160,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.69.0 =
 * App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.
-
-= 0.68.0 =
-* App: browsing someone you follow feels like Instagram. Tap a photo on their profile to scroll on through their posts; Comment opens the conversation under the post, with your own comments and Delete. Long captions and bios fold with "more", photos show 1/8 and dots, and you can pinch to zoom. Their profile opens at once the second time.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

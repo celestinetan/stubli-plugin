@@ -893,8 +893,30 @@
 
 	/* ── Home ── */
 	function isStandalone() { return ( window.matchMedia && matchMedia( '(display-mode: standalone)' ).matches ) || navigator.standalone; }
+	/* ── Which phone, which browser (0.76.0, wording for every phone) ── */
+	// Steps to put Stubli on the Home Screen are told for the phone and browser in hand: Safari's ⋯ only to Safari, the
+	// Android menu only to Android, and a computer is told to open Stubli on the phone. An iPad in Safari says it is a Mac,
+	// so a Mac with a touch screen counts as an iPad.
+	function plat() {
+		var ua = navigator.userAgent || '', ipad = /ipad/i.test( ua ) || ( /macintosh/i.test( ua ) && navigator.maxTouchPoints > 1 );
+		var os = /iphone|ipod/i.test( ua ) ? 'iPhone' : ipad ? 'iPad' : /android/i.test( ua ) ? 'android' : 'computer';
+		var ios = os === 'iPhone' || os === 'iPad';
+		return { os: os, ios: ios, phone: os !== 'computer', safari: ios && ! /crios|fxios|edgios|opios|gsa\/|duckduckgo|brave/i.test( ua ), samsung: /samsungbrowser/i.test( ua ) };
+	}
+	function appAddress() { return String( B.home || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' ) + '/app'; }
+	// One sentence: how to put Stubli on the Home Screen from here. "Add to Home Screen" is spelt as each phone spells it.
+	function howToAdd() {
+		var p = plat(), b = function ( t ) { return '<strong>' + t + '</strong>'; };
+		// Safari on iOS 26 keeps Share in a menu: behind ⋯ in one layout, behind the icon in the address bar in another
+		// (seen on Celestine's iPhone, 20 Dec). "Safari's menu" holds for both.
+		if ( p.safari ) { return _f( __( 'Open Safari\'s menu, then Share, then %s.', 'stubli' ), b( __( 'Add to Home Screen', 'stubli' ) ) ); }
+		if ( p.ios ) { return _f( __( 'Open your browser\'s menu, then Share, then %s.', 'stubli' ), b( __( 'Add to Home Screen', 'stubli' ) ) ); }
+		if ( p.samsung ) { return _f( __( 'Open the menu ≡, then %s, then %s.', 'stubli' ), b( __( 'Add page to', 'stubli' ) ), b( __( 'Home screen', 'stubli' ) ) ); }
+		if ( p.os === 'android' ) { return _f( __( 'Open your browser\'s menu ⋮, then choose %s or %s.', 'stubli' ), b( __( 'Add to Home screen', 'stubli' ) ), b( __( 'Install app', 'stubli' ) ) ); }
+		return _f( __( 'On your phone, open %s, then add it to your home screen.', 'stubli' ), b( esc( appAddress() ) ) );
+	}
+	function homeTitle() { return plat().phone ? __( 'Put Stubli on your home screen', 'stubli' ) : __( 'Put Stubli on your phone', 'stubli' ); }
 	function viewMore() {
-		var ios = /iphone|ipad|ipod/i.test( navigator.userAgent );
 		var host = String( B.home || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' );
 		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#you" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + ( '</a><h1>' + __( 'Settings and more', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' ) +
 			( '<section class="a-card"><h2>' + __( 'Your page', 'stubli' ) + '</h2><p class="muted">' ) + esc( host ) + '</p><div class="a-actions"><a class="a-btn" href="' + esc( B.home ) + ( '">' + __( 'See your page', 'stubli' ) + '</a><a class="a-btn quiet" href="' ) + esc( B.settings ) + ( '">' + __( 'Advanced settings', 'stubli' ) + '</a></div><p class="a-help">' + __( 'Your name, photo and bio are under Edit page. Advanced settings open your WordPress dashboard.', 'stubli' ) + '</p></section>' ) +
@@ -908,7 +930,7 @@
 			newsCard() + friendCard() +
 			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
 			( '<section class="a-card a-support"><h2>' + __( 'Support Stubli', 'stubli' ) + '</h2><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>' ) +
-			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + __( 'Put Stubli on your home screen', 'stubli' ) + '</h2><p class="muted">' ) + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) ) + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
+			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + homeTitle() + '</h2><p class="muted">' ) + howToAdd() + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
 			'</main>';
 		bindSummary( redrawSummary ); bindKeep();
 		bindMove(); bindFriend();
@@ -2449,7 +2471,7 @@
 	/* ── Daily summary: phone notifications (installed app) with email as the fallback ── */
 	var ds = { loaded: false, info: null, on: false, busy: false, msg: '', ep: '' };
 	function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
-	function iosNeedsInstall() { return /iphone|ipad|ipod/i.test( navigator.userAgent ) && ! isStandalone(); }
+	function iosNeedsInstall() { return plat().ios && ! isStandalone(); }
 	function keyBytes( b64 ) { var s = atob( b64.replace( /-/g, '+' ).replace( /_/g, '/' ) + '==='.slice( ( b64.length + 3 ) % 4 ) ), u = new Uint8Array( s.length ); for ( var i = 0; i < s.length; i++ ) { u[ i ] = s.charCodeAt( i ); } return u; }
 	function loadSummary() {
 		var subP = pushSupported() ? navigator.serviceWorker.getRegistration( B.swScope ).then( function ( r ) { return r ? r.pushManager.getSubscription() : null; } ).catch( function () { return null; } ) : Promise.resolve( null );
@@ -2491,7 +2513,7 @@
 		if ( ! ds.loaded || ! ds.info ) { return ( '<section class="a-card" data-summary><h2>' + __( 'Daily summary', 'stubli' ) + '</h2><p class="muted">' + __( 'Loading…', 'stubli' ) + '</p></section>' ); }
 		var i = ds.info, phone;
 		if ( iosNeedsInstall() ) {
-			phone = ( '<p class="a-help">' + __( 'On iPhone, add Stubli to your Home Screen first (⋯, then Share, then Add to Home Screen). Open it from there to turn this on.', 'stubli' ) + '</p>' );
+			phone = ( '<p class="a-help">' + _f( __( 'On an %s, notifications need Stubli on your Home Screen.', 'stubli' ), plat().os ) + ' ' + howToAdd() + ' ' + __( 'Then open Stubli from there to turn this on.', 'stubli' ) + '</p>' );
 		} else if ( ! pushSupported() ) {
 			phone = ( '<p class="a-help">' + __( 'This browser can\'t show notifications. Email below works everywhere.', 'stubli' ) + '</p>' );
 		} else {
@@ -2634,19 +2656,19 @@
 		return [
 			{ k: 'photo', done: !! f.photo, t: __( 'Post your first photo', 'stubli' ), s: __( 'It goes on your page and to your followers.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#new">' + __( 'Post', 'stubli' ) + '</a>' },
 			{ k: 'invite', done: !! f.invited, t: __( 'Invite one friend', 'stubli' ), s: __( 'You follow each other once they join.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#discover">' + __( 'Invite', 'stubli' ) + '</a>' },
-			{ k: 'home', done: isStandalone() || !! store.get( 'stubli-installed' ), t: __( 'Put Stubli on your home screen', 'stubli' ), s: __( 'Opens like an app, one tap away.', 'stubli' ), go: '<button type="button" class="a-btn a-fd-go" data-fd-how aria-expanded="' + fd.how + '">' + __( 'Show me', 'stubli' ) + '</button>' }
+			{ k: 'home', done: isStandalone() || !! store.get( 'stubli-installed' ), t: homeTitle(), s: __( 'Opens like an app, one tap away.', 'stubli' ), go: '<button type="button" class="a-btn a-fd-go" data-fd-how aria-expanded="' + fd.how + '">' + __( 'Show me', 'stubli' ) + '</button>' }
 		];
 	}
 	function firstDayCard() {
 		if ( ! B.firstDay ) { return ''; }
-		var steps = fdSteps(), n = steps.filter( function ( x ) { return x.done; } ).length, ios = /iphone|ipad|ipod/i.test( navigator.userAgent );
+		var steps = fdSteps(), n = steps.filter( function ( x ) { return x.done; } ).length;
 		if ( n === steps.length ) {
 			return '<section class="a-card a-fd a-fd-done" aria-live="polite"><p><strong>' + __( 'You\'re all set.', 'stubli' ) + '</strong> ' + __( 'Enjoy your Stubli.', 'stubli' ) + '</p><button type="button" class="a-text-btn" data-fd-hide>' + __( 'Close', 'stubli' ) + '</button></section>';
 		}
 		return '<section class="a-card a-fd" aria-labelledby="a-fd-h"><div class="a-fd-head"><h2 id="a-fd-h">' + __( 'Your first day', 'stubli' ) + '</h2><span class="muted">' + _f( __( '%s of %s', 'stubli' ), n, steps.length ) + '</span></div>' +
 			'<div class="a-fd-bar" aria-hidden="true"><span style="width:' + Math.round( 100 * n / steps.length ) + '%"></span></div><ul class="a-fd-list">' + steps.map( function ( x ) {
 				return '<li class="' + ( x.done ? 'is-done' : '' ) + '"><span class="a-fd-c" aria-hidden="true">' + ( x.done ? icon( 'check', 14 ) : '' ) + '</span><span class="a-fd-t"><span>' + esc( x.t ) + ( x.done ? '<span class="sr"> ' + __( '(done)', 'stubli' ) + '</span>' : '' ) + '</span>' + ( x.done ? '' : '<small>' + esc( x.s ) + '</small>' ) + '</span>' + ( x.done ? '' : x.go ) + '</li>' +
-					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>' ) ) + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
+					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + howToAdd() + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
 			} ).join( '' ) + '</ul><button type="button" class="a-text-btn a-fd-hide" data-fd-hide>' + __( 'Hide this', 'stubli' ) + '</button></section>';
 	}
 	/* ── Closing the loop (0.73.0): a friend has joined by your invite, and the once-only notifications question ── */
@@ -2700,15 +2722,14 @@
 			} );
 		}
 	}
-	/* ── Add to Home Screen, said where an iPhone user sees it (0.74.0, iPhone audit) ── */
-	// In a Safari tab an iPhone gets no notifications, and Safari's own bar sits under Stubli's. One line at the top of
+	/* ── Add to Home Screen, said where an iPhone user sees it (0.74.0, iPhone audit; every iPhone browser since 0.76.0) ── */
+	// In a browser tab an iPhone or iPad gets no notifications, and the browser's own bar sits under Stubli's. One line at the top of
 	// Home says how to put Stubli on the Home Screen, until it is there or the line is closed. Not while the first-day
 	// card shows (it has the same step).
 	function homeScreenLine() {
-		var ua = navigator.userAgent || '', ios = /iphone|ipod/i.test( ua ), safari = ! /crios|fxios|edgios|opios|gsa\//i.test( ua );
-		if ( ! ios || ! safari || isStandalone() || ! B.setupDone || store.get( 'stubli-hs-line' ) || ( B.firstDay && ! store.get( 'stubli-installed' ) ) ) { return ''; }
-		return '<section class="a-card a-hs-line" aria-label="' + esc( __( 'Add to Home Screen', 'stubli' ) ) + '"><p><strong>' + __( 'To hear from your people on this iPhone, put Stubli on your Home Screen.', 'stubli' ) + '</strong> ' +
-			_f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) + '</p>' +
+		var p = plat();
+		if ( ! p.ios || isStandalone() || ! B.setupDone || store.get( 'stubli-hs-line' ) || ( B.firstDay && ! store.get( 'stubli-installed' ) ) ) { return ''; }
+		return '<section class="a-card a-hs-line" aria-label="' + esc( __( 'Add to Home Screen', 'stubli' ) ) + '"><p><strong>' + _f( __( 'To hear from your people on this %s, put Stubli on your Home Screen.', 'stubli' ), p.os ) + '</strong> ' + howToAdd() + '</p>' +
 			'<button type="button" class="a-text-btn" data-hs-close>' + __( 'Not now', 'stubli' ) + '</button></section>';
 	}
 	function bindHomeScreenLine() {
@@ -5259,7 +5280,7 @@
 				( '<p class="a-label">' + __( 'Invite a friend', 'stubli' ) + '</p><p class="muted" style="margin:0 0 8px">' + __( 'Send them a link. Once they\'ve set up their Stubli, you follow each other. Each link works once, for 30 days.', 'stubli' ) + '</p><div data-invite-out></div><button type="button" class="a-btn quiet" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button>' ) +
 				setupFoot( Object.keys( su.ticks ).some( function ( k ) { return su.ticks[ k ]; } ) ? __( 'Follow and continue', 'stubli' ) : __( 'Next', 'stubli' ) );
 		} else {
-			var ios = /iphone|ipad|ipod/i.test( navigator.userAgent ), times = [];
+			var times = [];
 			for ( var h = 6; h <= 22; h++ ) { times.push( ( h < 10 ? '0' : '' ) + h + ':00' ); }
 			if ( times.indexOf( d.digest ) < 0 ) { times.push( d.digest ); times.sort(); }
 			body = ( '<h2 class="a-su-title">' + __( 'You\'re ready', 'stubli' ) + '</h2><p class="muted">' + __( 'A few last choices, then your feed.', 'stubli' ) + '</p>' ) +
@@ -5269,7 +5290,9 @@
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +
 				// Email starts ticked for a new Stubli (0.73.0), so nobody leaves setup without one reminder that works.
 				( '<label class="a-check"><span><strong>' + __( 'Email me my summary too', 'stubli' ) + '</strong><span class="muted small">' + __( 'At most one a day, and only when something is new.', 'stubli' ) + ( d.address ? ' ' + esc( _f( __( 'To %s.', 'stubli' ), d.address ) ) : '' ) + '</span></span><input type="checkbox" data-su-email' ) + ( d.email !== false ? ' checked' : '' ) + '></label>' +
-				( isStandalone() ? '' : ( '<p class="a-label">' + __( 'Put Stubli on your home screen', 'stubli' ) + '</p><div class="a-su-hs"><section' ) + ( ios ? ' class="is-you"' : '' ) + ( '><strong>iPhone</strong><p class="muted">' + __( 'In Safari, tap ⋯, then Share, then', 'stubli' ) + ' <strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>.</p></section><section' ) + ( /android/i.test( navigator.userAgent ) ? ' class="is-you"' : '' ) + ( '><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + __( 'Open the browser menu ⋮, then', 'stubli' ) + ' <strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong> or <strong>' + __( 'Install app', 'stubli' ) + '</strong>.</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
+				( isStandalone() ? '' : ( '<p class="a-label">' + homeTitle() + '</p>' ) + ( plat().phone ? '<p class="a-help">' + howToAdd() + ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' :
+					// On a computer both phones are shown, each in words that hold for every browser on it.
+					'<p class="a-help">' + _f( __( 'Open %s on your phone, then:', 'stubli' ), '<strong>' + esc( appAddress() ) + '</strong>' ) + '</p><div class="a-su-hs"><section><strong>' + __( 'iPhone', 'stubli' ) + '</strong><p class="muted">' + _f( __( 'Open the browser\'s menu, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) + '</p></section><section><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + _f( __( 'Open the browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) + '</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
 				( '<p class="a-label">' + __( 'Your site', 'stubli' ) + '</p>' ) +
 				( '<label class="a-check"><span><strong>' + __( 'Keep my site out of search engines', 'stubli' ) + '</strong><span class="muted small">' + __( 'Google and others won\'t list it. Friends still find you through Stubli.', 'stubli' ) + '</span></span><input type="checkbox" data-su-hidden' ) + ( d.hidden ? ' checked' : '' ) + '></label>' +
 				( '<label class="a-check"><span><strong>' + __( 'Ask AI crawlers to stay away', 'stubli' ) + '</strong><span class="muted small">' + __( 'A request that respectable bots honour.', 'stubli' ) + '</span></span><input type="checkbox" data-su-ai' ) + ( d.block_ai ? ' checked' : '' ) + '></label>' +
