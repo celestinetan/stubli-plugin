@@ -350,6 +350,18 @@ class Rest {
 			)
 		);
 
+		// The once-only support note: Support Stubli or Not now puts it away for good (0.72.0).
+		Rest::register(
+			'/supportnote',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => static function () {
+					update_option( 'stubli_support_note', 'done', false );
+					return rest_ensure_response( array( 'done' => true ) );
+				},
+				'permission_callback' => array( self::class, 'is_owner' ),
+			)
+		);
 		// Hide the "Your first day" card for good.
 		Rest::register(
 			'/firstday',

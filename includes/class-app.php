@@ -222,6 +222,7 @@ class App {
 			'waiting'     => self::waiting(),
 			'setupDone'   => (bool) get_option( 'stubli_setup_done' ),
 			'firstDay'    => self::first_day(),
+			'supportNote' => self::support_note(),
 			'logo'        => Seasonal::logo(),
 			'maxUpload'   => (int) wp_max_upload_size(),
 			'videoTypes'  => Posts::video_types_allowed(),
@@ -376,6 +377,32 @@ if ( ! $act ) {
 		);
 		return (bool) $q->posts;
 	}
+
+	/**
+	 * The once-only "Support Stubli" note on Home (0.72.0, Celestine 20 Dec): about four weeks after setup,
+	 * shown until the owner taps Support Stubli or Not now, then never again. Not on stubli.app itself.
+	 * Option stubli_support_note: when the four weeks started (a timestamp), or 'done'. A Stubli set up
+	 * before 0.72.0 starts counting the first time its app opens.
+	 *
+	 * @return bool
+	 */
+	public static function support_note() {
+		if ( ! get_option( 'stubli_setup_done' ) || ( class_exists( __NAMESPACE__ . '\\Feedback' ) && Feedback::is_hub() ) ) {
+			return false;
+		}
+		$since = get_option( 'stubli_support_note', false );
+		if ( 'done' === $since ) {
+			return false;
+		}
+		if ( ! is_numeric( $since ) ) {
+			update_option( 'stubli_support_note', time(), false );
+			return false;
+		}
+		return time() - (int) $since >= self::SUPPORT_NOTE_AFTER;
+	}
+
+	/** How long after setup the support note appears: four weeks. */
+	const SUPPORT_NOTE_AFTER = 28 * DAY_IN_SECONDS;
 
 	/**
 	 * The "Your first day" card: null when it's off, hidden or a month old.

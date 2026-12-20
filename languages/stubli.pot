@@ -3008,18 +3008,6 @@ msgstr ""
 msgid "It opens like an app, without the browser around it."
 msgstr ""
 
-#: assets/app/app.js:568
-msgid "Stubli is free and always will be. Celestine makes it and pays for it; if you enjoy it, you can"
-msgstr ""
-
-#: assets/app/app.js:568
-msgid "leave a tip"
-msgstr ""
-
-#: assets/app/app.js:568
-msgid "It unlocks nothing; it just keeps Stubli going."
-msgstr ""
-
 #: assets/app/app.js:598
 msgid "Next card"
 msgstr ""
@@ -7142,4 +7130,20 @@ msgstr ""
 #. A kind of thing in a Library (0.64.0).
 #: assets/app/app.js:4039
 msgid "Skills"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing."
+msgstr ""
+
+#: assets/app/app.js
+msgid "A month in your Stubli"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Stubli is made and looked after by one person, Celestine, so it can stay free, calm and ad-free for the long run. If it's become part of your days, you can help keep it going."
+msgstr ""
+
+#: assets/app/app.js
+msgid "This note shows once. A gift unlocks nothing: every Stubli is the same for everyone."
 msgstr ""

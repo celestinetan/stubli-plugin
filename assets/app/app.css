@@ -482,8 +482,8 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-link { background: none; border: 0; padding: 10px 0; min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .a-su-move .a-btn.wide { margin-top: 12px; }
 
-.a-thanks { text-align: center; margin: 28px 8px 8px; }
-.a-thanks a { color: var(--ink); }
+/* Support Stubli, once on Home (0.72.0) */
+.a-sn-small { font-size: 13px; margin: 10px 0 0; }
 
 /* Friends (Q44) */
 .a-people { list-style: none; margin: 8px 0 12px; padding: 0; }

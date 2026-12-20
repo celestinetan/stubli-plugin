@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.71.1
+Stable tag: 0.72.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,10 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.72.0 =
+* Support Stubli has its own card in Settings and more, in place of the small line at the bottom.
+* About four weeks after setup, Home shows one short note about supporting Stubli. It shows once: Support Stubli or Not now puts it away for good. A gift never unlocks anything.
+
 = 0.71.1 =
 * Tabs on You, on a friend's profile and on your page are easier to reach. When they don't all fit, a round arrow at the edge of the row brings the rest into view, and a mouse wheel slides the row. A row that only just overflows now fits whole.
 
@@ -153,16 +157,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.63.2 =
 * Settings → Stubli offers to turn on automatic updates when they're off, so you always have the newest fixes. One tap turns them on; Not now hides the reminder for 90 days.
-
-= 0.63.0 =
-* App: tap the name of someone you follow to see their page inside the app: their picture, bio and recent photos, with the bottom bar still there. Tap a photo to see it larger and comment. Their Journal, Guest book, Favourites and Library open on their own site.
-
-= 0.62.1 =
-* A quieter look: every tab is the same calm colour and always shows its name, in normal capitals, and the row slides sideways on a phone. Collection tabs can have up to 10 characters. Visitors see your page in the Light or Paper you chose.
-
-= 0.62.0 =
-* Library: Find in Libraries. Search the Libraries of the people you follow, and the people they follow, from the top of your Library in the app. Tap a result to ask to borrow it, or to follow the person first.
-* People: Discover shows suggestions again when two or more sites had to be asked at once.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

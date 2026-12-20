@@ -596,6 +596,10 @@ class Setup {
 			if ( ! empty( $c['hello'] ) ) {
 				Feedback::queue_hello();
 			}
+			// The once-only support note counts four weeks from here (0.72.0).
+			if ( false === get_option( 'stubli_support_note', false ) ) {
+				update_option( 'stubli_support_note', time(), false );
+			}
 			// A small "Your first day" card on Home, only for a Stubli that starts empty.
 			if ( false === get_option( 'stubli_firstday', false ) ) {
 				update_option( 'stubli_firstday', App::has_photos() ? 'off' : time(), false );

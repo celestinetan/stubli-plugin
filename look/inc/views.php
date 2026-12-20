@@ -539,7 +539,9 @@ function stubli_footer() {
 				$links[] = '<a href="' . esc_url( get_permalink( $how ) ) . '">' . esc_html__( 'How it works', 'stubli' ) . '</a>';
 			}
 			$links[] = '<a href="https://github.com/celestinetan/stubli-plugin">' . esc_html__( 'See the code', 'stubli' ) . '</a>';
-			$links[] = '<a href="https://buymeacoffee.com/celestinetan">' . esc_html__( 'Support Stubli', 'stubli' ) . '</a>';
+			// Support Stubli opens the Support page, which says why, then offers the button (0.72.0 / 0.2.150).
+			$support = get_page_by_path( 'support' );
+			$links[] = '<a href="' . esc_url( $support && 'publish' === $support->post_status ? get_permalink( $support ) : 'https://buymeacoffee.com/celestinetan' ) . '">' . esc_html__( 'Support Stubli', 'stubli' ) . '</a>';
 			$links[] = '<a href="' . esc_url( home_url( '/privacy/' ) ) . '">' . esc_html__( 'Privacy', 'stubli' ) . '</a>';
 			echo wp_kses( implode( '<span aria-hidden="true">·</span>', $links ), stubli_allowed_html() );
 			?>

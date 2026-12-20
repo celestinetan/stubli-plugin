@@ -2,6 +2,16 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.63.0 =
+* App: tap the name of someone you follow to see their page inside the app: their picture, bio and recent photos, with the bottom bar still there. Tap a photo to see it larger and comment. Their Journal, Guest book, Favourites and Library open on their own site.
+
+= 0.62.1 =
+* A quieter look: every tab is the same calm colour and always shows its name, in normal capitals, and the row slides sideways on a phone. Collection tabs can have up to 10 characters. Visitors see your page in the Light or Paper you chose.
+
+= 0.62.0 =
+* Library: Find in Libraries. Search the Libraries of the people you follow, and the people they follow, from the top of your Library in the app. Tap a result to ask to borrow it, or to follow the person first.
+* People: Discover shows suggestions again when two or more sites had to be asked at once.
+
 = 0.61.3 =
 * App: pulling down to refresh Home takes a shorter pull, and Stubli's little face shows when you have pulled far enough.
 * App: the sign-in screen's button now says Sign in, and the iPhone steps for adding Stubli to your Home Screen match today's Safari (⋯, then Share).

@@ -6,6 +6,8 @@
 ( function () {
 	'use strict';
 	var B = window.STUBLI || {};
+	// Where Support Stubli goes: Celestine's Buy Me a Coffee page (0.72.0).
+	var SUPPORT_URL = 'https://buymeacoffee.com/celestinetan';
 	// Translations: the app's words come in English; B.i18n (sent by the
 	// plugin for the site's language) swaps them. _f fills in %s in order.
 	// Translations come through WordPress (wp.i18n), in the site's language.
@@ -895,8 +897,8 @@
 			keepCard() +
 			newsCard() + friendCard() +
 			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
+			( '<section class="a-card a-support"><h2>' + __( 'Support Stubli', 'stubli' ) + '</h2><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>' ) +
 			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + __( 'Put Stubli on your home screen', 'stubli' ) + '</h2><p class="muted">' ) + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) ) + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
-			( '<p class="a-help a-thanks">' + __( 'Stubli is free and always will be. Celestine makes it and pays for it; if you enjoy it, you can', 'stubli' ) + ' <a href="https://buymeacoffee.com/celestinetan" target="_blank" rel="noopener">' + __( 'leave a tip', 'stubli' ) + '</a>. ' + __( 'It unlocks nothing; it just keeps Stubli going.', 'stubli' ) + '</p>' ) +
 			'</main>';
 		bindSummary( redrawSummary ); bindKeep();
 		bindMove(); bindFriend();
@@ -2619,6 +2621,23 @@
 					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + ( ios ? _f( __( 'In Safari, tap ⋯, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) : _f( __( 'Open your browser\'s menu, then choose %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>' ) ) + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
 			} ).join( '' ) + '</ul><button type="button" class="a-text-btn a-fd-hide" data-fd-hide>' + __( 'Hide this', 'stubli' ) + '</button></section>';
 	}
+	/* ── Support Stubli, once: about four weeks after setup, until Support Stubli or Not now (0.72.0) ── */
+	function supportNoteCard() {
+		if ( ! B.supportNote || B.firstDay ) { return ''; }
+		return '<section class="a-card a-support-note" aria-labelledby="a-sn-h"><h2 id="a-sn-h">' + __( 'A month in your Stubli', 'stubli' ) + '</h2><p>' + __( 'Stubli is made and looked after by one person, Celestine, so it can stay free, calm and ad-free for the long run. If it\'s become part of your days, you can help keep it going.', 'stubli' ) + '</p>' +
+			'<div class="a-actions"><a class="a-btn" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" data-sn-done>' + __( 'Support Stubli', 'stubli' ) + '</a><button type="button" class="a-text-btn" data-sn-done>' + __( 'Not now', 'stubli' ) + '</button></div>' +
+			'<p class="muted a-sn-small">' + __( 'This note shows once. A gift unlocks nothing: every Stubli is the same for everyone.', 'stubli' ) + '</p></section>';
+	}
+	function bindSupportNote() {
+		$$( '[data-sn-done]' ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				B.supportNote = false;
+				send( 'POST', 'supportnote', {} ).catch( function () {} );
+				// The link opens in a new tab; put the note away once it has gone.
+				setTimeout( function () { if ( location.hash === '' || location.hash === '#home' ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } }, 0 );
+			} );
+		} );
+	}
 	function bindFirstDay() {
 		var how = $( '[data-fd-how]' ); if ( how ) { how.addEventListener( 'click', function () { fd.how = ! fd.how; renderHome(); var d = $( '[data-fd-did]' ) || $( '[data-fd-how]' ); if ( d ) { d.focus(); } } ); }
 		var did = $( '[data-fd-did]' ); if ( did ) { did.addEventListener( 'click', function () { store.set( 'stubli-installed', '1' ); fd.how = false; renderHome(); } ); }
@@ -2648,8 +2667,8 @@
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
 			'<h1 class="a-greet a-greet-sky">' + sky( 36 ) + '<span>' + esc( greeting() ) + '</span></h1>' + ( sub ? '<p class="muted" style="margin:-2px 0 14px">' + esc( sub ) + '</p>' : '' ) +
-			setupCard() + firstDayCard() + body + '</main>' + bar( 'home' );
-		bindFollow(); bindInvite(); bindFirstDay();
+			setupCard() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
+		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote();
 		var fr = $( '[data-feed-retry]' ); if ( fr ) { fr.addEventListener( 'click', retryFeed ); }
 		$$( '[data-list]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.list = b.dataset.list; loadFeed( true ).then( renderHome ); } ); } );
 		var older = $( '[data-older]' );
