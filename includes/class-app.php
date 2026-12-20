@@ -223,6 +223,8 @@ class App {
 			'setupDone'   => (bool) get_option( 'stubli_setup_done' ),
 			'firstDay'    => self::first_day(),
 			'supportNote' => self::support_note(),
+			// Anonymous counts (0.79.0): a Stubli set up before 0.79.0 is asked once on Home.
+			'countsAsk'   => get_option( 'stubli_setup_done' ) && ! Counts::asked(),
 			// Closing the loop (0.73.0): friends who joined by your invite, and the once-only notifications question.
 			'joined'      => Tell::joined(),
 			'askPush'     => (bool) get_option( 'stubli_ask_push' ),

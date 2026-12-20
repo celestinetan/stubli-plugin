@@ -1483,3 +1483,10 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-people-menu .a-people-lib { margin: 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
 .a-people-menu .a-people-lib svg { width: 18px; height: 18px; color: var(--muted); }
 .a-people li.a-people-ask { padding: 2px 0 16px 52px; }
+
+/* Anonymous counts (0.79.0): what's sent, as a quiet list. */
+.a-counts-what { margin: 12px 0 0; }
+.a-counts-what summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.a-counts-what dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 8px 0 10px; font-size: 14px; }
+.a-counts-what dt { color: var(--muted); }
+.a-counts-what dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

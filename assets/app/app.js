@@ -935,7 +935,7 @@
 			( '<section class="a-card"><h2>' + __( 'Colour and reading mode', 'stubli' ) + '</h2><p class="muted">' + __( 'The colour of your page and how it opens for visitors: Light or Paper.', 'stubli' ) + '</p><a class="a-btn quiet" href="#look">' + __( 'Change', 'stubli' ) + '</a></section>' ) +
 			( '<section class="a-card"><h2>' + __( 'Bring your photos from Instagram', 'stubli' ) ) + helpLink( 'posting/instagram', __( 'bringing photos from Instagram', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Your posts arrive with their original dates and captions.', 'stubli' ) + '</p><a class="a-btn quiet" href="#import">' + __( 'Start', 'stubli' ) + '</a></section>' ) +
 			keepCard() +
-			newsCard() + friendCard() +
+			newsCard() + countsCard() + friendCard() +
 			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
 			( '<section class="a-card a-support"><h2>' + __( 'Support Stubli', 'stubli' ) + '</h2><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>' ) +
 			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + homeTitle() + '</h2><p class="muted">' ) + howToAdd() + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
@@ -943,6 +943,9 @@
 		bindSummary( redrawSummary ); bindKeep();
 		bindMove(); bindFriend();
 		bindNews( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } );
+		bindCounts( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } );
+		if ( ! cn.loaded && ! cn.loading ) { cn.loading = true; loadCounts().then( function () { cn.loading = false; if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); if ( ! cn.jump ) { window.scrollTo( 0, y ); } countsJump(); } } ); }
+		countsJump();
 		if ( ! nw.loadedMore ) { nw.loadedMore = true; loadNews().then( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } ); }
 		if ( ! mv.loaded ) { mv.loaded = true; Promise.all( [ send( 'GET', 'move/link', null ), send( 'GET', 'move/in', null ) ] ).then( function ( r ) { mv.out = r[ 0 ]; mv.inState = r[ 1 ]; if ( r[ 1 ].state === 'moving' ) { runMove( function () { if ( location.hash === '#more' ) { redrawMove(); } } ); } if ( location.hash === '#more' ) { redrawMove(); } }, function () {} ); }
 		if ( ! kp.loaded && ! kp.loading ) { kp.loading = true; send( 'GET', 'archive', null ).then( function ( r ) { kp.ar = r; kp.loaded = true; kp.loading = false; if ( r.state === 'packing' ) { packArchive(); } else if ( location.hash === '#more' ) { redrawKeep(); } }, function () { kp.loaded = true; kp.loading = false; } ); }
@@ -2762,9 +2765,30 @@
 	function bindHomeScreenLine() {
 		var c = $( '[data-hs-close]' ); if ( c ) { c.addEventListener( 'click', function () { store.set( 'stubli-hs-line', '1' ); var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } ); }
 	}
+	/* ── Anonymous counts (0.79.0): a Stubli set up before 0.79.0 is asked once, here, until Yes or Not now ── */
+	var COUNTS_WHY = function () { return __( 'Once a week, your site tells stubli.app which versions it runs and which parts of Stubli are on, with rough counts like “1–5 posts this week”. Nothing that says who you are, who your people are or what you share.', 'stubli' ); };
+	var COUNTS_SHORT = function () { return __( 'Share a few anonymous counts with stubli.app once a week, like your Stubli version and which parts you use. Never your posts, your people or your site\'s address.', 'stubli' ); };
+	var COUNTS_FOR = function () { return __( 'It helps Celestine decide what to fix and what to make next.', 'stubli' ); };
+	function countsAskCard() {
+		if ( ! B.countsAsk || B.firstDay ) { return ''; }
+		return '<section class="a-card a-counts-ask" aria-labelledby="a-ca-h"><h2 id="a-ca-h">' + __( 'Help make Stubli better?', 'stubli' ) + '</h2><p>' + esc( COUNTS_SHORT() ) + '</p>' +
+			'<div class="a-actions"><button type="button" class="a-btn" data-ca-pick="1">' + __( 'Yes, share counts', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-ca-pick="0">' + __( 'Not now', 'stubli' ) + '</button></div>' +
+			'<p class="muted a-sn-small">' + __( 'You can change it any time in Settings and more,', 'stubli' ) + ' <a href="#more" data-ca-what>' + __( 'where you can also see exactly what\'s sent', 'stubli' ) + '</a>.</p></section>';
+	}
+	function bindCountsAsk() {
+		// "See exactly what's sent" lands on the card itself, opened, not at the top of Settings and more (iPhone check, 20 Dec).
+		$$( '[data-ca-pick]' ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				var yes = b.dataset.caPick === '1';
+				B.countsAsk = false;
+				send( 'POST', 'counts/mine', { on: yes } ).then( function ( r ) { cn.on = !! r.on; cn.message = r.message; }, function () {} );
+				var y = window.scrollY; renderHome(); window.scrollTo( 0, y );
+			} );
+		} );
+	}
 	/* ── Support Stubli, once: about four weeks after setup, until Support Stubli or Not now (0.72.0) ── */
 	function supportNoteCard() {
-		if ( ! B.supportNote || B.firstDay ) { return ''; }
+		if ( ! B.supportNote || B.firstDay || B.countsAsk ) { return ''; } // One ask at a time.
 		return '<section class="a-card a-support-note" aria-labelledby="a-sn-h"><h2 id="a-sn-h">' + __( 'A month in your Stubli', 'stubli' ) + '</h2><p>' + __( 'Stubli is made and looked after by one person, Celestine, so it can stay free, calm and ad-free for the long run. If it\'s become part of your days, you can help keep it going.', 'stubli' ) + '</p>' +
 			'<div class="a-actions"><a class="a-btn" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" data-sn-done>' + __( 'Support Stubli', 'stubli' ) + '</a><button type="button" class="a-text-btn" data-sn-done>' + __( 'Not now', 'stubli' ) + '</button></div>' +
 			'<p class="muted a-sn-small">' + __( 'This note shows once. A gift unlocks nothing: every Stubli is the same for everyone.', 'stubli' ) + '</p></section>';
@@ -2808,8 +2832,8 @@
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
 			'<h1 class="a-greet a-greet-sky">' + sky( 36 ) + '<span>' + esc( greeting() ) + '</span></h1>' + ( sub ? '<p class="muted" style="margin:-2px 0 14px">' + esc( sub ) + '</p>' : '' ) +
-			homeScreenLine() + setupCard() + pushAskCard() + joinedCards() + firstDayCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
-		bindFollow(); bindInvite(); bindFirstDay(); bindSupportNote(); bindLoop(); bindHomeScreenLine();
+			homeScreenLine() + setupCard() + pushAskCard() + joinedCards() + firstDayCard() + countsAskCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
+		bindFollow(); bindInvite(); bindFirstDay(); bindCountsAsk(); bindSupportNote(); bindLoop(); bindHomeScreenLine();
 		var fr = $( '[data-feed-retry]' ); if ( fr ) { fr.addEventListener( 'click', retryFeed ); }
 		$$( '[data-list]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.list = b.dataset.list; loadFeed( true ).then( renderHome ); } ); } );
 		var older = $( '[data-older]' );
@@ -4148,6 +4172,71 @@
 			( nw.msg ? '<p class="a-help" role="status">' + esc( nw.msg ) + '</p>' : '' ) + '</section>';
 	}
 
+	/* ── Anonymous counts in Settings and more (0.79.0): the switch, and exactly what's sent ── */
+	var cn = { on: false, loaded: false, loading: false, busy: false, msg: '', message: null, last: 0 };
+	function loadCounts() {
+		return send( 'GET', 'counts/mine', null ).then( function ( r ) { cn.on = !! r.on; cn.message = r.message; cn.last = r.last || 0; cn.loaded = true; }, function () { cn.loaded = true; } );
+	}
+	function countsLines( m ) {
+		var yes = function ( v ) { return v ? __( 'yes', 'stubli' ) : __( 'no', 'stubli' ); }, p = m.parts || {};
+		return [
+			[ __( 'Random site number', 'stubli' ), m.id ],
+			[ __( 'Stubli version', 'stubli' ), m.stubli ],
+			[ __( 'WordPress version', 'stubli' ), m.wp ],
+			[ __( 'PHP version', 'stubli' ), m.php ],
+			[ __( 'Language', 'stubli' ), m.lang ],
+			[ __( 'Host', 'stubli' ), m.host === 'wpcom' ? 'WordPress.com' : __( 'Other', 'stubli' ) ],
+			[ __( 'Posts in the last 7 days', 'stubli' ), m.posts ],
+			[ __( 'People you follow', 'stubli' ), m.follows ],
+			[ __( 'Library on', 'stubli' ), yes( p.library ) ],
+			[ __( 'Journal used', 'stubli' ), yes( p.journal ) ],
+			[ __( 'Guest book open to visitors', 'stubli' ), yes( p.guestbook ) ],
+			[ __( 'News from Stubli on', 'stubli' ), yes( p.news ) ],
+			[ __( 'Made with Stubli line on', 'stubli' ), yes( p.credit ) ],
+			[ __( 'Daily summary by email', 'stubli' ), yes( p.email ) ],
+			[ __( 'Reading mode', 'stubli' ), m.mode === 'paper' ? __( 'Paper', 'stubli' ) : __( 'Light', 'stubli' ) ],
+			[ __( 'Setup finished', 'stubli' ), yes( m.setup ) ]
+		].map( function ( l ) { return '<dt>' + esc( l[ 0 ] ) + '</dt><dd>' + esc( String( l[ 1 ] || '' ).replace( /^(\d+)-(\d+)$/, '$1–$2' ) ) + '</dd>'; } ).join( '' );
+	}
+	function countsCard() {
+		return '<section class="a-card a-counts"><h2>' + __( 'Help make Stubli better', 'stubli' ) + '</h2>' +
+			'<label class="a-check"><span><strong>' + __( 'Share anonymous counts', 'stubli' ) + '</strong><span class="muted small">' + esc( COUNTS_WHY() + ' ' + COUNTS_FOR() ) + '</span></span><input type="checkbox" data-counts-on' + ( cn.on ? ' checked' : '' ) + ( cn.busy || ! cn.loaded ? ' disabled' : '' ) + '></label>' +
+			( cn.message ? '<details class="a-counts-what"><summary>' + __( 'See exactly what\'s sent', 'stubli' ) + '</summary><dl>' + countsLines( cn.message ) + '</dl><p class="a-help">' + __( 'Never your site\'s address, names, emails, posts, photos or anything about your visitors.', 'stubli' ) + ' <a href="https://stubli.app/privacy/" target="_blank" rel="noopener">' + __( 'Privacy', 'stubli' ) + '</a></p></details>' : '' ) +
+			( cn.msg ? '<p class="a-help" role="status">' + esc( cn.msg ) + '</p>' : '' ) + '</section>';
+	}
+	function countsJump() {
+		var w = $( '.a-counts-what' );
+		if ( ! cn.jump || ! $( '.a-counts' ) || ! w ) { return; }
+		cn.jump = false; w.open = true;
+		// Cards above it (Daily summary, Keep a copy) finish loading after this and grow, so it is held in place
+		// for a moment, until you touch or scroll the page yourself.
+		cn.stick = Date.now() + 3000;
+		setTimeout( countsStick, 0 );
+	}
+	function countsStick() {
+		var c = $( '.a-counts' );
+		if ( ! cn.stick || Date.now() > cn.stick || ! c || location.hash !== '#more' ) { cn.stick = 0; return; }
+		var w = $( '.a-counts-what' ), hd = $( '.a-head' );
+		if ( w ) { w.open = true; }
+		scrTo( Math.max( 0, Math.round( c.getBoundingClientRect().top + window.scrollY - ( hd ? hd.offsetHeight : 0 ) - 12 ) ) );
+	}
+	// "See exactly what's sent" on Home's invitation: caught here, so it works however often Home is drawn again.
+	document.addEventListener( 'click', function ( ev ) { if ( ev.target && ev.target.closest && ev.target.closest( '[data-ca-what]' ) ) { cn.jump = true; } }, true );
+	if ( window.ResizeObserver ) { new ResizeObserver( function () { if ( cn.stick ) { countsStick(); } } ).observe( document.body ); }
+	[ 'wheel', 'touchstart', 'keydown' ].forEach( function ( t ) { window.addEventListener( t, function () { cn.stick = 0; }, { capture: true, passive: true } ); } );
+	function bindCounts( redraw ) {
+		var t = $( '[data-counts-on]' );
+		if ( ! t ) { return; }
+		t.addEventListener( 'change', function () {
+			var on = t.checked; cn.busy = true; B.countsAsk = false;
+			send( 'POST', 'counts/mine', { on: on } ).then( function ( r ) {
+				cn.on = !! r.on; cn.message = r.message; cn.busy = false;
+				cn.msg = on ? __( 'Thank you. Your first counts go out within a day, then once a week.', 'stubli' ) : __( 'Off. Nothing more will be sent, and your site\'s random number is gone.', 'stubli' );
+				redraw();
+			}, function ( e ) { cn.busy = false; cn.msg = e.message; redraw(); } );
+		} );
+	}
+
 	/* ── Tell a friend about Stubli (0.53.0): the owner shares a link; Stubli sends nothing ── */
 	function friendLink() {
 		var first = String( B.ownerFirst || B.name || '' ).trim().split( /\s+/ )[ 0 ] || '';
@@ -5368,6 +5457,11 @@
 					var on = d.news === c[ 0 ];
 					return '<button type="button" class="a-chip" role="radio" aria-checked="' + on + '" data-news-pick="' + ( c[ 0 ] ? 1 : 0 ) + '">' + ( on ? icon( 'check', 16 ) : '' ) + c[ 1 ] + '</button>';
 				} ).join( '' ) + '</div>' +
+				( '<p class="a-label" id="a-su-counts">' + __( 'Help make Stubli better?', 'stubli' ) + '</p><p class="a-help" style="margin:-2px 0 10px">' + esc( COUNTS_SHORT() + ' ' + COUNTS_FOR() ) + '</p>' ) +
+				'<div class="a-chips" role="radiogroup" aria-labelledby="a-su-counts">' + [ [ true, __( 'Yes, share counts', 'stubli' ) ], [ false, __( 'Not now', 'stubli' ) ] ].map( function ( c ) {
+					var on = d.counts === c[ 0 ];
+					return '<button type="button" class="a-chip" role="radio" aria-checked="' + on + '" data-counts-pick="' + ( c[ 0 ] ? 1 : 0 ) + '">' + ( on ? icon( 'check', 16 ) : '' ) + c[ 1 ] + '</button>';
+				} ).join( '' ) + '</div>' +
 				'<p class="a-su-note">' + _f( __( 'Your first photo can wait. When you\'re ready, tap %s at the bottom.', 'stubli' ), icon( 'plus', 18 ) ) + '</p>' +
 				setupFoot( su.helperFail ? __( 'Open my feed anyway', 'stubli' ) : ( su.busy && su.helperBusy ? __( 'Adding Webmention…', 'stubli' ) : __( 'Open my feed', 'stubli' ) ) );
 		}
@@ -5509,6 +5603,7 @@
 			ai.addEventListener( 'change', function () { d.block_ai = ai.checked; } );
 			var hi = $( '[data-su-hello]' ); if ( hi ) { hi.addEventListener( 'change', function () { su.hello = hi.checked; } ); }
 			$$( '[data-news-pick]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { d.news = b.dataset.newsPick === '1'; renderSetup(); $( '[data-news-pick="' + b.dataset.newsPick + '"]' ).focus(); } ); } );
+			$$( '[data-counts-pick]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { d.counts = b.dataset.countsPick === '1'; renderSetup(); $( '[data-counts-pick="' + b.dataset.countsPick + '"]' ).focus(); } ); } );
 			var sp = $( '[data-su-push]' );
 			if ( sp ) {
 				sp.addEventListener( 'click', function () {
@@ -5518,7 +5613,7 @@
 			}
 			next.addEventListener( 'click', function () {
 				var finish = function () {
-					setupSave( { digest: d.digest, digest_email: d.email !== false, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, done: true } ).then( function () { su.helperFail = ''; B.setupDone = true; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = '#home'; } );
+					setupSave( { digest: d.digest, digest_email: d.email !== false, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, counts: d.counts === true || d.counts === false ? d.counts : null, done: true } ).then( function () { su.helperFail = ''; B.setupDone = true; B.countsAsk = d.counts !== true && d.counts !== false; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = '#home'; } );
 				};
 				if ( d.helper === 'active' || su.helperFail ) { return finish(); }
 				// Add the Webmention plugin (from WordPress.org) so comments can travel between sites.

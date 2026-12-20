@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.78.0
+Stable tag: 0.79.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,6 +85,7 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 
 * **Sites you follow, comment on or invite.** Your site fetches their public feed and profile (address, name, photos) and sends comments by Webmention. These are other people's Stubli sites, chosen by you.
 * **stubli.app feedback (only when you press Send).** The app's feedback form sends your note, your device type (for example "iPhone, Safari") and your Stubli version, and, if you ticked them, your site address and a screenshot, to stubli.app, the project's own site, so the people who make Stubli can read it. Privacy: https://stubli.app/privacy/
+* **Anonymous counts (only if you turn them on).** Off unless you say yes in setup, on the one card that asks on Home, or in Settings. Once a week your site sends stubli.app a random number made on your site, your Stubli, WordPress and PHP versions, your site's language, whether it's on WordPress.com, which parts of Stubli are on, your reading mode, whether setup is finished, and rough counts of posts in the last 7 days and of people you follow, in bands (such as 1-5). No site address, names, emails, posts, photos or visitor data are sent, and stubli.app doesn't keep your server's network address. Weekly rows are kept for 12 months, and the totals are public on stubli.app. Turning it off, or deleting Stubli, stops it and deletes the random number. You can see exactly what's sent in the app, under You → Settings and more. Privacy: https://stubli.app/privacy/
 * **News from Stubli (only if you turn it on).** Once a day your site downloads a short list of notes from stubli.app. No site address or personal data is sent. stubli.app's privacy notice applies: https://stubli.app/privacy/
 * **stubli.app host check (only when you press Check).** The host check asks stubli.app to try reaching your site, to tell you whether other sites can reach it. stubli.app receives your site's address. If you press "Check and send the result to the Stubli team", the results, your site's address, your Stubli and PHP versions and the host name you typed are sent as a host report. Privacy: https://stubli.app/privacy/
 * **Videos you embed in a journal entry.** If you paste a YouTube or Vimeo link into a journal entry, visitors who open that entry load the video from YouTube (youtube-nocookie.com) or Vimeo. Nothing loads from them otherwise. YouTube: https://policies.google.com/privacy, Vimeo: https://vimeo.com/privacy
@@ -111,6 +112,9 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.79.0 =
+* Help make Stubli better, if you like: once a week, a few anonymous counts to stubli.app, such as your Stubli version and which parts you use. Never your posts, your people or your site's address. Off unless you say yes. New Stublis are asked at the end of setup; Stublis set up before are asked once on Home. Change it any time in You → Settings and more, where you can also see exactly what's sent.
 
 = 0.78.0 =
 * App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.

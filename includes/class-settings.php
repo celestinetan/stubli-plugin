@@ -33,6 +33,7 @@ class Settings {
 			'look'          => (bool) get_option( 'stubli_look', 0 ),
 			'credit'        => (bool) get_option( 'stubli_credit', 0 ),
 			'news'          => News::is_on(),
+			'counts'        => Counts::is_on(),
 		);
 	}
 
@@ -72,6 +73,9 @@ class Settings {
 		}
 		if ( array_key_exists( 'news', $changes ) && rest_sanitize_boolean( $changes['news'] ) !== News::is_on() ) {
 			News::set( rest_sanitize_boolean( $changes['news'] ) );
+		}
+		if ( array_key_exists( 'counts', $changes ) && ( rest_sanitize_boolean( $changes['counts'] ) !== Counts::is_on() || ! Counts::asked() ) ) {
+			Counts::set( rest_sanitize_boolean( $changes['counts'] ) );
 		}
 		if ( array_key_exists( 'look', $changes ) ) {
 			update_option( 'stubli_look', rest_sanitize_boolean( $changes['look'] ) ? 1 : 0 );

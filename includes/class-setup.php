@@ -509,6 +509,8 @@ class Setup {
 			'credit'    => false === get_option( 'stubli_credit', false ) ? null : (bool) get_option( 'stubli_credit' ),
 			// News from Stubli (0.53.0): null until answered (guideline 7: outside calls need consent).
 			'news'      => News::asked() ? News::is_on() : null,
+			// Anonymous counts (0.79.0): null until answered, off unless the owner says yes (guideline 7).
+			'counts'    => Counts::asked() ? Counts::is_on() : null,
 			'helper'    => Helper::state(),
 			'manual'    => Helper::manual_url(),
 			'follows'   => array_map(
@@ -572,6 +574,9 @@ class Setup {
 		}
 		if ( array_key_exists( 'news', $c ) ) {
 			News::set( rest_sanitize_boolean( $c['news'] ) );
+		}
+		if ( array_key_exists( 'counts', $c ) && null !== $c['counts'] ) {
+			Counts::set( rest_sanitize_boolean( $c['counts'] ) );
 		}
 		if ( array_key_exists( 'seasonal', $c ) ) {
 			Seasonal::set( $c['seasonal'] );
