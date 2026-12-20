@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.74.2
+Stable tag: 0.75.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,11 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.75.0 =
+* App: a calmer You page. Your photo, name and bio sit on the page without boxes, with two buttons below: Edit page and Share. Invite links are now inside Share.
+* App: your collections are a row of names under your bio, with Journal, Guest book, Favourites and Library as small icons at the end of the row. Your photos run edge to edge, with no words under them.
+* App: to arrange and rename collections, open Edit page, or hold a collection's name.
+
 = 0.74.2 =
 * Home and a friend's page also leave out WordPress's sample post when a friend's host words it differently ("Welcome to WordPress!").
 * App: the Back arrow always answers, also in a letter after you've opened the person's page from their name at the top.
@@ -150,16 +155,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.68.0 =
 * App: browsing someone you follow feels like Instagram. Tap a photo on their profile to scroll on through their posts; Comment opens the conversation under the post, with your own comments and Delete. Long captions and bios fold with "more", photos show 1/8 and dots, and you can pinch to zoom. Their profile opens at once the second time.
-
-= 0.67.1 =
-* Notifications: each letter writer, Library request and daily summary now has its own notification, so a new one no longer hides the one before.
-* Letters: accept someone once and their next letters come straight to Conversations. Replies from people you wrote to first arrive there too.
-* App: Settings and more has Blocked and muted, where you can see and undo a block. Mute someone from a post's ⋯ in Home or from their page: you keep following, and their posts leave your Home.
-* App: the Letters and What's new dots and the app's icon update when you come back to the app.
-* Daily summary: the words now say what happens. With notifications on, letters and Library requests arrive as they come, and a new "Letters on this phone" switch turns letters off for one phone.
-
-= 0.67.0 =
-* App: tap someone you follow to see their whole profile, as on their website: cover, picture, bio, link, their collections in their order and shapes, Journal, Guest book, Favourites and Library. No bottom bar there, like Instagram; Unfollow and their page ↗ are under ⋯.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

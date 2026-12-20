@@ -7238,3 +7238,11 @@ msgstr ""
 #: assets/app/app.js:2688
 msgid "To hear from your people on this iPhone, put Stubli on your Home Screen."
 msgstr ""
+
+#: assets/app/app.js:1183
+msgid "Share a link to your page"
+msgstr ""
+
+#: assets/app/app.js:1188
+msgid "Your places"
+msgstr ""

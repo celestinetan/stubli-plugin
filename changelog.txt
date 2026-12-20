@@ -2,6 +2,16 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.67.1 =
+* Notifications: each letter writer, Library request and daily summary now has its own notification, so a new one no longer hides the one before.
+* Letters: accept someone once and their next letters come straight to Conversations. Replies from people you wrote to first arrive there too.
+* App: Settings and more has Blocked and muted, where you can see and undo a block. Mute someone from a post's ⋯ in Home or from their page: you keep following, and their posts leave your Home.
+* App: the Letters and What's new dots and the app's icon update when you come back to the app.
+* Daily summary: the words now say what happens. With notifications on, letters and Library requests arrive as they come, and a new "Letters on this phone" switch turns letters off for one phone.
+
+= 0.67.0 =
+* App: tap someone you follow to see their whole profile, as on their website: cover, picture, bio, link, their collections in their order and shapes, Journal, Guest book, Favourites and Library. No bottom bar there, like Instagram; Unfollow and their page ↗ are under ⋯.
+
 = 0.66.0 =
 * App: Back steps back. A Back arrow, Close or Cancel takes you to the screen before, and your phone's back-swipe no longer returns to a screen you just left. Closing a new post returns you to where you started it.
 * App: the bottom bar stays on the screens you look at (Guest book, Favourites, Library, Journal, settings, Comments), and hides only where you write. People and a friend's page keep the tab you came from lit; a friend's page has Write next to Following.
