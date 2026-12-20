@@ -1406,3 +1406,32 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-panel .a-fr-grid { margin-left: -20px; margin-right: -20px; gap: 2px; }
 .a-fr-grid li, .a-fr-grid .a-tile-pic, .a-fr-grid.has-cap li { border-radius: 0; }
 .a-fr-grid .a-tile-cap { display: none; }
+
+/* ── Moss the Instagram way (0.77.0, Celestine 20 Dec 2026: "make moss the main accent, and follow IG lead";
+   Fable's review the same day). The app is always Moss; the owner's colour is for their public page only.
+   Moss means "tap here": the main button, links, switches that are on, and what's new. Things you have chosen,
+   and where you are, are dark. Cards with words are paper with a hairline, never a block of colour. ── */
+.a-pcard:not(.a-pcard-bio), .a-pcard:not(.a-pcard-bio)[data-pos] { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field); }
+.a-pcard:not(.a-pcard-bio) .a-pcard-q { color: var(--muted); opacity: 1; }
+.a-lt-card { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field); }
+.a-stack-dots span.is-on, .a-dots span.is-on, .a-su-progress span.is-on, .a-progress span, .a-fd-bar span { background: var(--ink); }
+.a-thumb.is-current { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.a-check input, .a-friend input, .a-cc-zoom input { accent-color: var(--ink); }
+.a-su-row[aria-checked="true"] .a-su-box, .a-imp.is-on .a-imp-check, .a-fmt-b[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.a-rich ul.checklist > li[data-checked="true"]::before, .a-fd-list > li.is-done .a-fd-c { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.a-pin-tile.is-pinned, .a-jt-pin.is-pinned { box-shadow: inset 0 0 0 3px var(--ink); }
+.a-lib-order .a-pin-tile.is-pinned > .a-lib-cover { box-shadow: 0 0 0 3px var(--ink); }
+.a-lib-covers .a-lib-pick[aria-pressed="true"] .a-lib-cover { outline-color: var(--ink); }
+.a-gbl-item.is-pinned { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent); }
+.a-pin-n, .a-ed-cover, .a-lib-badge, .a-lib-av { background: var(--ink); color: var(--bg); }
+.a-lib-badge.is-friends { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.a-rich blockquote, .a-news { border-left-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+/* Next before there is anything to share: plain grey words, like Instagram; Moss once it can be tapped. */
+.a-btn[data-next][disabled] { background: transparent; color: var(--muted); opacity: 1; }
+/* A real switch (Settings), Moss when on. */
+.a-check input.a-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--field); cursor: pointer; transition: background-color .2s ease; }
+.a-check input.a-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease; }
+.a-check input.a-switch:checked { background: var(--accent); }
+.a-check input.a-switch:checked::before { transform: translateX(18px); }
+.a-check input.a-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .a-check input.a-switch, .a-check input.a-switch::before { transition: none; } }

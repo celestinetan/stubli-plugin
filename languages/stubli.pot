@@ -5746,7 +5746,7 @@ msgid "On a few days a year, the Stubli logo joins in: confetti at New Year, hea
 msgstr ""
 
 #: assets/app/app.js:3035
-msgid "Saved. Your page and the app use it now."
+msgid "Saved. Your page uses it now."
 msgstr ""
 
 #: assets/app/app.js:3053
@@ -5864,7 +5864,7 @@ msgid "Make it look like you"
 msgstr ""
 
 #: assets/app/app.js:3154
-msgid "Choose a colour for buttons, and how your page reads."
+msgid "Choose a colour for your page, and how it reads."
 msgstr ""
 
 #: assets/app/app.js:3167
@@ -7249,4 +7249,13 @@ msgstr ""
 
 #: assets/app/app.js
 msgid "Their places"
+msgstr ""
+
+#. translators: %s: the name of a colour, such as Moss.
+#: assets/app/app.js
+msgid "Your page's colour: %s"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Visitors see it on your page. The app stays Stubli green."
 msgstr ""

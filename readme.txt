@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.76.0
+Stable tag: 0.77.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,10 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.77.0 =
+* App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
+* Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.
+
 = 0.76.0 =
 * App: the steps to put Stubli on your home screen now match your phone and browser. Safari's steps show only in Safari, other iPhone browsers use their Share menu, Android shows its menu (Samsung Internet its own), and a computer says to open Stubli on your phone.
 * App: Chrome and other browsers on an iPhone or iPad also get the line on Home about the Home Screen, which notifications need there.
@@ -157,9 +161,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.70.0 =
 * App: the bottom bar now shows only on Home, Letters, What's new and You, as on Instagram. Every other screen uses the whole screen and has its own Back arrow, which returns to where you opened it.
-
-= 0.69.0 =
-* App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

@@ -4288,11 +4288,6 @@
 			root.innerHTML = '<main class="a-main" id="main"><div class="a-top">' + wordmark() + '</div><div class="a-notice" role="alert"><p>' + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#home">' + __( 'Go to Home', 'stubli' ) + '</a></div></main>' );
 		} );
 	}
-	function accentCss( a ) {
-		// Moss too is written out, so switching back to it replaces the colour the page loaded with.
-		if ( ! a ) { return ''; }
-		return ':root,[data-mode="light"],[data-mode="paper"]{--accent:' + a.hex + ';--accent-ink:' + a.ink + ';--accent-text:' + ( a.text || a.hex ) + '}[data-mode="dark"]{--accent:' + a.dark + ';--accent-ink:#1c1916;--accent-text:' + a.dark + '}';
-	}
 	function accentOf( key ) { return su.d.accents.filter( function ( a ) { return a.key === key; } )[ 0 ] || su.d.accents[ 0 ]; }
 	// The named colours, then Any colour (0.57.0, Celestine 22 Nov): the phone's own colour picker. Stubli keeps
 	// text on it readable and says so when it had to darken it (Setup::readable()).
@@ -4313,9 +4308,8 @@
 		any.closest( '.a-any' ).addEventListener( 'keydown', function ( e ) { if ( e.key === 'Enter' || e.key === ' ' ) { e.preventDefault(); any.click(); } } );
 	}
 	function applyLook() {
-		var s = document.getElementById( 'stubli-accent' );
-		if ( ! s ) { s = document.createElement( 'style' ); s.id = 'stubli-accent'; document.head.appendChild( s ); }
-		s.textContent = accentCss( accentOf( su.d.accent ) );
+		// The app stays Moss (0.77.0, Celestine 20 Dec 2026: 'follow IG lead'). The colour you pick is for your public
+		// page, which the setup preview shows; nothing here changes the app's own colour.
 		// The owner's Light or Paper, always: no "Aa" choice from the page overrides it any more (0.62.1).
 		document.documentElement.setAttribute( 'data-mode', su.d.mode === 'paper' ? 'paper' : 'light' );
 	}
@@ -5119,15 +5113,15 @@
 		}
 		var d = su.d, a = accentOf( d.accent ), pm = 'light';
 		root.innerHTML = arrangeHead( '#more', __( 'Colour and reading mode', 'stubli' ) ) + '<main class="a-main" id="main">' +
-			'<p class="a-label" id="a-lk-col">' + _f( __( 'Colour: %s', 'stubli' ), esc( a.name ) ) + '</p>' + swatches( d, 'a-lk-col' ) +
+			'<p class="a-label" id="a-lk-col">' + _f( __( 'Your page\'s colour: %s', 'stubli' ), esc( a.name ) ) + '</p><p class="a-help" style="margin:-2px 0 10px">' + __( 'Visitors see it on your page. The app stays Stubli green.', 'stubli' ) + '</p>' + swatches( d, 'a-lk-col' ) +
 			'<p class="a-label" id="a-lk-mode" style="margin-top:20px">' + __( 'Reading mode', 'stubli' ) + '</p><div class="a-chips" role="radiogroup" aria-labelledby="a-lk-mode">' + [ [ 'light', __( 'Light', 'stubli' ) ], [ 'paper', __( 'Paper', 'stubli' ) ] ].map( function ( m ) {
 				return '<button type="button" class="a-chip" role="radio" aria-checked="' + ( d.mode === m[ 0 ] ) + '" data-mode-pick="' + m[ 0 ] + '">' + ( d.mode === m[ 0 ] ? icon( 'check', 16 ) : '' ) + m[ 1 ] + '</button>';
 			} ).join( '' ) + '</div><p class="a-help">' + esc( MODE_HINTS[ d.mode ] ) + ' ' + __( 'This is how your page opens for visitors.', 'stubli' ) + '</p>' +
-			'<label class="a-check" style="margin-top:26px"><span><strong>' + __( 'Little surprises on special days', 'stubli' ) + '</strong><span class="muted small">' + __( 'On a few days a year, the Stubli logo joins in: confetti at New Year, heart eyes on Valentine\'s Day, a pumpkin at Halloween, fairy lights at Christmas, a Swiss flag on 1 August (on Swiss Stublis) and a cupcake on your Stubli\'s birthday.', 'stubli' ) + '</span></span><input type="checkbox" data-lk-season' + ( d.seasonal ? ' checked' : '' ) + '></label>' +
+			'<label class="a-check" style="margin-top:26px"><span><strong>' + __( 'Little surprises on special days', 'stubli' ) + '</strong><span class="muted small">' + __( 'On a few days a year, the Stubli logo joins in: confetti at New Year, heart eyes on Valentine\'s Day, a pumpkin at Halloween, fairy lights at Christmas, a Swiss flag on 1 August (on Swiss Stublis) and a cupcake on your Stubli\'s birthday.', 'stubli' ) + '</span></span><input type="checkbox" class="a-switch" role="switch" data-lk-season' + ( d.seasonal ? ' checked' : '' ) + '></label>' +
 			'<p class="a-help" aria-live="polite" data-lk-msg>' + esc( lk.msg ) + '</p></main>';
 		lk.msg = '';
 		var save = function ( change, focusSel ) {
-			send( 'POST', 'setup', change ).then( function ( nd ) { su.d = nd; applyLook(); lk.msg = __( 'Saved. Your page and the app use it now.', 'stubli' ); viewLook(); var f = $( focusSel ); if ( f ) { f.focus(); } }, function ( e ) { toast( e.message ); } );
+			send( 'POST', 'setup', change ).then( function ( nd ) { su.d = nd; applyLook(); lk.msg = __( 'Saved. Your page uses it now.', 'stubli' ); viewLook(); var f = $( focusSel ); if ( f ) { f.focus(); } }, function ( e ) { toast( e.message ); } );
 		};
 		var sw = $$( '[data-accent]' );
 		sw.forEach( function ( b, i ) {
@@ -5247,7 +5241,7 @@
 		} else if ( n === 2 ) {
 			var a = accentOf( d.accent ), pm = d.mode === 'paper' ? 'paper' : 'light';
 			var tabs = ( su.picked.length ? su.picked : [ 'Photos' ] ).slice( 0, 3 );
-			body = ( '<h2 class="a-su-title">' + __( 'Make it look like you', 'stubli' ) + '</h2><p class="muted">' + __( 'Choose a colour for buttons, and how your page reads.', 'stubli' ) + '</p>' ) +
+			body = ( '<h2 class="a-su-title">' + __( 'Make it look like you', 'stubli' ) + '</h2><p class="muted">' + __( 'Choose a colour for your page, and how it reads.', 'stubli' ) + '</p>' ) +
 				'<div class="a-su-preview" data-mode="' + pm + '" style="--accent:' + ( pm === 'dark' ? a.dark : a.hex ) + ';--accent-ink:' + ( pm === 'dark' ? '#1c1916' : a.ink ) + '" aria-hidden="true">' +
 				'<div class="a-su-pv-head"><span class="a-su-pv-av">' + ( d.avatar ? '<img src="' + esc( d.avatar ) + '" alt="">' : '' ) + '</span><span><strong>' + esc( d.name ) + '</strong><small>' + esc( d.bio || __( 'One line about you', 'stubli' ) ) + '</small></span></div>' +
 				'<div class="a-su-pv-tabs">' + tabs.map( function ( t, i ) { return '<span' + ( i === 0 ? ' class="is-on"' : '' ) + '>' + esc( t ) + '</span>'; } ).join( '' ) + '</div>' +

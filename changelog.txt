@@ -2,6 +2,9 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.69.0 =
+* App: someone's profile now shows everything their website does: their Latest post and This week, their journal as tiles with All entries by month, their Library with Borrowed, Now reading and its kinds, and the pages from their menu. Sign their guest book right in the app, from your own Stubli. Grid tiles on You and on profiles show the month and name, as on the website.
+
 = 0.68.0 =
 * App: browsing someone you follow feels like Instagram. Tap a photo on their profile to scroll on through their posts; Comment opens the conversation under the post, with your own comments and Delete. Long captions and bios fold with "more", photos show 1/8 and dots, and you can pinch to zoom. Their profile opens at once the second time.
 
