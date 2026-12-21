@@ -5,7 +5,7 @@ Tags: photos, photo-sharing, social, indieweb, webmention
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.79.0
+Stable tag: 0.80.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,9 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.80.0 =
+* Behind the scenes: Stubli checks the sites you follow several at a time instead of one after another, so a slow site no longer holds up the others or your daily summary. Pages and the app also ask your site's database far fewer questions, so they open faster on smaller hosts. Nothing looks different.
+
 = 0.79.0 =
 * Help make Stubli better, if you like: once a week, a few anonymous counts to stubli.app, such as your Stubli version and which parts you use. Never your posts, your people or your site's address. Off unless you say yes. New Stublis are asked at the end of setup; Stublis set up before are asked once on Home. Change it any time in You → Settings and more, where you can also see exactly what's sent.
 
@@ -137,36 +140,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 * App: a calmer You page. Your photo, name and bio sit on the page without boxes, with two buttons below: Edit page and Share. Invite links are now inside Share.
 * App: your collections are a row of names under your bio, with Journal, Guest book, Favourites and Library as small icons at the end of the row. Your photos run edge to edge, with no words under them.
 * App: to arrange and rename collections, open Edit page, or hold a collection's name.
-
-= 0.74.2 =
-* Home and a friend's page also leave out WordPress's sample post when a friend's host words it differently ("Welcome to WordPress!").
-* App: the Back arrow always answers, also in a letter after you've opened the person's page from their name at the top.
-
-= 0.74.1 =
-* App: a photo you tap in a grid shows its small picture straight away, instead of a grey box, while the large one arrives.
-* App: in a letter, the name and the address at the top each keep to their own line.
-* Home and a friend's page no longer show WordPress's sample post ("Hello world!") from a friend's new site.
-
-= 0.74.0 =
-* App: going back, changing tabs, or closing a sheet or a question no longer redraws the photos grey. The pictures already on screen stay, and so does your place.
-* App: a photo opened from a grid shows its small picture at once while the large one arrives.
-* App: the ⋯ next to a post in Home opens a small menu (their page, Mute, Unfollow). Unfollow still asks first, and Keep following is now the main button, so a slip of the thumb keeps your friend. The same in People and on a friend's profile.
-* App: on an iPhone in Safari, Home says at the top how to put Stubli on your Home Screen, which notifications need. Not now puts it away.
-
-= 0.73.0 =
-* Comments and guest book entries from people you follow now arrive on your phone as they are written, by name: "Anna commented on your photo". New posts stay in the daily summary, and comments from strangers still wait quietly for your OK. A new "Comments on this phone" switch turns them off for one phone.
-* When a friend sets up their Stubli with your invite, you're told, with a Say hello button that opens a letter to them.
-* New Stublis: the email summary starts ticked in setup (one tap to untick), and the first time the app opens from the Home Screen it asks once whether to send notifications to that phone.
-
-= 0.72.0 =
-* Support Stubli has its own card in Settings and more, in place of the small line at the bottom.
-* About four weeks after setup, Home shows one short note about supporting Stubli. It shows once: Support Stubli or Not now puts it away for good. A gift never unlocks anything.
-
-= 0.71.1 =
-* Tabs on You, on a friend's profile and on your page are easier to reach. When they don't all fit, a round arrow at the edge of the row brings the rest into view, and a mouse wheel slides the row. A row that only just overflows now fits whole.
-
-= 0.71.0 =
-* Change what you sent. A letter can be changed for 15 minutes after sending; a comment on someone's post, or your entry in their guest book, any time. The new words replace the old ones on their Stubli too, marked "Edited". Works with Stublis on 0.71.0 or newer.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

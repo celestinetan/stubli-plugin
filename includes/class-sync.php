@@ -28,24 +28,193 @@ class Sync {
 	const SAMPLE_START = 'Welcome to WordPress';
 	const MAX_CAPTION_LENGTH  = 2200;
 
+	/** At most this many followed sites are asked at the same moment (0.80.0). */
+	const AT_ONCE = 6;
+
+	/** A refresh stops asking new sites after this many seconds; the rest go first next time (0.80.0). */
+	const BUDGET = 25;
+
+	/** Seconds to wait for a site's feed; less for a site that didn't answer last time (0.80.0). */
+	const TIMEOUT        = 10;
+	const TIMEOUT_FAILED = 4;
+
+	/** A site checked this recently is left for the next round: 10 minutes for the 15-minute job, 2 for the app. */
+	const RECENT     = 600;
+	const RECENT_APP = 120;
+
+	/** Only one refresh at a time: this option holds when it started. */
+	const LOCK = 'stubli_sync_running';
+
+	/**
+	 * Feeds fetched together before they're read, by address (see prefetched()).
+	 *
+	 * @var array
+	 */
+	private static $ready = array();
+
 	/**
 	 * Register hooks.
 	 */
 	public static function init() {
-		add_action( Install::CRON_HOOK, array( self::class, 'poll_all' ) );
+		// After the daily summary (30), letter resends (35), comment retries (36) and clean-ups (40), so a slow
+		// friend's site never holds those up (0.80.0, code audit 20 Dec).
+		add_action( Install::CRON_HOOK, array( self::class, 'poll_due' ), 50 );
 	}
 
 	/**
-	 * Poll every followed site.
+	 * The 15-minute job: check every followed site that wasn't checked in the last 10 minutes.
 	 *
 	 * @return int Number of new items stored.
 	 */
-	public static function poll_all() {
+	public static function poll_due() {
+		return self::poll_all( self::RECENT );
+	}
+
+	/**
+	 * Poll the followed sites, several at the same moment, the one waiting longest first (0.80.0, code audit 20 Dec:
+	 * they were asked one after another, A to Z, with no overall limit). A site checked in the last $recent seconds is
+	 * left out, a refresh stops starting new sites after BUDGET seconds, and only one refresh runs at a time.
+	 *
+	 * @param int $recent Leave out sites checked this many seconds ago or less; 0 checks every site.
+	 * @return int Number of new items stored.
+	 */
+	public static function poll_all( $recent = self::RECENT_APP ) {
+		if ( ! self::lock() ) {
+			return 0;
+		}
 		$new = 0;
-		foreach ( Follows::all() as $follow ) {
-			$new += self::poll_one( $follow );
+		try {
+			$start   = microtime( true );
+			$cutoff  = time() - max( 0, (int) $recent );
+			$waiting = array_filter(
+				Follows::all(),
+				static function ( $follow ) use ( $cutoff ) {
+					return empty( $follow['last_fetched'] ) || strtotime( $follow['last_fetched'] . ' UTC' ) <= $cutoff;
+				}
+			);
+			// Never checked first, then whoever has waited longest.
+			usort(
+				$waiting,
+				static function ( $a, $b ) {
+					return strcmp( (string) $a['last_fetched'], (string) $b['last_fetched'] );
+				}
+			);
+			foreach ( array_chunk( $waiting, self::AT_ONCE ) as $batch ) {
+				if ( microtime( true ) - $start > self::BUDGET ) {
+					break; // The rest have waited longest next time, so they go first then.
+				}
+				self::prefetch( $batch );
+				foreach ( $batch as $follow ) {
+					$new += self::poll_one( $follow );
+				}
+				self::$ready = array();
+			}
+		} finally {
+			self::$ready = array();
+			delete_option( self::LOCK );
 		}
 		return $new;
+	}
+
+	/**
+	 * Take the refresh lock. One left by a refresh that was cut off expires after a few minutes.
+	 *
+	 * @return bool False while another refresh is running.
+	 */
+	private static function lock() {
+		if ( add_option( self::LOCK, time(), '', false ) ) {
+			return true;
+		}
+		$since = (int) get_option( self::LOCK, 0 );
+		if ( $since && time() - $since < self::BUDGET + 5 * MINUTE_IN_SECONDS ) {
+			return false;
+		}
+		delete_option( self::LOCK );
+		return add_option( self::LOCK, time(), '', false );
+	}
+
+	/**
+	 * Ask several followed sites for their feed at the same moment. poll_one() then reads each answer through
+	 * WordPress's usual feed reader (see prefetched()), so a feed is read exactly as before. Skipped when a proxy is
+	 * set or other code answers web requests itself (pre_http_request): then each site is asked in turn, as before.
+	 *
+	 * @param array[] $follows Follow rows.
+	 */
+	private static function prefetch( array $follows ) {
+		self::$ready = array();
+		if ( count( $follows ) < 2 || has_filter( 'pre_http_request' ) || ( new \WP_HTTP_Proxy() )->is_enabled() ) {
+			return;
+		}
+		$multi = class_exists( '\WpOrg\Requests\Requests' ) ? '\WpOrg\Requests\Requests' : ( class_exists( '\Requests' ) ? '\Requests' : '' );
+		if ( '' === $multi || ! is_callable( array( $multi, 'request_multiple' ) ) ) {
+			return;
+		}
+		$requests = array();
+		foreach ( $follows as $follow ) {
+			$url = Friends::feed_url( $follow );
+			// The same check WordPress makes before it fetches a feed: no local or private addresses.
+			if ( ! wp_http_validate_url( $url ) ) {
+				continue;
+			}
+			$requests[ $url ] = array(
+				'url'     => $url,
+				'type'    => 'GET',
+				'headers' => array( 'Accept' => 'application/atom+xml, application/rss+xml, application/rdf+xml;q=0.9, application/xml;q=0.8, text/xml;q=0.8, text/html;q=0.7, unknown/unknown;q=0.1, application/unknown;q=0.1, */*;q=0.1' ),
+				'data'    => array(),
+				'options' => array(
+					'timeout'          => self::timeout_for( $follow ),
+					'connect_timeout'  => self::timeout_for( $follow ),
+					// A site that moves its feed is asked again the usual way, which checks where it leads.
+					'follow_redirects' => false,
+					/** This filter is documented in wp-includes/class-wp-http.php */
+					'useragent'        => apply_filters( 'http_headers_useragent', 'WordPress/' . get_bloginfo( 'version' ) . '; ' . get_bloginfo( 'url' ), $url ),
+					'verify'           => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
+				),
+			);
+		}
+		if ( count( $requests ) < 2 ) {
+			return;
+		}
+		try {
+			$answers = call_user_func( array( $multi, 'request_multiple' ), $requests, array() );
+		} catch ( \Throwable $e ) {
+			return;
+		}
+		foreach ( (array) $answers as $url => $answer ) {
+			if ( $answer instanceof \Throwable ) {
+				// No answer in time: say so now rather than wait for this site a second time.
+				self::$ready[ $url ] = new \WP_Error( 'http_request_failed', $answer->getMessage() );
+			} elseif ( is_object( $answer ) && isset( $answer->status_code ) && ( $answer->status_code < 300 || $answer->status_code >= 400 ) && class_exists( '\WP_HTTP_Requests_Response' ) ) {
+				self::$ready[ $url ] = ( new \WP_HTTP_Requests_Response( $answer ) )->to_array();
+			}
+		}
+	}
+
+	/**
+	 * While poll_one() reads a feed: hand WordPress's feed reader the answer prefetch() already has for it.
+	 *
+	 * @param false|array|\WP_Error $pre  Answer so far.
+	 * @param array                 $args Request arguments.
+	 * @param string                $url  Address.
+	 * @return false|array|\WP_Error
+	 */
+	public static function prefetched( $pre, $args, $url ) {
+		if ( false !== $pre || ! isset( self::$ready[ $url ] ) ) {
+			return $pre;
+		}
+		$answer = self::$ready[ $url ];
+		unset( self::$ready[ $url ] ); // Used once: anything after it (a redirect, say) goes out as usual.
+		return $answer;
+	}
+
+	/**
+	 * Seconds to wait for this site's feed.
+	 *
+	 * @param array $follow Follow row.
+	 * @return int
+	 */
+	private static function timeout_for( array $follow ) {
+		return empty( $follow['last_error'] ) ? self::TIMEOUT : self::TIMEOUT_FAILED;
 	}
 
 	/**
@@ -68,8 +237,17 @@ class Sync {
 		$no_cache = static function ( $feed ) {
 			$feed->enable_cache( false );
 		};
+		// Wait less for a site that didn't answer last time (0.80.0).
+		$wait = static function ( $args ) use ( $follow ) {
+			$args['timeout'] = min( (float) ( $args['timeout'] ?? self::TIMEOUT ), (float) self::timeout_for( $follow ) );
+			return $args;
+		};
 		add_action( 'wp_feed_options', $no_cache );
+		add_filter( 'http_request_args', $wait );
+		add_filter( 'pre_http_request', array( self::class, 'prefetched' ), 10, 3 );
 		$feed = fetch_feed( Friends::feed_url( $follow ) );
+		remove_filter( 'pre_http_request', array( self::class, 'prefetched' ), 10 );
+		remove_filter( 'http_request_args', $wait );
 		remove_action( 'wp_feed_options', $no_cache );
 
 		$now = current_time( 'mysql', true );
@@ -309,8 +487,11 @@ class Sync {
 			ARRAY_A
 		);
 
+		// Your comments on every post of the page, in one lookup (0.80.0).
+		$counts = Replies::counts_for_items( array_column( (array) $rows, 'id' ) );
+
 		return array_map(
-			static function ( $row ) {
+			static function ( $row ) use ( $counts ) {
 				$images = json_decode( (string) $row['images'], true );
 				if ( ! is_array( $images ) ) {
 					$images = $row['image_url'] ? array( array( 'url' => $row['image_url'], 'alt' => '' ) ) : array();
@@ -326,7 +507,7 @@ class Sync {
 					'content_note' => $row['content_note'],
 					'audience'     => (string) ( $row['audience'] ?? '' ),
 					'published'    => gmdate( 'c', (int) strtotime( $row['published'] . ' UTC' ) ),
-					'my_comments'  => Replies::count_for_item( (int) $row['id'] ),
+					'my_comments'  => (int) ( $counts[ (int) $row['id'] ] ?? 0 ),
 					'list'         => (string) $row['list_name'],
 					'author'       => array(
 						'name'   => $row['author_name'],

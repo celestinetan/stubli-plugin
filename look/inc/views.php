@@ -211,6 +211,7 @@ function stubli_profile_cards() {
 	$p      = stubli_profile();
 	$recent = stubli_latest_photos( 6 );
 	$latest = $recent ? $recent[0] : null;
+	stubli_prime_photos( $recent );
 	?>
 	<?php $prompts = ! empty( $p['prompts'] ) && is_array( $p['prompts'] ) ? $p['prompts'] : array(); ?>
 	<div class="st-cards">
@@ -299,6 +300,7 @@ function stubli_profile_cards() {
 				<?php
 				// Phones only (wider screens list the newest posts above): "and 4 more this week" opens a panel with them.
 				$more = stubli_latest_more( $latest );
+				stubli_prime_photos( array_slice( $more['posts'], 0, 5 ) );
 				if ( $more['count'] > 0 ) :
 					?>
 					<p class="st-latest-more"><a href="#st-week" data-st-week-open aria-haspopup="dialog">
@@ -408,6 +410,7 @@ function stubli_grid( WP_Query $q ) {
 		echo wp_kses( stubli_empty( 'photos' ), stubli_allowed_html() );
 		return;
 	}
+	stubli_prime_photos( $q->posts );
 	// The collection takes the shape of its first photo: landscape, square, portrait (the default) or tall (2:3, since 0.2.116).
 	$shape = 'portrait';
 	$first = stubli_tile_ids( $q->posts[0]->ID );

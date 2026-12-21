@@ -2628,10 +2628,10 @@
 		feed.loading = true;
 		if ( reset ) { feed.page = 1; feed.items = []; feed.more = true; }
 		var first = feed.page === 1 && ! feed.list;
-		return send( 'GET', 'feed?page=' + feed.page + ( feed.list ? '&list=' + encodeURIComponent( feed.list ) : '' ), null ).then( function ( rows ) {
+		var p = send( 'GET', 'feed?page=' + feed.page + ( feed.list ? '&list=' + encodeURIComponent( feed.list ) : '' ), null ).then( function ( rows ) {
 			rows = Array.isArray( rows ) ? rows : [];
 			feed.items = feed.items.concat( rows ); feed.more = rows.length >= 20; feed.page++; feed.loaded = true; feed.loading = false; feed.error = ''; feed.stale = false; feed.early = false;
-			if ( first ) { store.set( FEED_KEY, JSON.stringify( rows.slice( 0, 20 ) ) ); }
+			if ( first ) { store.set( FEED_KEY, JSON.stringify( rows.slice( 0, 20 ) ) ); feed.at = Date.now(); }
 		}, function ( e ) {
 			feed.loading = false; feed.loaded = true; feed.early = false;
 			var cached = null;
@@ -2643,6 +2643,20 @@
 				feed.error = ( e && e.code === 'offline' ) ? __( 'No connection right now. Your feed comes back when you\'re online.', 'stubli' ) : __( 'Your feed didn\'t load this time.', 'stubli' );
 			}
 		} );
+		feed.first = first ? p : null;
+		return p;
+	}
+	// What's new shows the newest posts too. When Home has just asked for them, or is asking now, it uses that answer
+	// instead of asking the site again (0.80.0, code audit 20 Dec: the app asked for the same feed twice on opening).
+	var FEED_FRESH = 60000;
+	function newestPosts() {
+		if ( ! feed.list && feed.loading && feed.first ) {
+			return feed.first.then( function () { return feed.at && ! feed.error && ! feed.stale ? feed.items.slice( 0, 20 ) : send( 'GET', 'feed?page=1', null ); } );
+		}
+		if ( ! feed.list && feed.at && Date.now() - feed.at < FEED_FRESH && ! feed.error && ! feed.stale && ! feed.early ) {
+			return Promise.resolve( feed.items.slice( 0, 20 ) );
+		}
+		return send( 'GET', 'feed?page=1', null );
 	}
 	function viewHome() {
 		if ( feed.error || feed.stale ) { feed.loaded = false; feed.error = ''; }
@@ -4288,7 +4302,7 @@
 		wn.fetching = Promise.all( [
 			send( 'GET', 'queue', null ).then( function ( q ) { wn.queue = Array.isArray( q ) ? q : []; }, function () { wn.queue = []; } ),
 			send( 'GET', 'activity', null ).then( function ( a ) { wn.activity = Array.isArray( a ) ? a : []; }, function () { wn.activity = []; } ),
-			send( 'GET', 'feed?page=1', null ).then( function ( f ) { wn.items = Array.isArray( f ) ? f : []; }, function () { wn.items = []; } ),
+			newestPosts().then( function ( f ) { wn.items = Array.isArray( f ) ? f : []; }, function () { wn.items = []; } ),
 			libNews(),
 			loadNotes(),
 			loadNews()

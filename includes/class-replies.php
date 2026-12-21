@@ -746,6 +746,29 @@ class Replies {
 	}
 
 	/**
+	 * How many comments you left on each of many reader items, in one database lookup instead of one per item
+	 * (0.80.0, code audit 20 Dec: Home asked once per post).
+	 *
+	 * @param int[] $item_ids Reader item IDs.
+	 * @return int[] Reader item ID => count, at most 50 each as before.
+	 */
+	public static function counts_for_items( array $item_ids ) {
+		global $wpdb;
+		$item_ids = array_values( array_unique( array_filter( array_map( 'intval', $item_ids ) ) ) );
+		if ( ! $item_ids ) {
+			return array();
+		}
+		$out   = array_fill_keys( $item_ids, 0 );
+		$marks = implode( ',', array_fill( 0, count( $item_ids ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $marks is only %s placeholders; counts change with every comment.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT pm.meta_value AS item, COUNT(*) AS n FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_stubli_item_id' AND p.post_type = %s AND p.post_status = 'publish' AND pm.meta_value IN ({$marks}) GROUP BY pm.meta_value", array_merge( array( self::POST_TYPE ), array_map( 'strval', $item_ids ) ) ) );
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row->item ] = min( 50, (int) $row->n );
+		}
+		return $out;
+	}
+
+	/**
 	 * Did the other site accept the Webmention?
 	 *
 	 * @param mixed $result   send_webmention() result.

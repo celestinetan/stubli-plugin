@@ -160,6 +160,14 @@ class Posts {
 				),
 			)
 		);
+		// Each post's first photo and its details in one lookup, not one per photo (0.80.0).
+		$firsts = array();
+		foreach ( $query->posts as $post ) {
+			$firsts = array_merge( $firsts, array_slice( self::photo_ids( $post->ID ), 0, 1 ) );
+		}
+		if ( $firsts ) {
+			_prime_post_caches( $firsts, false, true );
+		}
 		foreach ( $query->posts as $post ) {
 			$ids = self::photo_ids( $post->ID );
 			if ( ! $ids ) {

@@ -716,7 +716,27 @@ class Rest {
 		$guestbook = Guestbook::page_id();
 		$out       = array();
 		$owner     = get_current_user_id();
-		foreach ( get_comments( array( 'status' => 'all', 'number' => 50, 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) ) as $comment ) {
+		$comments  = get_comments( array( 'status' => 'all', 'number' => 50, 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) );
+		// The posts these comments are on, with their details, and which ones you've answered: one lookup each for
+		// all 50, not several per comment (0.80.0, code audit 20 Dec).
+		$post_ids = array_values( array_unique( array_map( 'intval', wp_list_pluck( $comments, 'comment_post_ID' ) ) ) );
+		if ( $post_ids ) {
+			_prime_post_caches( $post_ids, true, true );
+		}
+		$answered = array();
+		if ( $owner && $comments ) {
+			$answers = get_comments(
+				array(
+					'parent__in'                => array_map( 'intval', wp_list_pluck( $comments, 'comment_ID' ) ),
+					'user_id'                   => $owner,
+					'update_comment_meta_cache' => false,
+				)
+			);
+			foreach ( $answers as $answer ) {
+				$answered[ (int) $answer->comment_parent ] = true;
+			}
+		}
+		foreach ( $comments as $comment ) {
 			if ( $owner && (int) $comment->user_id === $owner ) {
 				continue; // Your own replies aren't news to you.
 			}
@@ -735,13 +755,7 @@ class Rest {
 				$item['post_title'] = html_entity_decode( (string) get_post_field( 'post_content', (int) $comment->comment_post_ID ), ENT_QUOTES, 'UTF-8' );
 			}
 			// Have you answered it already?
-			$item['replied'] = $owner && (bool) get_comments(
-				array(
-					'parent'  => (int) $comment->comment_ID,
-					'user_id' => $owner,
-					'count'   => true,
-				)
-			);
+			$item['replied'] = $owner && ! empty( $answered[ (int) $comment->comment_ID ] );
 			$out[]          = $item;
 		}
 		return rest_ensure_response( $out );

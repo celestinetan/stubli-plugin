@@ -2,6 +2,36 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.74.2 =
+* Home and a friend's page also leave out WordPress's sample post when a friend's host words it differently ("Welcome to WordPress!").
+* App: the Back arrow always answers, also in a letter after you've opened the person's page from their name at the top.
+
+= 0.74.1 =
+* App: a photo you tap in a grid shows its small picture straight away, instead of a grey box, while the large one arrives.
+* App: in a letter, the name and the address at the top each keep to their own line.
+* Home and a friend's page no longer show WordPress's sample post ("Hello world!") from a friend's new site.
+
+= 0.74.0 =
+* App: going back, changing tabs, or closing a sheet or a question no longer redraws the photos grey. The pictures already on screen stay, and so does your place.
+* App: a photo opened from a grid shows its small picture at once while the large one arrives.
+* App: the ⋯ next to a post in Home opens a small menu (their page, Mute, Unfollow). Unfollow still asks first, and Keep following is now the main button, so a slip of the thumb keeps your friend. The same in People and on a friend's profile.
+* App: on an iPhone in Safari, Home says at the top how to put Stubli on your Home Screen, which notifications need. Not now puts it away.
+
+= 0.73.0 =
+* Comments and guest book entries from people you follow now arrive on your phone as they are written, by name: "Anna commented on your photo". New posts stay in the daily summary, and comments from strangers still wait quietly for your OK. A new "Comments on this phone" switch turns them off for one phone.
+* When a friend sets up their Stubli with your invite, you're told, with a Say hello button that opens a letter to them.
+* New Stublis: the email summary starts ticked in setup (one tap to untick), and the first time the app opens from the Home Screen it asks once whether to send notifications to that phone.
+
+= 0.72.0 =
+* Support Stubli has its own card in Settings and more, in place of the small line at the bottom.
+* About four weeks after setup, Home shows one short note about supporting Stubli. It shows once: Support Stubli or Not now puts it away for good. A gift never unlocks anything.
+
+= 0.71.1 =
+* Tabs on You, on a friend's profile and on your page are easier to reach. When they don't all fit, a round arrow at the edge of the row brings the rest into view, and a mouse wheel slides the row. A row that only just overflows now fits whole.
+
+= 0.71.0 =
+* Change what you sent. A letter can be changed for 15 minutes after sending; a comment on someone's post, or your entry in their guest book, any time. The new words replace the old ones on their Stubli too, marked "Edited". Works with Stublis on 0.71.0 or newer.
+
 = 0.70.0 =
 * App: the bottom bar now shows only on Home, Letters, What's new and You, as on Instagram. Every other screen uses the whole screen and has its own Back arrow, which returns to where you opened it.
 

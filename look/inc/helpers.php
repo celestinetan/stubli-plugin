@@ -46,6 +46,11 @@ function stubli_font_faces() {
  * @return array
  */
 function stubli_profile() {
+	// Asked several times while one page is drawn; worked out once (0.2.153, code audit 20 Dec).
+	static $cache = null;
+	if ( null !== $cache ) {
+		return $cache;
+	}
 	if ( stubli_has_plugin() ) {
 		$p = \Stubli\Posts::profile();
 	} else {
@@ -66,6 +71,7 @@ function stubli_profile() {
 	}
 	// Link in bio (plugin 0.58.0): one link under the bio, shown only with a plugin that has it.
 	$p['link'] = class_exists( '\\Stubli\\Setup' ) && method_exists( '\\Stubli\\Setup', 'bio_link' ) ? \Stubli\Setup::bio_link() : null;
+	$cache     = $p;
 	return $p;
 }
 
@@ -141,9 +147,13 @@ function stubli_photo_tax_query() {
 	// No journal entry has ever been written here, so there is nothing to keep
 	// out. (WordPress drops a "not in" clause whose term doesn't exist, which
 	// would leave only the filed-entries clause below and hide every photo.)
-	if ( ! term_exists( 'post-format-status', 'post_format' ) ) {
+	// Once a journal entry exists, it stays known for the rest of the page (0.2.153: asked once, not on every query).
+	static $has_entries = false;
+	if ( ! $has_entries && ! term_exists( 'post-format-status', 'post_format' ) ) {
 		return array();
 	}
+	$has_entries = true;
+
 	$q = array(
 		array(
 			'taxonomy' => 'post_format',
@@ -201,10 +211,19 @@ function stubli_collections() {
 	if ( null !== $cache ) {
 		return $cache;
 	}
-	$out = array();
-	foreach ( get_categories( array( 'hide_empty' => true ) ) as $term ) {
+	$out    = array();
+	$terms  = get_categories( array( 'hide_empty' => true ) );
+	$counts = stubli_collection_counts( $terms );
+	foreach ( $terms as $term ) {
 		if ( stubli_is_unsorted( $term ) ) {
 			continue; // No collection: these photos show in All.
+		}
+		if ( null !== $counts ) {
+			if ( ! empty( $counts[ (int) $term->term_id ] ) ) {
+				$term->stubli_count = (int) $counts[ (int) $term->term_id ];
+				$out[]              = $term;
+			}
+			continue;
 		}
 		$q = new WP_Query(
 			array(
@@ -240,6 +259,48 @@ function stubli_collections() {
 		}
 	);
 	$cache = $out;
+	return $out;
+}
+
+/**
+ * How many photo posts each collection holds, worked out with two database lookups for all of them (0.2.153,
+ * code audit 20 Dec; it took two per collection). Null when a collection sits inside another, where WordPress
+ * counts the inner one's posts too: then each is counted the old way.
+ *
+ * @param WP_Term[] $terms Categories.
+ * @return array<int,int>|null Term ID => number of photo posts.
+ */
+function stubli_collection_counts( $terms ) {
+	global $wpdb;
+	foreach ( (array) $terms as $term ) {
+		if ( ! empty( $term->parent ) ) {
+			return null;
+		}
+	}
+	$ids = get_posts(
+		array(
+			'post_type'              => 'post',
+			'post_status'            => 'publish',
+			'posts_per_page'         => -1,
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+			'tax_query'              => stubli_photo_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			'meta_query'             => stubli_has_photos_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		)
+	);
+	$ids = array_map( 'intval', $ids );
+	if ( ! $ids ) {
+		return array();
+	}
+	$marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one count per collection; $marks is only %d placeholders.
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT tt.term_id, COUNT(DISTINCT tr.object_id) AS n FROM {$wpdb->term_relationships} tr INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.taxonomy = 'category' AND tr.object_id IN ({$marks}) GROUP BY tt.term_id", $ids ) );
+	$out  = array();
+	foreach ( (array) $rows as $row ) {
+		$out[ (int) $row->term_id ] = (int) $row->n;
+	}
 	return $out;
 }
 
@@ -529,6 +590,24 @@ function stubli_photo_ids( $post_id ) {
 	}
 	$id = get_post_thumbnail_id( $post_id );
 	return $id ? array( (int) $id ) : array();
+}
+
+/**
+ * Fetch the photos of many posts, with their details, in one go before they are drawn (0.2.153, code audit
+ * 20 Dec). Without it, each tile asks the database for its photo and the photo's details one at a time.
+ *
+ * @param WP_Post[]|int[] $posts Posts about to be drawn.
+ */
+function stubli_prime_photos( $posts ) {
+	$ids = array();
+	foreach ( (array) $posts as $post ) {
+		$post_id = $post instanceof WP_Post ? (int) $post->ID : (int) $post;
+		$ids     = array_merge( $ids, stubli_tile_ids( $post_id ) );
+	}
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+	if ( $ids ) {
+		_prime_post_caches( $ids, false, true );
+	}
 }
 
 /**

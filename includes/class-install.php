@@ -62,6 +62,21 @@ class Install {
 		flush_rewrite_rules();
 	}
 
+	/**
+	 * Settings read on almost every request but not loaded with WordPress's own (0.80.0, code audit 20 Dec). Missing
+	 * ones count too: WordPress asks again for each until it knows it isn't there.
+	 */
+	const EVERY_REQUEST_OPTIONS = array( 'stubli_schema_version', 'og_schema_version', 'stubli_tables_migrated', 'stubli_flush_rules', 'stubli_letters_read_marked', 'stubli_news', 'stubli_counts', 'stubli_mode', 'stubli_accent', 'stubli_demo', 'stubli_coll_order', 'stubli_moved_to', 'stubli_moved_from', 'stubli_avatar', 'stubli_cover', 'stubli_bio_link', 'stubli_prompts', 'stubli_library', 'stubli_hand', 'stubli_pins', 'stubli_credit' );
+
+	/**
+	 * Load the settings above in one database lookup instead of one each (0.80.0).
+	 */
+	public static function prime_options() {
+		if ( function_exists( 'wp_prime_option_caches' ) ) {
+			wp_prime_option_caches( self::EVERY_REQUEST_OPTIONS );
+		}
+	}
+
 	/** Stored names from before 0.17 (prefix og_), moved once by migrate_prefix(). Only these: other plugins use og_ too. */
 	const LEGACY_OPTIONS = array( 'accent', 'bio', 'block_ai', 'blocked', 'break', 'defaults_applied', 'digest_email', 'digest_sent', 'digest_time', 'guestbook_page', 'invites', 'last_cron', 'links', 'look', 'mode', 'pronouns', 'push_subs', 'schema_version', 'setup_done', 'setup_open', 'setup_step', 'vapid', 'who_can_comment' );
 	const LEGACY_POST_META    = array( 'caption', 'content_note', 'device', 'import_key', 'in_reply_to', 'item_id', 'kind', 'photos', 'reply_to', 'screenshot', 'source', 'version', 'video' );
