@@ -1,7 +1,7 @@
 === Stubli ===
 Contributors: celestinetan
 Donate link: https://buymeacoffee.com/celestinetan
-Tags: photos, photo-sharing, social, indieweb, webmention
+Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -9,15 +9,17 @@ Stable tag: 0.80.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A kinder social network for everyone, on your own WordPress site. Share photos, follow friends, comment. No ads, no algorithm, no central server.
+Share photos with friends from your own WordPress site. A calm Instagram alternative with no ads and no algorithm, made for people who miss sharing.
 
 == Description ==
 
-Stubli is an Instagram alternative for people who miss sharing with friends.
+**Stubli lets you share photos with friends from your own WordPress site.** It is for people who like Instagram's familiar feel but want something calmer and their own: no ads, no algorithm, no like counts, and no company server in the middle. If you know Instagram, you know where to tap.
+
+Stubli suits anyone with a WordPress site and a few people they'd like to share with: family, friends, a hobby group, or a small community. Everything you post stays on your site. Stubli sites follow each other directly with RSS and Webmention.
 
 **Stubli is in beta.** Anyone is welcome to try it. The feedback button in the app goes straight to the people who make Stubli.
 
-Stubli turns your WordPress site into a calm, familiar place for your photos and the people you like. If you know Instagram, you know where to tap. But everything lives on your own site, and Stubli sites talk to each other directly with RSS and Webmention.
+Stubli turns your WordPress site into a calm, familiar place for your photos and the people you like.
 
 **On your site**
 
