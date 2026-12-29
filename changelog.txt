@@ -2,6 +2,13 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.81.0 =
+* App: putting Stubli on your home screen is now a step of its own, right after setup: one picture and the steps for the phone in your hand. On Android, browsers that allow it show one button instead.
+* App: "Your first day" shows on Home straight after setup, with the home screen first.
+
+= 0.80.1 =
+* App: renaming a collection is clearer. The second name is now "Short name for its tab", it's optional, and the line under it shows what the tab will say as you type. If something needs fixing, what you typed stays.
+
 = 0.80.0 =
 * Behind the scenes: Stubli checks the sites you follow several at a time instead of one after another, so a slow site no longer holds up the others or your daily summary. Pages and the app also ask your site's database far fewer questions, so they open faster on smaller hosts. Nothing looks different.
 

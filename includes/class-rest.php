@@ -387,6 +387,15 @@ class Rest {
 				'permission_callback' => array( self::class, 'is_owner' ),
 			)
 		);
+		// Has the site been launched yet? Asked when the owner comes back from WordPress.com (0.88.0).
+		Rest::register(
+			'/launch',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => static fn() => rest_ensure_response( array( 'hidden' => Launch::check() ) ),
+				'permission_callback' => array( self::class, 'is_owner' ),
+			)
+		);
 		// Hide the "Your first day" card for good.
 		Rest::register(
 			'/firstday',

@@ -750,6 +750,13 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-push-ask h2 { margin: 0; font-size: 1.05rem; line-height: 1.35; }
 .a-push-ask p { margin: 0; }
 
+/* Not launched yet (0.88.0): a small picture of WordPress's screen, as on Make your Stubli. Its colours are WordPress's own. */
+.a-wp { max-width: 340px; margin: 12px 0; border-radius: 10px; overflow: hidden; background: #f0f0f1; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
+.a-wp-bar { display: block; height: 10px; background: #1d2327; }
+.a-wp-page { display: block; margin: 10px; padding: 10px 12px 12px; background: #fff; border-radius: 4px; }
+.a-wp-page i { display: block; height: 6px; width: 70%; margin: 0 0 10px; border-radius: 3px; background: #dcdcde; }
+.a-wp-page b { display: inline-block; padding: 6px 10px; border: 1px solid #3858e9; border-radius: 3px; color: #3858e9; font: 500 13px/1.3 system-ui, -apple-system, sans-serif; }
+
 /* Your first day */
 .a-fd { padding-bottom: 8px; }
 .a-fd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

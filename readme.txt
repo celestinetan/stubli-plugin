@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.87.0
+Stable tag: 0.88.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,10 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.88.0 =
+* App: a new site at WordPress.com stays hidden behind its "Coming soon" page until you launch it. While it is, a card on Home says so and takes you to the button; it goes by itself once your site is launched.
+* Launching your site at WordPress.com no longer undoes "Keep out of search engines", if you chose it in Stubli.
+
 = 0.87.0 =
 * Journal entries in a collection no longer look like photos. Each one is a sheet of paper: its photo with the title under it, or its title and first lines, and the word Journal below. The same on your page and in the app.
 * App: tap a photo on a friend's profile and you scroll through photos only, as on your own. Tap a journal entry and it opens by itself.
@@ -161,13 +165,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 * A post with a password stays private with Stubli's look on: only its title and the password box show until the password is given, and it's left out of your page, your journal, your feed's photos and what friends' apps see. Please update if you have such posts.
 * Setup no longer hides an existing blog from search engines. A site with its own posts or pages keeps the setting it has; a new Stubli still starts hidden.
 * App: comments under a friend's post now show for sites with readable addresses, which is most of them.
-
-= 0.81.0 =
-* App: putting Stubli on your home screen is now a step of its own, right after setup: one picture and the steps for the phone in your hand. On Android, browsers that allow it show one button instead.
-* App: "Your first day" shows on Home straight after setup, with the home screen first.
-
-= 0.80.1 =
-* App: renaming a collection is clearer. The second name is now "Short name for its tab", it's optional, and the line under it shows what the tab will say as you type. If something needs fixing, what you typed stays.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

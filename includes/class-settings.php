@@ -51,7 +51,11 @@ class Settings {
 			update_option( 'stubli_break', rest_sanitize_boolean( $changes['on_break'] ) ? 1 : 0 );
 		}
 		if ( array_key_exists( 'search_engines', $changes ) ) {
-			update_option( 'blog_public', rest_sanitize_boolean( $changes['search_engines'] ) ? 1 : 0 );
+			$open = rest_sanitize_boolean( $changes['search_engines'] );
+			if ( $open ) {
+				Launch::forget();
+			}
+			update_option( 'blog_public', $open ? 1 : 0 );
 		}
 		if ( array_key_exists( 'block_ai', $changes ) ) {
 			update_option( 'stubli_block_ai', rest_sanitize_boolean( $changes['block_ai'] ) ? 1 : 0 );

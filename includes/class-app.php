@@ -223,6 +223,9 @@ class App {
 			'setupDone'   => (bool) get_option( 'stubli_setup_done' ),
 			'firstDay'    => self::first_day(),
 			'supportNote' => self::support_note(),
+			// Still behind WordPress.com's Coming soon page (0.88.0), and where its Launch site button is.
+			'notLaunched' => Launch::check(),
+			'launchUrl'   => admin_url( 'options-reading.php' ),
 			// Anonymous counts (0.79.0): a Stubli set up before 0.79.0 is asked once on Home.
 			'countsAsk'   => get_option( 'stubli_setup_done' ) && ! Counts::asked(),
 			// Closing the loop (0.73.0): friends who joined by your invite, and the once-only notifications question.

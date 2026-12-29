@@ -3092,12 +3092,35 @@
 	function bindHomeScreenLine() {
 		var c = $( '[data-hs-close]' ); if ( c ) { c.addEventListener( 'click', function () { store.set( 'stubli-hs-line', '1' ); var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } ); }
 	}
+	/* ── Not launched yet (0.88.0, words approved by Celestine 30 Dec): WordPress.com keeps a new site behind its Coming
+	   soon page until its owner launches it. Shown while that is so; Not now puts it away on this device for a week. ── */
+	function launchWanted() { return !! B.notLaunched && B.setupDone && Date.now() - ( +store.get( 'stubli-launch-later' ) || 0 ) > 7 * 864e5; }
+	function launchCard() {
+		if ( ! launchWanted() ) { return ''; }
+		return '<section class="a-card a-launch" aria-labelledby="a-la-h"><h2 id="a-la-h">' + __( 'Friends can\'t see your page yet', 'stubli' ) + '</h2>' +
+			'<div class="a-wp" role="img" aria-label="' + esc( __( 'A WordPress screen with a button: Launch site', 'stubli' ) ) + '"><span class="a-wp-bar"></span><span class="a-wp-page"><i></i><b>' + __( 'Launch site', 'stubli' ) + '</b></span></div>' +
+			'<p>' + __( 'WordPress.com keeps a new site hidden until you launch it. Tap Launch site there, then come back here.', 'stubli' ) + '</p>' +
+			'<div class="a-actions"><a class="a-btn" href="' + esc( B.launchUrl ) + '" target="_blank" rel="noopener">' + __( 'Continue to WordPress', 'stubli' ) + '</a><button type="button" class="a-text-btn" data-la-later>' + __( 'Not now', 'stubli' ) + '</button></div></section>';
+	}
+	function redrawHome() { if ( location.hash === '' || location.hash === '#home' ) { var y = window.scrollY; renderHome(); window.scrollTo( 0, y ); } }
+	function bindLaunch() {
+		var later = $( '[data-la-later]' ); if ( later ) { later.addEventListener( 'click', function () { store.set( 'stubli-launch-later', String( Date.now() ) ); redrawHome(); } ); }
+	}
+	// Back from WordPress.com: the card goes by itself once the site is launched.
+	var laBusy = false;
+	function checkLaunch() {
+		if ( document.hidden || ! B.notLaunched || laBusy ) { return; }
+		laBusy = true;
+		send( 'GET', 'launch', null ).then( function ( r ) { laBusy = false; if ( r && r.hidden === false ) { B.notLaunched = false; redrawHome(); } }, function () { laBusy = false; } );
+	}
+	document.addEventListener( 'visibilitychange', checkLaunch );
+	window.addEventListener( 'focus', checkLaunch );
 	/* ── Anonymous counts (0.79.0): a Stubli set up before 0.79.0 is asked once, here, until Yes or Not now ── */
 	var COUNTS_WHY = function () { return __( 'Once a week, your site tells stubli.app which versions it runs and which parts of Stubli are on, with rough counts like “1–5 posts this week”. Nothing that says who you are, who your people are or what you share.', 'stubli' ); };
 	var COUNTS_SHORT = function () { return __( 'Share a few anonymous counts with stubli.app once a week, like your Stubli version and which parts you use. Never your posts, your people or your site\'s address.', 'stubli' ); };
 	var COUNTS_FOR = function () { return __( 'It helps Celestine decide what to fix and what to make next.', 'stubli' ); };
 	function countsAskCard() {
-		if ( ! B.countsAsk || B.firstDay ) { return ''; }
+		if ( ! B.countsAsk || B.firstDay || launchWanted() ) { return ''; }
 		return '<section class="a-card a-counts-ask" aria-labelledby="a-ca-h"><h2 id="a-ca-h">' + __( 'Help make Stubli better?', 'stubli' ) + '</h2><p>' + esc( COUNTS_SHORT() ) + '</p>' +
 			'<div class="a-actions"><button type="button" class="a-btn" data-ca-pick="1">' + __( 'Yes, share counts', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-ca-pick="0">' + __( 'Not now', 'stubli' ) + '</button></div>' +
 			'<p class="muted a-sn-small">' + __( 'You can change it any time in Settings,', 'stubli' ) + ' <a href="#more/counts" data-ca-what>' + __( 'where you can also see exactly what\'s sent', 'stubli' ) + '</a>.</p></section>';
@@ -3115,7 +3138,7 @@
 	}
 	/* ── Support Stubli, once: about four weeks after setup, until Support Stubli or Not now (0.72.0) ── */
 	function supportNoteCard() {
-		if ( ! B.supportNote || B.firstDay || B.countsAsk ) { return ''; } // One ask at a time.
+		if ( ! B.supportNote || B.firstDay || B.countsAsk || launchWanted() ) { return ''; } // One ask at a time.
 		return '<section class="a-card a-support-note" aria-labelledby="a-sn-h"><h2 id="a-sn-h">' + __( 'A month in your Stubli', 'stubli' ) + '</h2><p>' + __( 'Stubli is made and looked after by one person, Celestine, so it can stay free, calm and ad-free for the long run. If it\'s become part of your days, you can help keep it going.', 'stubli' ) + '</p>' +
 			'<div class="a-actions"><a class="a-btn" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" data-sn-done>' + __( 'Support Stubli', 'stubli' ) + '</a><button type="button" class="a-text-btn" data-sn-done>' + __( 'Not now', 'stubli' ) + '</button></div>' +
 			'<p class="muted a-sn-small">' + __( 'This note shows once. A gift unlocks nothing: every Stubli is the same for everyone.', 'stubli' ) + '</p></section>';
@@ -3157,8 +3180,8 @@
 		var sub = feed.stale ? __( 'Offline. Showing your feed from last time.', 'stubli' ) : feed.loaded && feed.newSince ? _f( __( '%s new since your last visit', 'stubli' ), feed.newSince ) : '';
 		root.innerHTML = '<main class="a-main" id="main">' + topRow() +
 			'<h1 class="a-greet a-greet-sky">' + sky( 36 ) + '<span>' + esc( greeting() ) + '</span></h1>' + ( sub ? '<p class="muted" style="margin:-2px 0 14px">' + esc( sub ) + '</p>' : '' ) +
-			homeScreenLine() + setupCard() + pushAskCard() + joinedCards() + firstDayCard() + countsAskCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
-		bindFollow(); bindInvite(); bindFirstDay(); bindCountsAsk(); bindSupportNote(); bindLoop(); bindHomeScreenLine();
+			homeScreenLine() + setupCard() + launchCard() + pushAskCard() + joinedCards() + firstDayCard() + countsAskCard() + supportNoteCard() + body + '</main>' + bar( 'home' );
+		bindFollow(); bindInvite(); bindFirstDay(); bindLaunch(); bindCountsAsk(); bindSupportNote(); bindLoop(); bindHomeScreenLine();
 		var fr = $( '[data-feed-retry]' ); if ( fr ) { fr.addEventListener( 'click', retryFeed ); }
 		$$( '[data-list]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { feed.list = b.dataset.list; loadFeed( true ).then( renderHome ); } ); } );
 		var older = $( '[data-older]' );
