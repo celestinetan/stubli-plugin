@@ -313,6 +313,9 @@ class Digest {
 			return null;
 		}
 		$parts = wp_parse_url( $endpoint );
+		if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return null; // Not an address a push service could have (0.85.0).
+		}
 		$aud   = $parts['scheme'] . '://' . $parts['host'] . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
 		$email = (string) get_option( 'admin_email' );
 		$jwt   = self::b64u( '{"typ":"JWT","alg":"ES256"}' ) . '.' . self::b64u(

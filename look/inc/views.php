@@ -683,7 +683,7 @@ function stubli_view_single() {
 	echo '<h1 class="screen-reader-text">' . esc_html( stubli_post_label( $post ) ) . '</h1>';
 
 	echo '<div class="st-carousel' . ( $note ? ' has-note' : '' ) . '" data-st-carousel>';
-	echo '<div class="st-carousel-track" tabindex="0" aria-label="' . esc_attr__( 'Photos', 'stubli' ) . '">';
+	echo '<div class="st-carousel-track" role="group" tabindex="0" aria-label="' . esc_attr__( 'Photos', 'stubli' ) . '">';
 	foreach ( $ids as $i => $id ) {
 		$img = wp_get_attachment_image( $id, 'stubli-large', false, array( 'loading' => 0 === $i ? 'eager' : 'lazy', 'sizes' => $wide ? '(min-width: 1024px) 980px, 100vw' : '(min-width: 1024px) 600px, 100vw' ) );
 		$vid = stubli_video_for( $id );

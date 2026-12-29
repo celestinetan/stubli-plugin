@@ -302,6 +302,10 @@ class Friends {
 		if ( ! $site || strlen( $key ) < 20 ) {
 			return new \WP_Error( 'stubli_friend_bad', 'Bad request.', array( 'status' => 400 ) );
 		}
+		// Only failed checks count, as for letters and the Library (0.85.0).
+		if ( Notes::too_many_fails( 'friend' ) ) {
+			return new \WP_Error( 'stubli_friend_limit', 'Too many tries. Try again later.', array( 'status' => 429 ) );
+		}
 		$res  = Rest::remote(
 			$site,
 			'/friends/check',
@@ -313,6 +317,7 @@ class Friends {
 		);
 		$data = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
 		if ( empty( $data['ok'] ) ) {
+			Notes::failed( 'friend' );
 			return new \WP_Error( 'stubli_friend_unproven', 'Not confirmed.', array( 'status' => 403 ) );
 		}
 		$theirs                              = (array) get_option( self::THEIRS, array() );

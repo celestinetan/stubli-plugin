@@ -2,6 +2,10 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.77.0 =
+* App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
+* Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.
+
 = 0.76.0 =
 * App: the steps to put Stubli on your home screen now match your phone and browser. Safari's steps show only in Safari, other iPhone browsers use their Share menu, Android shows its menu (Samsung Internet its own), and a computer says to open Stubli on your phone.
 * App: Chrome and other browsers on an iPhone or iPad also get the line on Home about the Home Screen, which notifications need there.

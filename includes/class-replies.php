@@ -206,9 +206,10 @@ class Replies {
 		}
 		$post   = get_queried_object();
 		$target = (string) get_post_meta( $post->ID, '_stubli_in_reply_to', true );
-		$name   = get_the_author_meta( 'display_name', (int) $post->post_author );
-		if ( ! $name ) {
-			$name = Posts::site_name();
+		// Signed with the Stubli's name, as on the page, never the WordPress login's (0.85.0).
+		$name = Posts::site_name();
+		if ( '' === $name ) {
+			$name = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 		}
 
 		status_header( 200 );

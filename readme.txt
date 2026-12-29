@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.84.1
+Stable tag: 0.85.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,15 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.85.0 =
+* Comments and guest book entries you send are signed with your Stubli's name, not your WordPress login name.
+* App: an existing blog's older posts with a photo now show on Profile too, as they do on your page. A tap opens them there.
+* App: accepting an invite asks by name ("Follow each other with Anna?"), with the address below.
+* App: after moving to another site, anything that couldn't be copied is named, with a link to it on the old site.
+* App: opening it asks your site for less. Setup and New post count your collections correctly, and an entry only you can see says Saved, not Published.
+* Links to your Stubli show a picture and a title when you send them to someone, on hosts where nothing else adds them. Posts behind a password or a content note show neither photo nor words.
+* Safer: a limit on failed friend requests, and deleting Stubli leaves fewer settings behind.
+
 = 0.84.1 =
 * App: Support Stubli in Settings opens Buy Me a Coffee straight away, without a screen in between.
 
@@ -156,10 +165,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 * App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.
 * App: People is lighter: no boxes, one green button, and each person's Write, Library and Unfollow are behind ⋯.
 * App: more room to tap small buttons, and no ring left on the card arrows after a tap.
-
-= 0.77.0 =
-* App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
-* Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

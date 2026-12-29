@@ -144,6 +144,7 @@ class Mine {
 			'posts_per_page' => self::PER_PAGE,
 			'paged'          => max( 1, (int) $page ),
 			'tax_query'      => Posts::tile_tax(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			'meta_query'     => Posts::tile_meta(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		);
 		if ( '' !== $coll ) {
 			$args['cat'] = -1; // Nothing, unless the name matches a collection.
@@ -184,6 +185,28 @@ class Mine {
 				continue;
 			}
 			$photos  = self::photos( $p->ID );
+			// An older post of a blog that was here before Stubli (0.85.0): You shows it because the page does, and it opens
+			// there. The app's editor keeps plain captions only, so it never opens an article.
+			if ( ! in_array( get_post_format( $p ), array( 'image', 'gallery' ), true ) ) {
+				if ( 'publish' !== $p->post_status || '' !== $p->post_password || ! $photos ) {
+					continue; // Not on the page either.
+				}
+				$items[] = array(
+					'id'      => (int) $p->ID,
+					'kind'    => 'blog',
+					'thumb'   => $photos[0]['src'],
+					'count'   => count( $photos ),
+					'missing' => 0,
+					'note'    => false,
+					'video'   => false,
+					'friends' => false,
+					'title'   => html_entity_decode( wp_strip_all_tags( get_the_title( $p ) ), ENT_QUOTES, 'UTF-8' ),
+					'url'     => (string) get_permalink( $p ),
+					'date'    => get_post_time( 'c', true, $p ),
+					'coll'    => self::collection_of( $p->ID ),
+				);
+				continue;
+			}
 			$missing = count( array_filter( $photos, static fn( $ph ) => '' === trim( $ph['alt'] ) ) );
 			$items[] = array(
 				'id'      => (int) $p->ID,

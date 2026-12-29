@@ -229,6 +229,8 @@ class Move {
 			'done'    => (int) $j['total'] - count( $j['queue'] ),
 			'total'   => (int) $j['total'],
 			'skipped' => (int) $j['skipped'],
+			// What didn't come along, by name (0.85.0). A move finished before 0.85.0 has only the number.
+			'left'    => array_values( (array) ( $j['left'] ?? array() ) ),
 			'novid'   => (int) ( $j['novid'] ?? 0 ),
 			'told'    => ! empty( $j['told'] ),
 		);
@@ -518,6 +520,46 @@ class Move {
 		}
 	}
 
+	/** At most this many left-behind things are named; the number counts them all. */
+	const MAX_LEFT = 20;
+
+	/** The post being copied, as the old site sent it. @var array */
+	private static $old = array();
+
+	/**
+	 * What to call something that couldn't be copied, and where it still is.
+	 *
+	 * @param string $kind   post, follow or thing.
+	 * @param mixed  $what   Post ID, or the follow or thing.
+	 * @param string $source The old site.
+	 * @return array { name, kind, date, url }
+	 */
+	private static function left_name( $kind, $what, $source ) {
+		if ( 'post' !== $kind ) {
+			$what = (array) $what;
+			$url  = 'follow' === $kind ? esc_url_raw( (string) ( $what['url'] ?? '' ) ) : '';
+			$name = sanitize_text_field( (string) ( 'follow' === $kind ? ( $what['name'] ?? '' ) : ( $what['title'] ?? '' ) ) );
+			return array(
+				'name' => '' !== $name ? mb_substr( $name, 0, 80 ) : (string) wp_parse_url( $url, PHP_URL_HOST ),
+				'kind' => $kind,
+				'date' => '',
+				'url'  => $url,
+			);
+		}
+		$p    = self::$old;
+		$name = '';
+		foreach ( array( 'own_title', 'title', 'caption' ) as $k ) {
+			$name = '' !== $name ? $name : trim( wp_strip_all_tags( is_string( $p[ $k ] ?? null ) ? $p[ $k ] : '' ) );
+		}
+		$time = strtotime( (string) ( $p['date'] ?? '' ) );
+		return array(
+			'name' => wp_trim_words( sanitize_text_field( $name ), 8, '…' ),
+			'kind' => 'photo' === ( $p['type'] ?? '' ) ? 'photo' : ( 'journal' === ( $p['type'] ?? '' ) ? 'journal' : 'post' ),
+			'date' => $time ? wp_date( (string) get_option( 'date_format' ), $time ) : '',
+			'url'  => esc_url_raw( add_query_arg( 'p', (int) $what, $source ) ),
+		);
+	}
+
 	/**
 	 * Copy the next item.
 	 *
@@ -532,6 +574,7 @@ class Move {
 		while ( $j['queue'] && time() < $until ) {
 			list( $kind, $what ) = $j['queue'][0];
 			self::$novid         = 0;
+			self::$old           = array();
 			if ( 'thing' === $kind ) {
 				$res = self::copy_thing( (array) $what );
 				if ( is_int( $res ) ) {
@@ -549,6 +592,9 @@ class Move {
 			}
 			if ( is_wp_error( $res ) || false === $res ) {
 				++$j['skipped'];
+				if ( count( (array) ( $j['left'] ?? array() ) ) < self::MAX_LEFT ) {
+					$j['left'][] = self::left_name( $kind, $what, $j['source'] );
+				}
 			}
 			array_shift( $j['queue'] );
 			update_option( self::IN, $j, false );
@@ -733,7 +779,8 @@ class Move {
 		if ( is_wp_error( $p ) ) {
 			return $p;
 		}
-		$time = (int) strtotime( (string) $p['date'] );
+		self::$old = $p;
+		$time      = (int) strtotime( (string) $p['date'] );
 		if ( 'photo' === $p['type'] ) {
 			$takes   = Posts::video_types_allowed();
 			$files   = array();

@@ -268,3 +268,135 @@ add_action(
 		}
 	}
 );
+
+/**
+ * Is something else already writing link-preview tags on this site: Jetpack (always, on WordPress.com) or an SEO plugin?
+ *
+ * @return bool
+ */
+function stubli_previews_taken() {
+	if ( has_action( 'wp_head', 'jetpack_og_tags' ) || has_action( 'wp_head', 'opengraph_meta_tags' ) ) {
+		return true;
+	}
+	foreach ( array( 'WPSEO_VERSION', 'RANK_MATH_VERSION', 'AIOSEO_VERSION', 'SEOPRESS_VERSION', 'THE_SEO_FRAMEWORK_VERSION', 'SLIM_SEO_VER', 'SMARTCRAWL_VERSION', 'SQ_VERSION' ) as $c ) {
+		if ( defined( $c ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * What a link to this page shows when it's sent to someone (0.2.163): only what the page itself shows a stranger. A post
+ * behind a content note or a password gives its name, never its photo or words; a friends-only post gives nothing.
+ *
+ * @return array { title, text, type, url, image: [ url, width, height, alt ] or null }, or empty.
+ */
+function stubli_preview() {
+	$p    = stubli_profile();
+	$name = (string) $p['name'];
+	$out  = array(
+		'title' => $name,
+		'text'  => (string) $p['bio'],
+		'type'  => 'website',
+		'url'   => home_url( '/' ),
+		'image' => null,
+	);
+	if ( is_singular( 'post' ) ) {
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status ) {
+			return array();
+		}
+		$out['type'] = 'article';
+		$out['url']  = (string) get_permalink( $post );
+		/* translators: %s: the site owner's name. */
+		$out['title'] = sprintf( __( 'A post by %s', 'stubli' ), $name );
+		$out['text']  = '';
+		if ( '' !== $post->post_password || '' !== (string) get_post_meta( $post->ID, '_stubli_content_note', true ) ) {
+			return $out;
+		}
+		$title = trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ) );
+		if ( '' !== $title ) {
+			$out['title'] = $title;
+		}
+		$out['text'] = wp_trim_words( html_entity_decode( wp_strip_all_tags( strip_shortcodes( excerpt_remove_blocks( $post->post_content ) ) ), ENT_QUOTES, 'UTF-8' ), 30, '…' );
+		$ids         = stubli_photo_ids( $post->ID );
+		if ( ! $ids && has_post_format( 'status', $post ) ) {
+			$ids = stubli_tile_ids( $post->ID );
+		}
+		$img = $ids ? wp_get_attachment_image_src( $ids[0], 'large' ) : false;
+		if ( $img ) {
+			$out['image'] = array( $img[0], (int) $img[1], (int) $img[2], trim( (string) get_post_meta( $ids[0], '_wp_attachment_image_alt', true ) ) );
+		}
+		return $out;
+	}
+	if ( is_singular() ) {
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			return array();
+		}
+		if ( ! is_front_page() ) {
+			$out['title'] = trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ) ) . ' · ' . $name;
+			$out['url']   = (string) get_permalink( $post );
+		}
+	} elseif ( ! is_front_page() && ! is_home() ) {
+		return array();
+	}
+	$icon = (int) get_option( 'site_icon' );
+	$img  = $icon ? wp_get_attachment_image_src( $icon, 'full' ) : false;
+	if ( $img ) {
+		$out['image'] = array( $img[0], (int) $img[1], (int) $img[2], $name );
+		return $out;
+	}
+	// No photo of the owner's own: the newest photo on the page that has no content note.
+	foreach ( stubli_latest_photos( 6 ) as $post ) {
+		$ids = '' === (string) get_post_meta( $post->ID, '_stubli_content_note', true ) ? stubli_tile_ids( $post->ID ) : array();
+		$img = $ids ? wp_get_attachment_image_src( $ids[0], 'large' ) : false;
+		if ( $img ) {
+			$out['image'] = array( $img[0], (int) $img[1], (int) $img[2], trim( (string) get_post_meta( $ids[0], '_wp_attachment_image_alt', true ) ) );
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Link previews on hosts where nothing else writes them (0.2.163).
+ */
+add_action(
+	'wp_head',
+	static function () {
+		/**
+		 * Whether Stubli writes link-preview tags.
+		 *
+		 * @param bool $on On unless Jetpack or an SEO plugin already does.
+		 */
+		if ( ! apply_filters( 'stubli_link_previews', ! stubli_previews_taken() ) ) {
+			return;
+		}
+		$v = stubli_preview();
+		if ( ! $v ) {
+			return;
+		}
+		$tags = array(
+			'og:type'        => $v['type'],
+			'og:site_name'   => (string) stubli_profile()['name'],
+			'og:title'       => $v['title'],
+			'og:description' => $v['text'],
+			'og:url'         => $v['url'],
+		);
+		if ( $v['image'] ) {
+			$tags['og:image']        = $v['image'][0];
+			$tags['og:image:width']  = $v['image'][1];
+			$tags['og:image:height'] = $v['image'][2];
+			$tags['og:image:alt']    = $v['image'][3];
+		}
+		foreach ( $tags as $k => $val ) {
+			if ( '' !== (string) $val && 0 !== $val ) {
+				echo '<meta property="' . esc_attr( $k ) . '" content="' . ( in_array( $k, array( 'og:url', 'og:image' ), true ) ? esc_url( $val ) : esc_attr( $val ) ) . '">' . "\n";
+			}
+		}
+		echo '<meta name="twitter:card" content="' . ( 'article' === $v['type'] && $v['image'] ? 'summary_large_image' : 'summary' ) . '">' . "\n";
+	},
+	5
+);

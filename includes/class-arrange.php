@@ -33,7 +33,7 @@ class Arrange {
 	}
 
 	/**
-	 * Photo post query arguments (image and gallery formats).
+	 * What a collection holds (goes with Posts::tile_meta()).
 	 *
 	 * @return array
 	 */
@@ -107,6 +107,7 @@ class Arrange {
 					'posts_per_page' => 1,
 					'fields'         => 'ids',
 					'tax_query'      => self::photo_tax(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+					'meta_query'     => Posts::tile_meta(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				)
 			);
 			if ( $q->found_posts > 0 ) {
@@ -167,6 +168,7 @@ class Arrange {
 					'posts_per_page' => 1,
 					'fields'         => 'ids',
 					'tax_query'      => self::photo_tax(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+					'meta_query'     => Posts::tile_meta(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				)
 			);
 			$id = $q->posts ? (int) $q->posts[0] : 0;
@@ -247,6 +249,7 @@ class Arrange {
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
 				'tax_query'      => self::photo_tax(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				'meta_query'     => Posts::tile_meta(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			)
 		);
 		$ids = array_map( 'intval', $q->posts );

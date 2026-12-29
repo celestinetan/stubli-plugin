@@ -434,7 +434,9 @@ class Setup {
 				$clean[] = $n;
 			}
 		}
-		$clean   = array_slice( $clean, 0, self::MAX_INTERESTS );
+		// A blog can come with more categories than setup offers: every ticked one stays, only new ones are limited (0.85.0).
+		$had     = array_values( array_filter( $clean, static fn( $n ) => (bool) term_exists( $n, 'category' ) ) );
+		$clean   = array_merge( $had, array_slice( array_values( array_diff( $clean, $had ) ), 0, max( 0, self::MAX_INTERESTS - count( $had ) ) ) );
 		$lower   = array_map( 'mb_strtolower', $clean );
 		$default = (int) get_option( 'default_category' );
 		foreach ( get_categories( array( 'hide_empty' => false ) ) as $t ) {

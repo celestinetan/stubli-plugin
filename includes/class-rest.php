@@ -51,6 +51,9 @@ class Rest {
 		}
 	}
 
+	/** What GET together answers: the lists behind Letters, What's new and the dots. */
+	const TOGETHER = array( 'letters', 'follows', 'queue', 'activity', 'library/news', 'notes', 'news/mine', 'dots' );
+
 	/**
 	 * Address of a route on another Stubli site.
 	 *
@@ -168,6 +171,22 @@ class Rest {
 					'waiting' => App::waiting(),
 				)
 			)
+		);
+		// What the app asks quietly a moment after it opens, in one request instead of eight (0.85.0). A fixed list; each
+		// answer is the same as asking for it by itself, and one that fails is left out, so the app asks for that one again.
+		self::route(
+			'/together',
+			WP_REST_Server::READABLE,
+			static function () {
+				$out = array();
+				foreach ( self::TOGETHER as $path ) {
+					$res = rest_do_request( new WP_REST_Request( 'GET', '/' . REST_NS . '/' . $path ) );
+					if ( ! $res->is_error() ) {
+						$out[ $path ] = rest_get_server()->response_to_data( $res, false );
+					}
+				}
+				return rest_ensure_response( $out );
+			}
 		);
 		self::route( '/following', WP_REST_Server::READABLE, static fn() => rest_ensure_response( Follows::public_list() ), true );
 		self::route(

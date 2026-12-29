@@ -82,6 +82,10 @@ class Act {
 			$done = 'already';
 		}
 		$host = $target ? (string) wp_parse_url( $target, PHP_URL_HOST ) : '';
+		// Following is between people: their name, with the address right under it (0.85.0). The rest is about a page, so its address.
+		if ( $target && in_array( $do, array( 'follow', 'accept' ), true ) ) {
+			$host = self::name_of( $target, $host );
+		}
 		/* translators: %s: site */
 		$following = sprintf( __( 'You\'re following %s', 'stubli' ), $host ); // The other site by its address, never a pronoun (Celestine's rule).
 		?>
@@ -234,6 +238,30 @@ class Act {
 		}
 		wp_safe_redirect( add_query_arg( $back, $base ) );
 		exit;
+	}
+
+	/**
+	 * What the other Stubli calls itself: from your list, else asked once and
+	 * kept for an hour. Its address when it doesn't answer.
+	 *
+	 * @param string $url  Any URL on that site.
+	 * @param string $host Its address, the fallback.
+	 * @return string
+	 */
+	private static function name_of( $url, $host ) {
+		$row = self::follow_of( $url );
+		if ( $row && '' !== trim( (string) $row['name'] ) ) {
+			return trim( (string) $row['name'] );
+		}
+		$key  = 'stubli_name_' . md5( Follows::origin( $url ) );
+		$name = get_transient( $key );
+		if ( false === $name ) {
+			$res  = Rest::remote( Follows::origin( $url ), '/profile', array( 'timeout' => 5 ) );
+			$data = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
+			$name = is_array( $data ) && is_string( $data['name'] ?? null ) ? mb_substr( trim( sanitize_text_field( $data['name'] ) ), 0, 60 ) : '';
+			set_transient( $key, $name, HOUR_IN_SECONDS );
+		}
+		return '' !== $name ? $name : $host;
 	}
 
 	/**

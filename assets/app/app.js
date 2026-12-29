@@ -242,7 +242,20 @@
 			return r.ok ? r.text() : Promise.reject();
 		} ).then( function ( n ) { if ( /^[a-f0-9]{10}$/.test( n.trim() ) ) { B.nonce = n.trim(); } } );
 	}
+	// Asked together (0.85.0): what warmBar() is about to ask for comes in one answer. Each part is used once; anything
+	// missing, or asked for after you've changed something, is asked for by itself as before.
+	var warm = null;
+	function warmTogether( paths ) {
+		var w = warm = { left: paths.slice(), p: send( 'GET', 'together', null ).catch( function () { return {}; } ) };
+		setTimeout( function () { if ( warm === w ) { warm = null; } }, 8000 );
+	}
 	function send( method, path, body, onProgress, retried ) {
+		if ( method !== 'GET' ) { warm = null; }
+		var at = warm && 'GET' === method ? warm.left.indexOf( path ) : -1;
+		if ( at > -1 ) {
+			warm.left.splice( at, 1 );
+			return warm.p.then( function ( all ) { return all && Object.prototype.hasOwnProperty.call( all, path ) ? all[ path ] : send( method, path, body, onProgress, retried ); } );
+		}
 		return new Promise( function ( resolve, reject ) {
 			var x = new XMLHttpRequest();
 			var parts = String( path ).split( '?' );
@@ -1210,6 +1223,7 @@
 		return ( '' ) + // Descriptions are optional (23 Oct): no reminders.
 			'<div class="a-mine-grid has-cap' + ( shape && shape !== 'portrait' ? ' is-' + shape : '' ) + '">' + list.map( function ( i ) {
 				if ( i.kind === 'entry' ) { return entryTile( i, true, true ); }
+				if ( i.kind === 'blog' ) { return blogTile( i, true ); }
 				var label = ( i.title || ( i.video ? __( 'Video post', 'stubli' ) : __( 'Photo post', 'stubli' ) ) ) + ( i.count > 1 ? _f( __( ', %s photos', 'stubli' ), i.count ) : '' ) + ( i.friends ? __( ', friends only', 'stubli' ) : '' );
 				// A tap shows the post, like a friend's photo; Edit is behind its ⋯ (0.66.0, audit M5).
 				var pinned = youPinned( i.id );
@@ -1250,6 +1264,11 @@
 		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
 			( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy">' : '<span class="a-mine-paper" aria-hidden="true">' + ( i.title ? '<b>' + esc( i.title ) + '</b>' : '' ) + '<span>' + esc( i.words || '' ) + '</span></span>' ) +
 			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + ( bare ? '' : tileCap( i.date, i.title || __( 'Journal entry', 'stubli' ) ) ) : '' ) + '</a>';
+	}
+	// An older post from a blog that was here before Stubli (0.85.0): its picture, with the page mark. It opens on your page.
+	function blogTile( i, cap ) {
+		return '<a href="' + esc( i.url ) + '" class="a-mine-blog" target="_blank" rel="noopener" aria-label="' + esc( _f( __( '%s, opens on your page', 'stubli' ), i.title || __( 'Post', 'stubli' ) ) ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
+			'<img src="' + esc( i.thumb ) + '" alt="" loading="lazy" decoding="async"><span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' : '' ) + '</a>';
 	}
 	function smile() {
 		return '<svg class="a-smile" viewBox="0 0 60 80" width="26" height="35" aria-hidden="true" focusable="false"><path d="M10.5 35.5V52a19.5 19.5 0 0 0 39 0V35.5" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><circle cx="19" cy="15" r="6.2" fill="currentColor"/><circle cx="41" cy="15" r="6.2" fill="currentColor"/></svg>';
@@ -2349,12 +2368,21 @@
 	}
 	/* Move: out (this site is the old one) and in (this site is the new one). */
 	var mv = { out: null, link: '', expires: '', inState: null, busy: false, msg: '', copied: false };
+	// What couldn't be copied, by name, with a way to see it on the old site (0.85.0).
+	function moveLeft( st ) {
+		var l = st.left || []; if ( ! l.length ) { return ''; }
+		var KIND = { photo: __( 'Photo post', 'stubli' ), journal: __( 'Journal entry', 'stubli' ), post: __( 'Post', 'stubli' ), follow: __( 'Someone you follow', 'stubli' ), thing: __( 'In your Library', 'stubli' ) };
+		return '<ul class="a-mv-left">' + l.map( function ( x ) {
+			var kind = KIND[ x.kind ] || KIND.post, name = esc( unent( x.name || kind ) ), small = [ x.name ? kind : '', x.date ].filter( Boolean ).join( ' · ' ) || ( x.url ? hostOf( x.url ) : '' );
+			return '<li>' + ( /^https?:\/\//.test( x.url || '' ) ? '<a href="' + esc( x.url ) + '" target="_blank" rel="noopener">' + name + '</a>' : '<span>' + name + '</span>' ) + ( small ? '<small class="muted">' + esc( small ) + '</small>' : '' ) + '</li>';
+		} ).join( '' ) + '</ul>' + ( st.skipped > l.length ? '<p class="a-help">' + _f( __( 'And %s more.', 'stubli' ), st.skipped - l.length ) + '</p>' : '' );
+	}
 	function moveProgress( st ) {
 		if ( ! st || st.state === 'none' ) { return ''; }
 		if ( st.state === 'moving' ) {
 			return '<p class="a-ds-status" role="status">' + _f( __( 'Copying from %s… %s of %s', 'stubli' ), esc( hostOf( st.from ) ), st.done, st.total ) + '</p><div class="a-progress" aria-hidden="true"><span style="width:' + ( st.total ? Math.round( 100 * st.done / st.total ) : 5 ) + ( '%"></span></div><p class="a-help">' + __( 'Photos and videos arrive at full size, so this can take a while. Keep this screen open.', 'stubli' ) + '</p>' );
 		}
-		return '<p class="a-ds-status" role="status">' + icon( 'check', 16 ) + ( st.skipped ? ( st.skipped > 1 ? _f( __( 'Everything from %s is here (%s items couldn\'t be copied).', 'stubli' ), esc( hostOf( st.from ) ), st.skipped ) : _f( __( 'Everything from %s is here (one item couldn\'t be copied).', 'stubli' ), esc( hostOf( st.from ) ) ) ) : _f( __( 'Everything from %s is here.', 'stubli' ), esc( hostOf( st.from ) ) ) ) + ( st.novid ? ' ' + ( st.novid === 1 ? __( 'One video stayed behind, because your site can\'t take videos.', 'stubli' ) : _f( __( '%s videos stayed behind, because your site can\'t take videos.', 'stubli' ), st.novid ) ) : '' ) + '</p><p class="a-help">' + ( st.told ? __( 'Your old site now points here, and the people who follow you switch to this address within a few hours.', 'stubli' ) : __( 'Your old site couldn\'t be told about the move. Your followers can follow you here by your new address.', 'stubli' ) ) + '</p>';
+		return '<p class="a-ds-status" role="status">' + icon( 'check', 16 ) + ( st.skipped ? ( st.skipped > 1 ? _f( __( 'Almost everything from %s is here. %s items couldn\'t be copied.', 'stubli' ), esc( hostOf( st.from ) ), st.skipped ) : _f( __( 'Almost everything from %s is here. One item couldn\'t be copied.', 'stubli' ), esc( hostOf( st.from ) ) ) ) : _f( __( 'Everything from %s is here.', 'stubli' ), esc( hostOf( st.from ) ) ) ) + ( st.novid ? ' ' + ( st.novid === 1 ? __( 'One video stayed behind, because your site can\'t take videos.', 'stubli' ) : _f( __( '%s videos stayed behind, because your site can\'t take videos.', 'stubli' ), st.novid ) ) : '' ) + '</p>' + moveLeft( st ) + '<p class="a-help">' + ( st.told ? __( 'Your old site now points here, and the people who follow you switch to this address within a few hours.', 'stubli' ) : __( 'Your old site couldn\'t be told about the move. Your followers can follow you here by your new address.', 'stubli' ) ) + '</p>';
 	}
 	function moveCard() {
 		var o = mv.out || {}, out;
@@ -2440,6 +2468,7 @@
 			( '' ) + // Descriptions are optional (23 Oct): no reminders.
 			'<div class="a-mine-grid">' + mine.items.map( function ( i ) {
 				if ( i.kind === 'entry' ) { return entryTile( i ); }
+				if ( i.kind === 'blog' ) { return blogTile( i ); }
 				var label = ( i.title || ( i.video ? __( 'Video post', 'stubli' ) : __( 'Photo post', 'stubli' ) ) ) + ( i.video && i.count === 1 ? __( ', video', 'stubli' ) : '' ) + ( i.count > 1 ? _f( __( ', %s photos', 'stubli' ), i.count ) : '' ) + ( i.friends ? __( ', friends only', 'stubli' ) : '' );
 				return '<a href="#edit/' + i.id + '" aria-label="' + esc( _f( __( 'Edit: %s', 'stubli' ), label ) ) + '">' + ( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy"' + ( i.note ? ' class="is-noted"' : '' ) + '>' : '' ) +
 					( i.count > 1 ? '<span class="a-mine-n" aria-hidden="true">' + i.count + '</span>' : i.video ? '<span class="a-mine-n" aria-hidden="true">' + icon( 'play', 12 ) + '</span>' : '' ) + ( i.friends ? ( '<span class="a-mine-friends" aria-hidden="true">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + '</a>';
@@ -3699,7 +3728,7 @@
 	function youList() {
 		var own = me.coll && ( mine.more || mine.page > 1 ) ? mine.by[ me.coll ] : null;
 		var list = ( own ? own.items.slice() : mine.items.filter( function ( i ) { return ! me.coll || i.coll === me.coll; } ) );
-		return youOrder( list ).filter( function ( i ) { return i.kind !== 'entry'; } );
+		return youOrder( list ).filter( function ( i ) { return i.kind !== 'entry' && i.kind !== 'blog'; } );
 	}
 	// Your posts from the one you tapped on You onwards; only that one when it was opened from anywhere else.
 	function postRun( id ) {
@@ -5630,7 +5659,7 @@
 				} ).join( '' ) + '</div>' +
 				( d.interests.some( function ( i ) { return i.count > 0; } ) ? ( '<p class="a-help" id="a-su-has">' + __( 'Interests that already have photos stay, even if you untick them.', 'stubli' ) + '</p>' ) : '' ) +
 				( '<form class="a-inline" data-su-own><label class="sr" for="a-su-own">' + __( 'Add your own interest', 'stubli' ) + '</label><input id="a-su-own" class="a-field" type="text" maxlength="40" placeholder="' + esc( __( 'Add your own', 'stubli' ) ) + '"><button type="submit" class="a-btn quiet">' + __( 'Add', 'stubli' ) + '</button></form>' ) +
-				'<p class="a-help" aria-live="polite" data-su-int-msg>' + _f( __( '%s of %s chosen', 'stubli' ), su.picked.length, d.max ) + '</p>' +
+				'<p class="a-help" aria-live="polite" data-su-int-msg>' + ( su.picked.length > d.max ? _f( __( '%s chosen', 'stubli' ), su.picked.length ) : _f( __( '%s of %s chosen', 'stubli' ), su.picked.length, d.max ) ) + '</p>' +
 				setupFoot( su.picked.length ? __( 'Next', 'stubli' ) : __( 'Skip for now', 'stubli' ) );
 		} else if ( n === 2 ) {
 			var a = accentOf( d.accent ), pm = d.mode === 'paper' ? 'paper' : 'light';
@@ -5752,7 +5781,7 @@
 			$$( '[data-int]' ).forEach( function ( b ) {
 				b.addEventListener( 'click', function () {
 					var v = b.dataset.int, i = su.picked.map( ikey ).indexOf( ikey( v ) );
-					if ( i > -1 ) { su.picked.splice( i, 1 ); } else if ( su.picked.length >= d.max ) { msg.textContent = _f( __( 'That\'s %s already. Untick one to choose another.', 'stubli' ), d.max ); return; } else { su.picked.push( v ); }
+					if ( i > -1 ) { su.picked.splice( i, 1 ); } else if ( su.picked.length >= d.max ) { msg.textContent = _f( __( 'That\'s %s already. Untick one to choose another.', 'stubli' ), su.picked.length ); return; } else { su.picked.push( v ); }
 					renderSetup(); var again = $( '[data-int="' + v.replace( /"/g, '\\"' ) + '"]' ); if ( again ) { again.focus(); }
 				} );
 			} );
@@ -5760,7 +5789,7 @@
 				e.preventDefault();
 				var inp = $( '#a-su-own' ), v = inp.value.trim().replace( /\s+/g, ' ' );
 				if ( ! v ) { inp.focus(); return; }
-				if ( su.picked.length >= d.max ) { msg.textContent = _f( __( 'That\'s %s already. Untick one to add another.', 'stubli' ), d.max ); return; }
+				if ( su.picked.length >= d.max ) { msg.textContent = _f( __( 'That\'s %s already. Untick one to add another.', 'stubli' ), su.picked.length ); return; }
 				if ( ! su.picked.some( function ( x ) { return ikey( x ) === ikey( v ); } ) ) { su.picked.push( v ); }
 				renderSetup(); $( '#a-su-own' ).focus();
 			} );
@@ -6040,7 +6069,7 @@
 				var on = ! p.addingCollection && p.collection === c;
 				return '<button type="button" class="a-chip" role="radio" aria-checked="' + on + '" data-col="' + esc( c ) + '">' + ( on ? icon( 'check', 16 ) : '' ) + esc( c ) + '</button>';
 			} ).join( '' ) + ( cols.length < MAX_TABS || p.addingCollection ? '<button type="button" class="a-chip" role="radio" aria-checked="' + p.addingCollection + '" data-col-new>' + ( p.addingCollection ? icon( 'check', 16 ) : '' ) + __( '+ New', 'stubli' ) + '</button>' : '' ) + '</div>' +
-			( cols.length >= MAX_TABS ? '<p class="a-help">' + __( 'You have 5 collections, the most your page shows as tabs.', 'stubli' ) + '</p>' : '' ) +
+			( cols.length >= MAX_TABS ? '<p class="a-help">' + ( cols.length > MAX_TABS ? _f( __( 'You have %s collections. Your page shows 5 of them as tabs.', 'stubli' ), cols.length ) : __( 'You have 5 collections, the most your page shows as tabs.', 'stubli' ) ) + '</p>' : '' ) +
 			( ! p.addingCollection && '' === p.collection && B.noneOk ? '<p class="a-help">' + __( 'It shows in All on your page.', 'stubli' ) + '</p>' : '' ) +
 			( p.addingCollection ? ( '<div class="a-inline"><label class="sr" for="a-newcol">' + __( 'New collection name', 'stubli' ) + '</label><input id="a-newcol" class="a-field" maxlength="40" placeholder="' + esc( __( 'e.g. Hikes', 'stubli' ) ) + '" value="' ) + esc( p.newCollection ) + ( '"></div><p class="a-help">' + __( 'Each collection is a folder tab on your page: up to 10 characters, and an emoji counts as one.', 'stubli' ) + '</p>' ) : '' ) +
 			( ( p.descOpen || p.photos.some( function ( x ) { return x.alt && x.alt.trim(); } ) ) ? '' : '<button type="button" class="a-btn quiet a-desc-open" data-desc-open aria-expanded="false">' + icon( 'plus', 16 ) + __( 'Add descriptions', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(optional)', 'stubli' ) + '</span></button><p class="a-help">' + __( 'A few words per photo, read aloud to people who use screen readers. You can add them later too.', 'stubli' ) + '</p>' ) +
@@ -6686,7 +6715,7 @@
 					j.html = ''; j.title = ''; j.photos = []; j.collection = ''; j.tile = 'photo'; j.busy = false; j.did = 0; j.savedAt = null; j.saveMsg = ''; j.published = false;
 					store.del( 'stubli-journal-html' ); store.del( 'stubli-journal-title' ); store.del( 'stubli-journal-draft' ); store.del( 'stubli-journal-photos' ); store.del( 'stubli-journal-did' ); store.del( 'stubli-journal-coll' ); store.del( 'stubli-journal-tile' ); store.del( 'stubli-journal-topic' );
 				}
-				navDone( [ __( 'Published', 'stubli' ), priv ? __( 'Only you can see this entry.', 'stubli' ) : inColl ? _f( __( 'Your entry is in your Journal tab and in %s.', 'stubli' ), inColl ) : __( 'Your entry is in your Journal tab.', 'stubli' ), B.journal, __( 'See your journal', 'stubli' ), '', '#journal', __( 'New entry', 'stubli' ) ] );
+				navDone( [ priv ? __( 'Saved', 'stubli' ) : __( 'Published', 'stubli' ), priv ? __( 'Only you can see this entry.', 'stubli' ) : inColl ? _f( __( 'Your entry is in your Journal tab and in %s.', 'stubli' ), inColl ) : __( 'Your entry is in your Journal tab.', 'stubli' ), B.journal, __( 'See your journal', 'stubli' ), '', '#journal', __( 'New entry', 'stubli' ) ] );
 			}, function ( err ) {
 				j.busy = false; j.error = ( err && err.message ) || __( 'Something went wrong. Your entry is still here.', 'stubli' ); rerender();
 			} );
@@ -7177,6 +7206,7 @@
 	// only once you open it.
 	function warmBar() {
 		if ( document.hidden || ! B.setupDone ) { return; }
+		if ( ! lt.loaded && ! wn.loaded && ! wn.fetched ) { warmTogether( [ 'letters', 'follows', 'queue', 'activity', 'library/news', 'notes', 'news/mine', 'dots' ] ); }
 		if ( ! lt.loaded ) { loadLetters(); }
 		loadFollows();
 		if ( ! wn.loaded && ! wn.fetched ) { wnFetch(); }

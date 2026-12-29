@@ -655,12 +655,18 @@ class Posts {
 	}
 
 	/**
-	 * What a collection holds: photo posts, and journal entries the owner
-	 * filed into it (marked with Journal::SHELF).
+	 * What a collection holds: every post that isn't a journal entry, and the
+	 * journal entries the owner filed into it (marked with Journal::SHELF).
+	 * Goes with tile_meta(), which keeps the ones with a photo: together they
+	 * are what the page shows, a blog's older posts included (0.85.0).
 	 *
 	 * @return array Tax query.
 	 */
 	public static function tile_tax() {
+		// WordPress drops a "not in" whose term doesn't exist, which would leave only the filed entries.
+		if ( ! term_exists( 'post-format-status', 'post_format' ) ) {
+			return array();
+		}
 		// The OR group sits inside an outer array, so a collection filter
 		// ('cat') that WordPress adds next to it is ANDed, not ORed.
 		return array(
@@ -669,12 +675,37 @@ class Posts {
 				array(
 					'taxonomy' => 'post_format',
 					'field'    => 'slug',
-					'terms'    => array( 'post-format-image', 'post-format-gallery' ),
+					'terms'    => array( 'post-format-status' ),
+					'operator' => 'NOT IN',
 				),
 				array(
 					'taxonomy' => Journal::SHELF,
 					'operator' => 'EXISTS',
 				),
+			),
+		);
+	}
+
+	/**
+	 * Posts with a photo of their own, and filed journal entries. The same as
+	 * stubli_has_photos_query() in the look.
+	 *
+	 * @return array Meta query.
+	 */
+	public static function tile_meta() {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_stubli_photos',
+				'compare' => 'EXISTS',
+			),
+			array(
+				'key'     => '_thumbnail_id',
+				'compare' => 'EXISTS',
+			),
+			array(
+				'key'     => '_stubli_filed',
+				'compare' => 'EXISTS',
 			),
 		);
 	}
