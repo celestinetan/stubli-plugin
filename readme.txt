@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.80.1
+Stable tag: 0.81.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,10 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.81.0 =
+* App: putting Stubli on your home screen is now a step of its own, right after setup: one picture and the steps for the phone in your hand. On Android, browsers that allow it show one button instead.
+* App: "Your first day" shows on Home straight after setup, with the home screen first.
 
 = 0.80.1 =
 * App: renaming a collection is clearer. The second name is now "Short name for its tab", it's optional, and the line under it shows what the tab will say as you type. If something needs fixing, what you typed stays.

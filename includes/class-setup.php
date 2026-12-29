@@ -481,6 +481,8 @@ class Setup {
 		}
 		return array(
 			'done'      => (bool) get_option( 'stubli_setup_done' ),
+			// Home shows the first-day card straight after setup, not only once the app is opened again (0.81.0).
+			'firstDay'  => App::first_day(),
 			'step'      => (int) get_option( 'stubli_setup_step', 0 ),
 			'name'      => Posts::site_name(),
 			'bio'       => (string) get_option( 'stubli_bio', '' ),

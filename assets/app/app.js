@@ -844,6 +844,7 @@
 		if ( /^discover\/unfollow\/\d+$/.test( h ) ) { pp.ask = +h.split( '/' )[ 2 ]; pp.open = true; return viewDiscover(); }
 		if ( h === 'whatsnew' ) { return viewWhatsNew(); }
 		if ( h === 'setup' ) { return viewSetup(); }
+		if ( h === 'homescreen' ) { return viewHomeScreen(); }
 		if ( /^edit\/\d+$/.test( h ) ) { return viewEdit( +h.split( '/' )[ 1 ] ); }
 		if ( /^post\/\d+$/.test( h ) ) { return viewPost( +h.split( '/' )[ 1 ] ); }
 		if ( /^comments\/\d+$/.test( h ) ) { return viewComments( +h.split( '/' )[ 1 ] ); }
@@ -923,6 +924,44 @@
 		if ( p.os === 'android' ) { return _f( __( 'Open your browser\'s menu ⋮, then choose %s or %s.', 'stubli' ), b( __( 'Add to Home screen', 'stubli' ) ), b( __( 'Install app', 'stubli' ) ) ); }
 		return _f( __( 'On your phone, open %s, then add it to your home screen.', 'stubli' ), b( esc( appAddress() ) ) );
 	}
+	// Android's browsers hand over their own install question (Chrome, Edge, Samsung Internet): kept, and asked when the
+	// person taps the button. iPhone browsers have nothing like it, so there the steps are told (0.81.0).
+	var hs = { ask: null, done: false };
+	window.addEventListener( 'beforeinstallprompt', function ( e ) { e.preventDefault(); hs.ask = e; if ( location.hash === '#homescreen' ) { viewHomeScreen(); } } );
+	window.addEventListener( 'appinstalled', function () { store.set( 'stubli-installed', '1' ); hs.ask = null; hs.done = true; if ( location.hash === '#homescreen' ) { viewHomeScreen(); } } );
+	/* ── Put Stubli on your home screen: a screen of its own, right after setup (0.81.0, Celestine 29 Dec) ── */
+	function hsSteps() {
+		var p = plat(), b = function ( t ) { return '<strong>' + t + '</strong>'; }, add = b( __( 'Add to Home Screen', 'stubli' ) );
+		if ( p.ios ) {
+			return [ p.safari ? __( 'Open Safari\'s menu, next to the address', 'stubli' ) : __( 'Open your browser\'s menu', 'stubli' ), _f( __( 'Tap %s, then %s if you see it', 'stubli' ), b( __( 'Share', 'stubli' ) ), b( __( 'View More', 'stubli' ) ) ), _f( __( 'Tap %s, then %s', 'stubli' ), add, b( __( 'Add', 'stubli' ) ) ) ];
+		}
+		if ( p.samsung ) { return [ __( 'Open the menu ≡', 'stubli' ), _f( __( 'Tap %s', 'stubli' ), b( __( 'Add page to', 'stubli' ) ) ), _f( __( 'Choose %s', 'stubli' ), b( __( 'Home screen', 'stubli' ) ) ) ]; }
+		return [ __( 'Open your browser\'s menu ⋮', 'stubli' ), _f( __( 'Choose %s or %s', 'stubli' ), b( __( 'Add to Home screen', 'stubli' ) ), b( __( 'Install app', 'stubli' ) ) ) ];
+	}
+	function viewHomeScreen() {
+		var p = plat(), done = hs.done, art = '<div class="a-hs-art" aria-hidden="true"><span></span><span class="is-us"><img src="' + esc( iconUrl() ) + '" alt=""><small>Stubli</small></span><span></span><span></span></div>';
+		if ( isStandalone() ) { goReplace( '#home' ); return; }
+		var body = art;
+		if ( done ) {
+			body += '<h1 class="a-su-title" tabindex="-1">' + __( 'Now open Stubli from your home screen', 'stubli' ) + '</h1><p class="muted">' + ( p.ios ? __( 'Sign in there once more. After that, it opens like any app.', 'stubli' ) : __( 'It opens like any app. You can close this page.', 'stubli' ) ) + '</p>' +
+				'<div class="a-su-foot"><button type="button" class="a-text-btn a-hs-later" data-hs-go>' + __( 'Stay in the browser for now', 'stubli' ) + '</button></div>';
+		} else if ( ! p.phone ) {
+			body += '<h1 class="a-su-title" tabindex="-1">' + homeTitle() + '</h1><p class="muted">' + _f( __( 'On your phone, open %s and sign in. Stubli shows you the rest there.', 'stubli' ), '<strong>' + esc( appAddress() ) + '</strong>' ) + '</p>' +
+				'<div class="a-su-foot"><button type="button" class="a-btn wide" data-hs-go>' + __( 'Open my feed', 'stubli' ) + '</button></div>';
+		} else {
+			body += '<h1 class="a-su-title" tabindex="-1">' + homeTitle() + '</h1><p class="muted">' + ( p.ios ? _f( __( 'It opens like an app, and it\'s how Stubli can tell this %s when a friend writes to you.', 'stubli' ), p.os ) : __( 'It opens like an app, one tap away.', 'stubli' ) ) + '</p>' +
+				( hs.ask ? '' : '<ol class="a-hs-steps">' + hsSteps().map( function ( t ) { return '<li><span>' + t + '</span></li>'; } ).join( '' ) + '</ol>' ) +
+				'<div class="a-su-foot">' + ( hs.ask ? '<button type="button" class="a-btn wide" data-hs-ask>' + __( 'Add to home screen', 'stubli' ) + '</button>' : '<button type="button" class="a-btn wide" data-hs-did>' + __( 'I\'ve added it', 'stubli' ) + '</button>' ) +
+				'<button type="button" class="a-text-btn a-hs-later" data-hs-go>' + __( 'Not now', 'stubli' ) + '</button></div>';
+		}
+		root.innerHTML = '<main class="a-compose a-su a-hs" id="main">' + body + '</main>';
+		var h1 = $( '.a-su-title' ); if ( h1 ) { h1.focus(); }
+		var go = $( '[data-hs-go]' ), did = $( '[data-hs-did]' ), ask = $( '[data-hs-ask]' );
+		go.addEventListener( 'click', function () { hs.done = false; goReplace( '#home' ); } );
+		if ( did ) { did.addEventListener( 'click', function () { store.set( 'stubli-installed', '1' ); store.set( 'stubli-hs-line', '1' ); hs.done = true; viewHomeScreen(); } ); }
+		if ( ask ) { ask.addEventListener( 'click', function () { var e = hs.ask; hs.ask = null; e.prompt(); e.userChoice.then( function ( r ) { if ( r.outcome === 'accepted' ) { store.set( 'stubli-installed', '1' ); hs.done = true; } viewHomeScreen(); } ); } ); }
+	}
+	function iconUrl() { var l = document.querySelector( 'link[rel="apple-touch-icon"]' ); return l ? l.href : ''; }
 	function homeTitle() { return plat().phone ? __( 'Put Stubli on your home screen', 'stubli' ) : __( 'Put Stubli on your phone', 'stubli' ); }
 	function viewMore() {
 		var host = String( B.home || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' );
@@ -2705,14 +2744,13 @@
 	}
 	window.addEventListener( 'online', function () { if ( ( feed.error || feed.stale ) && ( location.hash === '' || location.hash === '#home' ) ) { retryFeed(); } } );
 	/* ── Your first day: three small steps, then it goes away ── */
-	var fd = { how: false };
 	if ( isStandalone() ) { store.set( 'stubli-installed', '1' ); }
 	function fdSteps() {
 		var f = B.firstDay || {};
 		return [
+			{ k: 'home', done: isStandalone() || !! store.get( 'stubli-installed' ), t: homeTitle(), s: __( 'Opens like an app, one tap away.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#homescreen">' + __( 'Show me', 'stubli' ) + '</a>' },
 			{ k: 'photo', done: !! f.photo, t: __( 'Post your first photo', 'stubli' ), s: __( 'It goes on your page and to your followers.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#new">' + __( 'Post', 'stubli' ) + '</a>' },
-			{ k: 'invite', done: !! f.invited, t: __( 'Invite one friend', 'stubli' ), s: __( 'You follow each other once they join.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#discover">' + __( 'Invite', 'stubli' ) + '</a>' },
-			{ k: 'home', done: isStandalone() || !! store.get( 'stubli-installed' ), t: homeTitle(), s: __( 'Opens like an app, one tap away.', 'stubli' ), go: '<button type="button" class="a-btn a-fd-go" data-fd-how aria-expanded="' + fd.how + '">' + __( 'Show me', 'stubli' ) + '</button>' }
+			{ k: 'invite', done: !! f.invited, t: __( 'Invite one friend', 'stubli' ), s: __( 'You follow each other once they join.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#discover">' + __( 'Invite', 'stubli' ) + '</a>' }
 		];
 	}
 	function firstDayCard() {
@@ -2723,8 +2761,7 @@
 		}
 		return '<section class="a-card a-fd" aria-labelledby="a-fd-h"><div class="a-fd-head"><h2 id="a-fd-h">' + __( 'Your first day', 'stubli' ) + '</h2><span class="muted">' + _f( __( '%s of %s', 'stubli' ), n, steps.length ) + '</span></div>' +
 			'<div class="a-fd-bar" aria-hidden="true"><span style="width:' + Math.round( 100 * n / steps.length ) + '%"></span></div><ul class="a-fd-list">' + steps.map( function ( x ) {
-				return '<li class="' + ( x.done ? 'is-done' : '' ) + '"><span class="a-fd-c" aria-hidden="true">' + ( x.done ? icon( 'check', 14 ) : '' ) + '</span><span class="a-fd-t"><span>' + esc( x.t ) + ( x.done ? '<span class="sr"> ' + __( '(done)', 'stubli' ) + '</span>' : '' ) + '</span>' + ( x.done ? '' : '<small>' + esc( x.s ) + '</small>' ) + '</span>' + ( x.done ? '' : x.go ) + '</li>' +
-					( x.k === 'home' && fd.how && ! x.done ? '<li class="a-fd-how"><p>' + howToAdd() + '</p><button type="button" class="a-text-btn" data-fd-did>' + __( 'I\'ve done it', 'stubli' ) + '</button></li>' : '' );
+				return '<li class="' + ( x.done ? 'is-done' : '' ) + '"><span class="a-fd-c" aria-hidden="true">' + ( x.done ? icon( 'check', 14 ) : '' ) + '</span><span class="a-fd-t"><span>' + esc( x.t ) + ( x.done ? '<span class="sr"> ' + __( '(done)', 'stubli' ) + '</span>' : '' ) + '</span>' + ( x.done ? '' : '<small>' + esc( x.s ) + '</small>' ) + '</span>' + ( x.done ? '' : x.go ) + '</li>';
 			} ).join( '' ) + '</ul><button type="button" class="a-text-btn a-fd-hide" data-fd-hide>' + __( 'Hide this', 'stubli' ) + '</button></section>';
 	}
 	/* ── Closing the loop (0.73.0): a friend has joined by your invite, and the once-only notifications question ── */
@@ -2830,8 +2867,6 @@
 		} );
 	}
 	function bindFirstDay() {
-		var how = $( '[data-fd-how]' ); if ( how ) { how.addEventListener( 'click', function () { fd.how = ! fd.how; renderHome(); var d = $( '[data-fd-did]' ) || $( '[data-fd-how]' ); if ( d ) { d.focus(); } } ); }
-		var did = $( '[data-fd-did]' ); if ( did ) { did.addEventListener( 'click', function () { store.set( 'stubli-installed', '1' ); fd.how = false; renderHome(); } ); }
 		var hide = $( '[data-fd-hide]' ); if ( hide ) { hide.addEventListener( 'click', function () { B.firstDay = null; renderHome(); send( 'POST', 'firstday', {} ).catch( function () {} ); } ); }
 	}
 	function renderHome() {
@@ -5469,9 +5504,6 @@
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +
 				// Email starts ticked for a new Stubli (0.73.0), so nobody leaves setup without one reminder that works.
 				( '<label class="a-check"><span><strong>' + __( 'Email me my summary too', 'stubli' ) + '</strong><span class="muted small">' + __( 'At most one a day, and only when something is new.', 'stubli' ) + ( d.address ? ' ' + esc( _f( __( 'To %s.', 'stubli' ), d.address ) ) : '' ) + '</span></span><input type="checkbox" data-su-email' ) + ( d.email !== false ? ' checked' : '' ) + '></label>' +
-				( isStandalone() ? '' : ( '<p class="a-label">' + homeTitle() + '</p>' ) + ( plat().phone ? '<p class="a-help">' + howToAdd() + ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' :
-					// On a computer both phones are shown, each in words that hold for every browser on it.
-					'<p class="a-help">' + _f( __( 'Open %s on your phone, then:', 'stubli' ), '<strong>' + esc( appAddress() ) + '</strong>' ) + '</p><div class="a-su-hs"><section><strong>' + __( 'iPhone', 'stubli' ) + '</strong><p class="muted">' + _f( __( 'Open the browser\'s menu, then Share, then %s.', 'stubli' ), '<strong>' + __( 'Add to Home Screen', 'stubli' ) + '</strong>' ) + '</p></section><section><strong>' + __( 'Android', 'stubli' ) + '</strong><p class="muted">' + _f( __( 'Open the browser\'s menu, then choose %s or %s.', 'stubli' ), '<strong>' + __( 'Add to Home screen', 'stubli' ) + '</strong>', '<strong>' + __( 'Install app', 'stubli' ) + '</strong>' ) + '</p></section></div><p class="a-help">' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p>' ) ) +
 				( '<p class="a-label">' + __( 'Your site', 'stubli' ) + '</p>' ) +
 				( '<label class="a-check"><span><strong>' + __( 'Keep my site out of search engines', 'stubli' ) + '</strong><span class="muted small">' + __( 'Google and others won\'t list it. Friends still find you through Stubli.', 'stubli' ) + '</span></span><input type="checkbox" data-su-hidden' ) + ( d.hidden ? ' checked' : '' ) + '></label>' +
 				( '<label class="a-check"><span><strong>' + __( 'Ask AI crawlers to stay away', 'stubli' ) + '</strong><span class="muted small">' + __( 'A request that respectable bots honour.', 'stubli' ) + '</span></span><input type="checkbox" data-su-ai' ) + ( d.block_ai ? ' checked' : '' ) + '></label>' +
@@ -5489,7 +5521,7 @@
 					return '<button type="button" class="a-chip" role="radio" aria-checked="' + on + '" data-counts-pick="' + ( c[ 0 ] ? 1 : 0 ) + '">' + ( on ? icon( 'check', 16 ) : '' ) + c[ 1 ] + '</button>';
 				} ).join( '' ) + '</div>' +
 				'<p class="a-su-note">' + _f( __( 'Your first photo can wait. When you\'re ready, tap %s at the bottom.', 'stubli' ), icon( 'plus', 18 ) ) + '</p>' +
-				setupFoot( su.helperFail ? __( 'Open my feed anyway', 'stubli' ) : ( su.busy && su.helperBusy ? __( 'Adding Webmention…', 'stubli' ) : __( 'Open my feed', 'stubli' ) ) );
+				setupFoot( su.helperFail ? __( 'Open my feed anyway', 'stubli' ) : ( su.busy && su.helperBusy ? __( 'Adding Webmention…', 'stubli' ) : ( isStandalone() ? __( 'Open my feed', 'stubli' ) : __( 'Finish', 'stubli' ) ) ) );
 		}
 		root.innerHTML = setupHead() + '<main class="a-compose a-su" id="main">' + body + '</main>';
 		bindSetup();
@@ -5639,7 +5671,7 @@
 			}
 			next.addEventListener( 'click', function () {
 				var finish = function () {
-					setupSave( { digest: d.digest, digest_email: d.email !== false, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, counts: d.counts === true || d.counts === false ? d.counts : null, done: true } ).then( function () { su.helperFail = ''; B.setupDone = true; B.countsAsk = d.counts !== true && d.counts !== false; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = '#home'; } );
+					setupSave( { digest: d.digest, digest_email: d.email !== false, hidden: !! d.hidden, block_ai: !! d.block_ai, hello: !! su.hello, news: d.news === true, counts: d.counts === true || d.counts === false ? d.counts : null, done: true } ).then( function ( nd ) { su.helperFail = ''; if ( nd && nd.firstDay ) { B.firstDay = nd.firstDay; } B.setupDone = true; B.countsAsk = d.counts !== true && d.counts !== false; store.del( 'stubli-setup-later' ); feed.loaded = false; location.hash = isStandalone() ? '#home' : '#homescreen'; } );
 				};
 				if ( d.helper === 'active' || su.helperFail ) { return finish(); }
 				// Add the Webmention plugin (from WordPress.org) so comments can travel between sites.

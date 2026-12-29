@@ -7263,3 +7263,91 @@ msgstr ""
 #: assets/app/app.js
 msgid "Visitors see it on your page. The app stays Stubli green."
 msgstr ""
+
+#: assets/app/app.js
+msgid "Add page to"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Add to home screen"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Choose %s"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Choose %s or %s"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Finish"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Home screen"
+msgstr ""
+
+#: assets/app/app.js
+msgid "I've added it"
+msgstr ""
+
+#: assets/app/app.js
+msgid "It opens like an app, and it's how Stubli can tell this %s when a friend writes to you."
+msgstr ""
+
+#: assets/app/app.js
+msgid "It opens like an app, one tap away."
+msgstr ""
+
+#: assets/app/app.js
+msgid "It opens like any app. You can close this page."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Now open Stubli from your home screen"
+msgstr ""
+
+#: assets/app/app.js
+msgid "On your phone, open %s and sign in. Stubli shows you the rest there."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Open Safari's menu, next to the address"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Open the menu ≡"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Open your browser's menu"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Open your browser's menu ⋮"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Sign in there once more. After that, it opens like any app."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Stay in the browser for now"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Tap %s"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Tap %s, then %s if you see it"
+msgstr ""
+
+#: assets/app/app.js
+msgid "View More"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Tap %s, then %s"
+msgstr ""

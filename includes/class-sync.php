@@ -167,7 +167,7 @@ class Sync {
 					// A site that moves its feed is asked again the usual way, which checks where it leads.
 					'follow_redirects' => false,
 					/** This filter is documented in wp-includes/class-wp-http.php */
-					'useragent'        => apply_filters( 'http_headers_useragent', 'WordPress/' . get_bloginfo( 'version' ) . '; ' . get_bloginfo( 'url' ), $url ),
+					'useragent'        => apply_filters( 'http_headers_useragent', 'WordPress/' . get_bloginfo( 'version' ) . '; ' . get_bloginfo( 'url' ), $url ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter.
 					'verify'           => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
 				),
 			);
@@ -252,6 +252,7 @@ class Sync {
 
 		$now = current_time( 'mysql', true );
 		if ( is_wp_error( $feed ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- plugin tables.
 			$wpdb->update(
 				Install::follows_table(),
 				array(
@@ -305,9 +306,10 @@ class Sync {
 				continue;
 			}
 
-			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE follow_id = %d AND guid = %s", $table, $follow['id'], $guid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE follow_id = %d AND guid = %s", $table, $follow['id'], $guid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $exists ) {
 				// The owner may have edited the caption, descriptions or content note.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- plugin tables.
 				$wpdb->update(
 					$table,
 					array(
@@ -325,6 +327,7 @@ class Sync {
 				continue;
 			}
 
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- plugin tables.
 			$wpdb->insert(
 				$table,
 				array(
@@ -347,7 +350,7 @@ class Sync {
 		// deleted by its owner, so it leaves the reader too.
 		if ( $seen && null !== $oldest ) {
 			$marks = implode( ',', array_fill( 0, count( $seen ), '%s' ) );
-			$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE follow_id = %d AND published >= %s AND guid NOT IN ({$marks})", array_merge( array( $table, (int) $follow['id'], gmdate( 'Y-m-d H:i:s', $oldest ) ), $seen ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE follow_id = %d AND published >= %s AND guid NOT IN ({$marks})", array_merge( array( $table, (int) $follow['id'], gmdate( 'Y-m-d H:i:s', $oldest ) ), $seen ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		}
 
 		$wpdb->update(

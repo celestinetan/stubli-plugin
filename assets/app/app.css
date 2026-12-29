@@ -1495,3 +1495,17 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-counts-what dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 8px 0 10px; font-size: 14px; }
 .a-counts-what dt { color: var(--muted); }
 .a-counts-what dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* Put Stubli on your home screen (0.81.0): a corner of a phone's home screen with Stubli on it, then the steps. */
+.a-hs { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding-top: calc(28px + env(safe-area-inset-top)); }
+.a-hs-art { display: grid; grid-template-columns: repeat(4, 56px); justify-content: space-between; padding: 24px 24px 38px; margin: 0 0 20px; border-radius: 28px; background: var(--surface); }
+.a-hs-art > span { width: 56px; height: 56px; border-radius: 13px; background: var(--field); position: relative; }
+.a-hs-art .is-us { background: none; }
+.a-hs-art img { display: block; width: 56px; height: 56px; border-radius: 13px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.08); }
+.a-hs-art small { position: absolute; left: 50%; top: 61px; transform: translateX(-50%); font-size: 12px; line-height: 1; font-weight: 550; }
+.a-hs-steps { list-style: none; counter-reset: hs; margin: 16px 0 0; padding: 0; }
+.a-hs-steps li { counter-increment: hs; display: flex; align-items: center; gap: 14px; min-height: 52px; border-top: 1px solid var(--field); font-size: 17px; line-height: 1.35; }
+.a-hs-steps li:first-child { border-top: 0; }
+.a-hs-steps li::before { content: counter(hs); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--field); display: grid; place-items: center; font-size: 14px; font-weight: 650; }
+.a-hs .a-su-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 20px; box-shadow: none; }
+.a-hs-later { min-height: 44px; }
