@@ -555,7 +555,21 @@ function stubli_latest_photo() {
  * @return WP_Post[]
  */
 function stubli_latest_photos( $n = 3 ) {
-	$q = stubli_photos( 0, 1, max( 1, (int) $n ) );
+	// The newest by date, whatever order the site lists its posts in: a post kept at the top (sticky) isn't the latest.
+	$q = new WP_Query(
+		array(
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'has_password'        => false, // Behind its password (0.2.155).
+			'posts_per_page'      => max( 1, (int) $n ),
+			'no_found_rows'       => true,
+			'ignore_sticky_posts' => true,
+			'orderby'             => 'date',
+			'order'               => 'DESC',
+			'tax_query'           => stubli_photo_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			'meta_query'          => stubli_has_photos_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		)
+	);
 	return $q->posts;
 }
 

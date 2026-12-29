@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.86.0
+Stable tag: 0.86.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,11 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.86.1 =
+* App: a photo in a friend's post no longer shows as a strip over an empty box while it loads; the small picture from the grid shows until the large one has come.
+* App: the Latest box on a profile shows the newest post by date, writes "…" and other signs properly, and leaves out the grey square when a post has no photo.
+* App: no blank gap under a photo whose post has no words, and Journal, Guest book and Favourites wait with rows, not photo shapes.
+
 = 0.86.0 =
 * App: one design for every profile. Your Profile and your friends' profiles now look like the page visitors see: the cover on a card with the cards about you behind it, the Latest box, tabs with their names written out, and two photos across with the month and name under each.
 * App: the cards about someone are in the colour they chose for their page. Everything you tap stays Stubli green.
@@ -158,12 +163,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.80.1 =
 * App: renaming a collection is clearer. The second name is now "Short name for its tab", it's optional, and the line under it shows what the tab will say as you type. If something needs fixing, what you typed stays.
-
-= 0.80.0 =
-* Behind the scenes: Stubli checks the sites you follow several at a time instead of one after another, so a slow site no longer holds up the others or your daily summary. Pages and the app also ask your site's database far fewer questions, so they open faster on smaller hosts. Nothing looks different.
-
-= 0.79.0 =
-* Help make Stubli better, if you like: once a week, a few anonymous counts to stubli.app, such as your Stubli version and which parts you use. Never your posts, your people or your site's address. Off unless you say yes. New Stublis are asked at the end of setup; Stublis set up before are asked once on Home. Change it any time in You → Settings and more, where you can also see exactly what's sent.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

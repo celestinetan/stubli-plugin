@@ -718,6 +718,8 @@ class Page {
 			foreach ( $items as $k => $it ) {
 				$items[ $k ]['coll'] = $colls[ $it['id'] ] ?? '';
 			}
+			// Newest first, also when their site lists its posts in another order (0.86.1).
+			usort( $items, static fn( $a, $b ) => (int) strtotime( $b['date'] ) <=> (int) strtotime( $a['date'] ) );
 			return $items;
 		};
 		return array(
@@ -1199,7 +1201,7 @@ class Page {
 				'mine'     => $item ? Replies::count_for_item( $item ) : 0,
 				'link'     => $link,
 				'date'     => self::date( $p['date'] ?? '' ),
-				'label'    => mb_substr( sanitize_text_field( (string) ( $p['label'] ?? '' ) ), 0, 200 ),
+				'label'    => mb_substr( sanitize_text_field( html_entity_decode( (string) ( $p['label'] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ), 0, 200 ),
 				'note'     => mb_substr( sanitize_text_field( (string) ( $p['note'] ?? '' ) ), 0, 200 ),
 				'pinned'   => ! empty( $p['pinned'] ),
 				'friends'  => ! empty( $p['friends'] ),

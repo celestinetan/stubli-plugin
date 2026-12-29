@@ -1248,9 +1248,10 @@
 		if ( ! first ) { return ''; }
 		var row = function ( p, top ) {
 			var when = pageWhen( p.date );
-			return '<a class="a-fr-lrow" href="' + esc( p.href ) + '"' + ( p.out ? ' target="_blank" rel="noopener"' : '' ) + '>' + ( p.src ? '<img src="' + esc( p.src ) + '" alt="" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' : '<span class="a-fr-lthumb" aria-hidden="true"></span>' ) +
+			return '<a class="a-fr-lrow" href="' + esc( p.href ) + '"' + ( p.out ? ' target="_blank" rel="noopener"' : '' ) + '>' + ( p.src ? '<img src="' + esc( p.src ) + '" alt="" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' : '' ) + // No photo, no box: as on the page (0.86.1).
+				
 				'<span class="a-fr-ltext"><span class="muted small">' + esc( top ? _f( __( 'Latest · %s', 'stubli' ), when ) : when.charAt( 0 ).toUpperCase() + when.slice( 1 ) ) + '</span>' +
-				( p.label ? '<span>' + esc( p.label ) + ( p.coll ? ' <span class="muted">' + esc( _f( __( 'in %s', 'stubli' ), p.coll ) ) + '</span>' : '' ) + '</span>' : '' ) + '</span>' + icon( 'chev', 18 ) + '</a>';
+				( p.label ? '<span>' + esc( unent( p.label ) ) + ( p.coll ? ' <span class="muted">' + esc( _f( __( 'in %s', 'stubli' ), p.coll ) ) + '</span>' : '' ) + '</span>' : '' ) + '</span>' + icon( 'chev', 18 ) + '</a>';
 		};
 		return '<section class="a-fr-latest" data-latest aria-label="' + esc( __( 'Latest', 'stubli' ) ) + '">' + row( first, true ) +
 			( week.length ? '<button type="button" class="a-text-btn a-fr-week-b" data-fr-week aria-expanded="' + ( open ? 'true' : 'false' ) + '">' + __( 'This week', 'stubli' ) + icon( 'down', 16 ) + '</button>' +
@@ -3664,6 +3665,12 @@
 		} } );
 	}() );
 	document.addEventListener( 'error', imgIn, true );
+	// An entry's photo that can't be loaded gives way to its small one, not the browser's broken picture mark (0.86.1).
+	document.addEventListener( 'error', function ( e ) {
+		var i = e.target, u = i && i.tagName === 'IMG' && i.getAttribute( 'data-under' );
+		if ( ! u ) { return; }
+		i.removeAttribute( 'data-under' ); i.removeAttribute( 'srcset' ); i.removeAttribute( 'sizes' ); i.src = u;
+	}, true );
 	// A photo opened from a grid (0.74.0, iPhone audit) shows its small picture at once, in the room kept for it, until
 	// the large one has come; before, it started grey.
 	var gridPic = { h: '', src: '' };
@@ -3982,7 +3989,7 @@
 	// The same on You and a friend's page. Hidden from screen readers: the tile's link is named already.
 	function tileCap( iso, name ) {
 		var t = Date.parse( iso || '' ), when = t ? new Date( t ).toLocaleDateString( undefined, { month: 'short', year: 'numeric' } ) : '';
-		return '<span class="a-tile-cap" aria-hidden="true">' + ( when ? '<span class="muted">' + esc( when ) + '</span> · ' : '' ) + esc( name || __( 'A photo', 'stubli' ) ) + '</span>';
+		return '<span class="a-tile-cap" aria-hidden="true">' + ( when ? '<span class="muted">' + esc( when ) + '</span> · ' : '' ) + esc( unent( name ) || __( 'A photo', 'stubli' ) ) + '</span>';
 	}
 	// A post's title as WordPress made it from its caption when it was posted: the first eight words (Posts::create).
 	function capTitle( text ) {
@@ -4010,7 +4017,7 @@
 				'<span class="a-tile-pic">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '<span class="a-mine-paper" aria-hidden="true">' + ( e.title ? '<b>' + esc( e.title ) + '</b>' : '' ) + '<span>' + esc( e.excerpt || '' ) + '</span></span>' ) +
 				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</span>' + tileCap( p.date, e.title || __( 'Journal entry', 'stubli' ) ) + '</a></li>';
 		}
-		var alt = p.note || im.alt || p.label || gentle( p.date );
+		var alt = p.note || im.alt || unent( p.label ) || gentle( p.date );
 		return '<li><a href="' + frHref( p, fid ) + '"><span class="a-tile-pic"><img src="' + esc( src ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' +
 			( p.note ? '<span class="a-fr-note" aria-hidden="true">' + esc( p.note ) + '</span>' : '' ) +
 			tileMark( p.pinned, p.images.length > 1, !! im.video ) + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span>' + tileCap( p.date, p.label || im.alt ) + '</a></li>';
@@ -4026,7 +4033,8 @@
 		if ( ! t || ( ! t.d && ! t.why ) ) { if ( ! t || ! t.busy ) { frTabLoad( fid, k ); } return true; }
 		return false;
 	}
-	function frSkel() { return '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span><span class="a-tile-cap"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
+	// Journal, Guest book and Favourites have rows, not photos (0.86.1): their places are kept by rows.
+	function frSkel( key ) { return /^(journal|guestbook|favourites)$/.test( key || '' ) ? '<div class="a-fr-rows" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span><span class="a-tile-cap"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
 	// Their Latest box (0.69.0, and again since 0.86.0): theirs when their Stubli sends it, else the newest post Home has of
 	// them, so nothing below moves when theirs comes.
 	function frLatest( fid, d ) {
@@ -4140,7 +4148,7 @@
 				( fr.live ? frAway( key, null, d, name ) : '' );
 		}
 		var t = fr.tabs[ key ];
-		if ( ! t || ( ! t.d && ! t.why ) ) { if ( ! t || ! t.busy ) { frTabLoad( fid, key ); } return frSkel(); }
+		if ( ! t || ( ! t.d && ! t.why ) ) { if ( ! t || ! t.busy ) { frTabLoad( fid, key ); } return frSkel( key ); }
 		if ( t.why ) { return frAway( key, t, d, name ); }
 		var c = t.d, more = '';
 		if ( c.more ) { more = '<button type="button" class="a-btn quiet wide a-fr-moreb" data-fr-more' + ( t.busy ? ' disabled' : '' ) + '>' + ( t.busy ? __( 'Loading…', 'stubli' ) : __( 'Show more', 'stubli' ) ) + '</button>'; }
@@ -4247,11 +4255,22 @@
 		t.content.querySelectorAll( 'a[href]' ).forEach( function ( a ) { a.setAttribute( 'target', '_blank' ); a.setAttribute( 'rel', 'noopener nofollow' ); } );
 		return t.innerHTML;
 	}
+	// An entry's first photo shows its grid tile, already on the phone, until the large one has come whole (0.86.1): on a
+	// weak connection it showed a strip of itself over an empty box. Only when both are the same photo and shape.
+	function frUnder( html, tile ) {
+		if ( ! tile || ! html ) { return html || ''; }
+		var t = document.createElement( 'template' ); t.innerHTML = html;
+		var im = t.content.querySelector( 'img' ), base = function ( u ) { return String( u || '' ).replace( /[?#].*$/, '' ).replace( /(-\d+x\d+)?\.\w+$/, '' ); };
+		if ( ! im || base( im.getAttribute( 'src' ) ) !== base( tile ) ) { return html; }
+		im.style.background = 'url("' + tile.replace( /["\\\n]/g, encodeURIComponent ) + '") center / cover no-repeat';
+		im.setAttribute( 'data-under', tile );
+		return t.innerHTML;
+	}
 	function frPostShape( p, fid, d ) {
 		var id = p.kind === 'entry' ? 'j' + p.id : ( p.item ? p.item : 'p' + p.id );
 		if ( fr.shapes[ id ] ) { return fr.shapes[ id ]; }
 		var e = p.kind === 'entry' ? ( p.entry || p ) : null;
-		return ( fr.shapes[ id ] = e ? { id: id, follow: fid, author: frWho( d ), published: e.date || p.date, permalink: e.url || p.link || '', images: [], caption_html: ( e.title ? '<h2 class="a-fr-entry-h">' + esc( e.title ) + '</h2>' : '' ) + '<div class="a-fr-entry-text">' + frLinksOut( e.html ) + '</div>', content_note: '', audience: '', my_comments: 0, curl: e.url || p.link || '', rpost: e.id || p.id, entry: true } :
+		return ( fr.shapes[ id ] = e ? { id: id, follow: fid, author: frWho( d ), published: e.date || p.date, permalink: e.url || p.link || '', images: [], caption_html: ( e.title ? '<h2 class="a-fr-entry-h">' + esc( e.title ) + '</h2>' : '' ) + '<div class="a-fr-entry-text">' + frUnder( frLinksOut( e.html ), ( ( p.images || [] )[ 0 ] || {} ).tile ) + '</div>', content_note: '', audience: '', my_comments: 0, curl: e.url || p.link || '', rpost: e.id || p.id, entry: true } :
 			{ id: id, follow: fid, author: frWho( d ), published: p.date, permalink: p.link, image: ( p.images[ 0 ] || {} ).url || '', images: p.images.map( function ( im ) { return { url: im.url, alt: im.alt, video: im.video, type: im.type, tile: im.tile }; } ), caption_html: frLinksOut( p.caption ), content_note: p.note || '', audience: p.friends ? 'friends' : '', my_comments: p.mine || 0, curl: p.item ? '' : p.link, rpost: p.id } );
 	}
 	// A post or entry of theirs already asked for, by the address's last part (a Home id, p<post>, j<entry>).

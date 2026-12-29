@@ -2,6 +2,12 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.80.0 =
+* Behind the scenes: Stubli checks the sites you follow several at a time instead of one after another, so a slow site no longer holds up the others or your daily summary. Pages and the app also ask your site's database far fewer questions, so they open faster on smaller hosts. Nothing looks different.
+
+= 0.79.0 =
+* Help make Stubli better, if you like: once a week, a few anonymous counts to stubli.app, such as your Stubli version and which parts you use. Never your posts, your people or your site's address. Off unless you say yes. New Stublis are asked at the end of setup; Stublis set up before are asked once on Home. Change it any time in You → Settings and more, where you can also see exactly what's sent.
+
 = 0.78.0 =
 * App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.
 * App: People is lighter: no boxes, one green button, and each person's Write, Library and Unfollow are behind ⋯.

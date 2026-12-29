@@ -441,6 +441,9 @@ class Sync {
 	public static function safe_caption( $html ) {
 		$html = Posts::drop_code( $html );
 		$html = wp_kses( $html, array( 'a' => array( 'href' => true ), 'p' => array(), 'br' => array() ), array( 'http', 'https' ) );
+		// A photo's own block leaves empty paragraphs behind, which showed as a blank gap under the photo (0.86.1).
+		$html = preg_replace( '#<!--.*?-->#s', '', $html );
+		$html = preg_replace( '#<p>(?:\s|&nbsp;|<br\s*/?>)*</p>#', '', $html );
 		$html = trim( preg_replace( '#</p>\s*<p>#', '<br><br>', preg_replace( '#^<p>|</p>$#', '', trim( $html ) ) ) );
 		$html = str_replace( array( '<p>', '</p>' ), '', $html );
 		if ( Posts::visible_length( $html ) > self::MAX_CAPTION_LENGTH ) {
