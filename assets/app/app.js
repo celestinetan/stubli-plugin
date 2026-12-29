@@ -1308,13 +1308,17 @@
 			if ( location.hash === '#you' && me.coll === c ) { swap( '[data-you-grid]', '<div class="a-you-grid" data-you-grid><div data-you-line>' + youLine() + '</div>' + youGrid() + '</div>', bindYouGrid ); }
 		}, function () { o.loading = false; o.more = false; } );
 	}
-	// A journal entry filed in a collection: its photo, or a paper tile with its title and first lines. It opens in the journal editor.
+	// A journal entry filed in a collection, on paper. It opens in the journal editor.
 	// cap: with the line under it, in You's grid (0.69.0).
 	function entryTile( i, cap ) {
 		var label = _f( __( 'Journal entry: %s', 'stubli' ), i.title || i.words || '' );
-		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
+		if ( cap ) {
+			var pinned = youPinned( i.id );
+			return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label + ( pinned ? ', ' + __( 'Pinned', 'stubli' ) : '' ) ) + '"><span class="a-tile-pic">' + entryPaper( i.thumb, i.title, i.words ) + ( pinned ? tileMark( true, false, false, true ) : '' ) + '</span>' + tileCap( i.date, '', true ) + '</a>';
+		}
+		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' +
 			( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy">' : '<span class="a-mine-paper" aria-hidden="true">' + ( i.title ? '<b>' + esc( i.title ) + '</b>' : '' ) + '<span>' + esc( i.words || '' ) + '</span></span>' ) +
-			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + tileCap( i.date, i.title || __( 'Journal entry', 'stubli' ) ) : '' ) + '</a>';
+			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span></a>';
 	}
 	// An older post from a blog that was here before Stubli (0.85.0): its picture, with the page mark. It opens on your page.
 	function blogTile( i, cap ) {
@@ -3985,11 +3989,18 @@
 	}
 	// The line under each tile, as their page writes it under every tile of a grid (0.69.0, DESIGN.md §35): the month it
 	// was posted, as the page's short date ("Dec 2024"), then its name: a post's title (its caption's first eight words),
-	// else its first photo's description, else "A photo"; a journal entry's title, else "Journal entry". Never a count.
+	// else its first photo's description, else "A photo". A journal entry in a collection says "Journal" with the Journal
+	// tab's book instead (0.87.0): its title is on its paper. Never a count.
 	// The same on You and a friend's page. Hidden from screen readers: the tile's link is named already.
-	function tileCap( iso, name ) {
+	function tileCap( iso, name, entry ) {
 		var t = Date.parse( iso || '' ), when = t ? new Date( t ).toLocaleDateString( undefined, { month: 'short', year: 'numeric' } ) : '';
-		return '<span class="a-tile-cap" aria-hidden="true">' + ( when ? '<span class="muted">' + esc( when ) + '</span> · ' : '' ) + esc( unent( name ) || __( 'A photo', 'stubli' ) ) + '</span>';
+		return '<span class="a-tile-cap" aria-hidden="true">' + ( when ? '<span class="muted">' + esc( when ) + '</span> · ' : '' ) + ( entry ? icon( 'book', 15 ) + esc( __( 'Journal', 'stubli' ) ) : esc( unent( name ) || __( 'A photo', 'stubli' ) ) ) + '</span>';
+	}
+	// A journal entry in a collection is always paper, so it never passes for a photo (0.87.0): its photo inset with its
+	// title under it, or its title and first lines. The same as the page's stubli_entry_tile().
+	function entryPaper( src, title, words ) {
+		return '<span class="a-mine-paper' + ( src ? ' has-pic' : '' ) + '" aria-hidden="true">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '' ) +
+			( title ? '<b>' + esc( title ) + '</b>' : '' ) + ( src && title ? '' : '<span>' + esc( words || '' ) + '</span>' ) + '</span>';
 	}
 	// A post's title as WordPress made it from its caption when it was posted: the first eight words (Posts::create).
 	function capTitle( text ) {
@@ -4008,11 +4019,15 @@
 	// A post from one of their collections, as their page draws it: its tile, the count of photos or the play sign, the
 	// pin, the content note over a blurred tile, and Friends only. A journal entry filed there: its photo or a paper tile.
 	function frHref( p, fid ) { return '#friend/' + fid + '/' + ( p.kind === 'entry' ? 'j' + p.id : ( p.item ? p.item : 'p' + p.id ) ); }
-	function lvTile( p, fid ) {
+	// inJournal: in their Journal tab, where every tile is an entry, it keeps its whole photo and its title.
+	function lvTile( p, fid, inJournal ) {
 		var im = ( p.images && p.images[ 0 ] ) || {}, src = im.tile || im.url || '';
 		var pin = p.pinned ? tileMark( true ) : '';
 		if ( p.kind === 'entry' ) {
 			var e = p.entry || {};
+			if ( ! inJournal ) {
+				return '<li><a href="' + frHref( p, fid ) + '" class="a-fr-etile" aria-label="' + esc( _f( __( 'Journal entry: %s', 'stubli' ), e.title || e.excerpt || '' ) ) + '"><span class="a-tile-pic">' + entryPaper( src, e.title, e.excerpt ) + pin + '</span>' + tileCap( p.date, '', true ) + '</a></li>';
+			}
 			return '<li><a href="' + frHref( p, fid ) + '" class="a-fr-etile" aria-label="' + esc( _f( __( 'Journal entry: %s', 'stubli' ), e.title || e.excerpt || '' ) ) + '">' +
 				'<span class="a-tile-pic">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '<span class="a-mine-paper" aria-hidden="true">' + ( e.title ? '<b>' + esc( e.title ) + '</b>' : '' ) + '<span>' + esc( e.excerpt || '' ) + '</span></span>' ) +
 				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</span>' + tileCap( p.date, e.title || __( 'Journal entry', 'stubli' ) ) + '</a></li>';
@@ -4185,7 +4200,7 @@
 			// Each entry as the tile their Journal tab draws (0.69.0): its photo, or a paper tile with its title and first lines.
 			var jtile = function ( e ) {
 				var src = typeof e.tile === 'string' ? e.tile : frEntryImg( e.html );
-				return lvTile( { kind: 'entry', id: e.id, date: e.date, images: src ? [ { tile: src } ] : [], pinned: pins.indexOf( e.id ) > -1, entry: { title: e.title, excerpt: e.excerpt } }, fid );
+				return lvTile( { kind: 'entry', id: e.id, date: e.date, images: src ? [ { tile: src } ] : [], pinned: pins.indexOf( e.id ) > -1, entry: { title: e.title, excerpt: e.excerpt } }, fid, true );
 			};
 			return ( es.length ? '<p class="a-fr-jnav"><button type="button" class="a-text-btn" data-fr-jall="1">' + __( 'All entries', 'stubli' ) + '</button></p>' : '' ) +
 				( topics.length ? '<div class="a-lib-kinds a-fr-topics" role="group" aria-label="' + esc( __( 'Topics', 'stubli' ) ) + '"><button type="button" class="a-chip" data-fr-topic="0" aria-pressed="' + ( ! fr.topic ) + '">' + __( 'All', 'stubli' ) + '</button>' + topics.map( function ( x ) { return '<button type="button" class="a-chip" data-fr-topic="' + x.id + '" aria-pressed="' + ( fr.topic === x.id ) + '">' + esc( x.name ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
@@ -4299,9 +4314,10 @@
 		return '<p class="muted small a-fr-by">' + esc( _f( __( 'Followed by %s', 'stubli' ), by.length > 1 ? _f( __( '%s and %s', 'stubli' ), by[ 0 ], by[ 1 ] ) : by[ 0 ] ) ) + '</p>';
 	}
 	// The posts of the grid you tapped in, from the tapped one on (0.68.0): null when it wasn't tapped in their grid (Home's
-	// Open, What's new) or in their Journal, which opens one entry at a time.
+	// Open, What's new) or in their Journal, which opens one entry at a time. Photos scroll with photos, as in your own
+	// Posts (0.87.0, Celestine: "the journal is also mixed in"); an entry opens alone, wherever it was tapped.
 	function frRun( fid, iid, d, one ) {
-		if ( fr.photoBack !== '#friend/' + fid ) { return null; }
+		if ( fr.photoBack !== '#friend/' + fid || ( one && one.entry ) ) { return null; }
 		var tabs = fr.live ? frTabList() : null, key = tabs ? frTabNow( tabs ) : '', tab = tabs ? tabs.filter( function ( x ) { return x.key === key; } )[ 0 ] || {} : { cached: true };
 		var list;
 		if ( tab.cached ) { list = ( ( d && d.items ) || [] ).filter( function ( x ) { return frHas( x, fid ); } ); }
@@ -4310,7 +4326,7 @@
 		var at = -1;
 		list.forEach( function ( x, k ) { if ( at < 0 && ( x === one || String( x.id ) === iid ) ) { at = k; } } );
 		if ( at < 0 ) { return null; }
-		list = list.slice( at ); list[ 0 ] = one;
+		list = list.slice( at ).filter( function ( x ) { return ! x.entry; } ); list[ 0 ] = one;
 		return list;
 	}
 	function viewFriend( fid, iid ) {
@@ -6386,7 +6402,7 @@
 			'<div class="a-chips" role="radiogroup" aria-labelledby="a-jcol-h">' + chip( '', __( 'No, just the Journal', 'stubli' ) ) + cols.map( function ( c ) { return chip( c, c ); } ).join( '' ) + '</div>' +
 			( j.collection ? ( hasPhoto ? '<h2 class="a-caps" id="a-jtile-h" style="margin-top:14px">' + __( 'Its tile shows', 'stubli' ) + '</h2><div class="a-chips" role="radiogroup" aria-labelledby="a-jtile-h">' +
 				[ [ 'photo', __( 'The first photo', 'stubli' ) ], [ 'words', __( 'The words', 'stubli' ) ] ].map( function ( t ) { var on = ( j.tile === 'words' ? 'words' : 'photo' ) === t[ 0 ]; return '<button type="button" class="a-chip" role="radio" aria-checked="' + on + '" data-jtile="' + t[ 0 ] + '">' + ( on ? icon( 'check', 16 ) : '' ) + esc( t[ 1 ] ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
-				'<p class="a-help">' + _f( __( 'It stays in your Journal tab and also shows in %s on your page, as a tile with a small page sign.', 'stubli' ), esc( j.collection ) ) + '</p>' : '' );
+				'<p class="a-help">' + _f( __( 'It stays in your Journal tab and also shows in %s on your page, on paper, marked Journal.', 'stubli' ), esc( j.collection ) ) + '</p>' : '' );
 	}
 	function jPayload( j, draft ) {
 		var used = jUsed( j.html );

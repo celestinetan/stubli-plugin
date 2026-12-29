@@ -1194,7 +1194,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
    the posts one under the other, and the end of the list. */
 .a-head h1.a-posts-h { display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; min-width: 0; }
 .a-posts-h small { font-size: 12.5px; font-weight: 500; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.a-fr-one .a-item + .a-item { margin-top: 18px; }
+.a-fr-one .a-item + .a-item { margin-top: 44px; } /* Room between posts, so each stands alone (0.87.0; was 26px). */
 .a-posts-end { margin-top: 18px; }
 /* The conversation under a friend's post (audit item 1): a sheet over about three quarters of the screen, the
    comments scrolling inside it, the writing box at its bottom, lifted above the keyboard on an iPhone. */
@@ -1533,6 +1533,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-prof .a-fr-ltext { font-size: 14px; line-height: 1.35; }
 .a-prof .a-fr-week-b, .a-prof .a-fr-week-all { margin: -8px 0 0 60px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .a-prof .a-fr-week-all { margin-top: 0; }
+.a-prof .a-fr-lrow:not(:has(img)) ~ .a-fr-week-b { margin-left: 4px; } /* No photo beside the newest post: This week starts where its words do. */
 /* Folder tabs, joined to the panel under them. */
 .a-you-tabs { margin: 8px 0 0; }
 .a-prof .a-ctabs-row { gap: 3px; padding-top: 10px; }
@@ -1562,3 +1563,19 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 /* Waiting for rows, not photos (0.86.1): Journal, Guest book and Favourites. */
 .a-fr-rows { display: flex; flex-direction: column; gap: 8px; }
 .a-fr-rows span { height: 76px; border-radius: 12px; background: var(--bg); }
+
+/* ── Journal entries in a collection are paper (0.87.0): the photo inset, the title under it; "Journal" in the line below.
+   The same as .st-tile-paper.has-pic on the page. ── */
+.a-mine-paper.has-pic, .a-prof .has-cap .a-mine-paper.has-pic { gap: 10px; padding: 10px 10px 12px; }
+.a-mine-paper.has-pic > img { display: block; flex: 1; width: 100%; min-height: 0; object-fit: cover; border-radius: 4px; }
+.a-mine-paper.has-pic > b { -webkit-line-clamp: 2; }
+.a-mine-paper.has-pic > span { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-mask-image: none; mask-image: none; -webkit-line-clamp: 2; }
+.has-cap.is-landscape .a-mine-paper.has-pic { flex-direction: row; align-items: center; padding: 10px; }
+.has-cap.is-landscape .a-mine-paper.has-pic > img { flex: 0 0 44%; width: 44%; height: 100%; }
+.has-cap.is-landscape .a-mine-paper.has-pic > b { flex: 1; min-width: 0; font-size: 14px; -webkit-line-clamp: 4; }
+.has-cap.is-landscape .a-mine-paper.has-pic > span { flex: 1; min-width: 0; -webkit-line-clamp: 4; }
+.a-tile-cap svg { display: inline-block; vertical-align: -2.5px; margin-right: 4px; }
+.a-tile-pic > .a-mine-paper + .a-tile-mark.a-fr-pin { top: auto; right: 8px; bottom: 8px; color: var(--muted); filter: none; } /* On plain paper a white pin can't be seen. */
+.a-tile-pic > .a-mine-paper.has-pic + .a-tile-mark.a-fr-pin { top: 16px; right: 16px; bottom: auto; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.has-cap.is-landscape .a-tile-pic > .a-mine-paper.has-pic + .a-tile-mark.a-fr-pin { right: auto; left: 16px; }
+@media (max-width: 345px) { .a-tile-cap svg { display: none; } } /* The word Journal whole on the smallest phones. */

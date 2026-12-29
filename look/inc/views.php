@@ -454,34 +454,45 @@ function stubli_grid( WP_Query $q ) {
 }
 
 /**
- * A journal entry filed into a collection, as a tile the same size as the
- * photos around it: its first photo with a page sign, or a paper tile with
- * its title and first lines (DESIGN §11.5).
+ * A journal entry as a tile the same size as the photos around it. In a collection it is always paper, so it never
+ * passes for a photo (0.2.165): its photo inset with its title under it, or its title and first lines, and "Journal"
+ * with the Journal tab's book in the line below. In the Journal tab, where every tile is an entry, it keeps its whole
+ * photo and its title. Opens the entry's own page. The app draws the same (entryPaper() in app.js).
  *
- * @param WP_Post $post Entry.
- * @param string  $size Image size for photo tiles.
+ * @param WP_Post $post       Entry.
+ * @param string  $size       Image size for photo tiles.
+ * @param bool    $in_journal Drawn in the Journal tab.
  */
-function stubli_entry_tile( $post, $size ) {
+function stubli_entry_tile( $post, $size, $in_journal = false ) {
 	$photo = \Stubli\Journal::tile_photo( $post->ID );
 	$title = stubli_entry_title( $post );
-	$badge = '<span class="st-badge st-badge-page">' . stubli_icon( 'page', 14 ) . '<span class="screen-reader-text">' . esc_html__( 'Journal entry', 'stubli' ) . '</span></span>';
+	$paper = ! $photo || ! $in_journal;
 	echo '<li><a class="st-tile st-tile-entry" href="' . esc_url( get_permalink( $post ) ) . '">';
+	echo '<span class="st-tile-photo' . ( $paper ? ' st-tile-paper' : '' ) . ( $paper && $photo ? ' has-pic' : '' ) . '">';
 	if ( $photo ) {
-		echo '<span class="st-tile-photo">';
 		echo wp_kses( wp_get_attachment_image( $photo, $size, false, array( 'alt' => (string) get_post_meta( $photo, '_wp_attachment_image_alt', true ), 'loading' => 'lazy', 'sizes' => '(min-width: 1280px) 240px, (min-width: 768px) 30vw, 46vw' ) ), stubli_allowed_html() );
-	} else {
-		echo '<span class="st-tile-photo st-tile-paper">';
+	}
+	if ( $paper ) {
 		if ( '' !== $title ) {
 			echo '<span class="st-paper-h">' . esc_html( $title ) . '</span>';
 		}
-		echo '<span class="st-paper-b">' . esc_html( \Stubli\Journal::opening( $post, 45 ) ) . '</span>';
+		if ( ! $photo || '' === $title ) {
+			echo '<span class="st-paper-b">' . esc_html( \Stubli\Journal::opening( $post, 45 ) ) . '</span>';
+		}
 	}
 	if ( ! empty( $post->stubli_pinned ) ) {
 		echo wp_kses( '<span class="st-badge st-badge-pin">' . stubli_icon( 'pin', 14 ) . '<span class="screen-reader-text">' . esc_html__( 'Pinned', 'stubli' ) . '</span></span>', stubli_allowed_html() );
 	}
-	echo wp_kses( $badge, stubli_allowed_html() );
-	echo '</span><span class="st-tile-caption"><span class="st-muted">' . esc_html( stubli_short_date( $post ) ) . '</span> · ' . esc_html( '' !== $title ? $title : __( 'Journal entry', 'stubli' ) ) . '</span>';
-	echo '</a></li>';
+	if ( $in_journal ) {
+		echo wp_kses( '<span class="st-badge st-badge-page">' . stubli_icon( 'page', 14 ) . '<span class="screen-reader-text">' . esc_html__( 'Journal entry', 'stubli' ) . '</span></span>', stubli_allowed_html() );
+	}
+	echo '</span><span class="st-tile-caption"><span class="st-muted">' . esc_html( stubli_short_date( $post ) ) . '</span> · ';
+	if ( $in_journal ) {
+		echo esc_html( '' !== $title ? $title : __( 'Journal entry', 'stubli' ) );
+	} else {
+		echo wp_kses( stubli_icon( 'book', 15 ), stubli_allowed_html() ) . esc_html__( 'Journal', 'stubli' );
+	}
+	echo '</span></a></li>';
 }
 
 /**
@@ -978,7 +989,7 @@ function stubli_view_journal() {
 		echo '<ul class="st-grid st-journal-grid" role="list">';
 		foreach ( $posts as $entry ) {
 			if ( ! $topic || \Stubli\Journal::topic_of( $entry->ID ) === $topic ) {
-				stubli_entry_tile( $entry, 'stubli-tile' );
+				stubli_entry_tile( $entry, 'stubli-tile', true );
 			}
 		}
 		echo '</ul>';

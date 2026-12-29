@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.86.1
+Stable tag: 0.87.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,11 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.87.0 =
+* Journal entries in a collection no longer look like photos. Each one is a sheet of paper: its photo with the title under it, or its title and first lines, and the word Journal below. The same on your page and in the app.
+* App: tap a photo on a friend's profile and you scroll through photos only, as on your own. Tap a journal entry and it opens by itself.
+* App: more space between posts, and "This week" in the Latest box lines up when the newest post has no photo.
 
 = 0.86.1 =
 * App: a photo in a friend's post no longer shows as a strip over an empty box while it loads; the small picture from the grid shows until the large one has come.

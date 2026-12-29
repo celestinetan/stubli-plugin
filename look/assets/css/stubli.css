@@ -182,6 +182,7 @@ p { margin: 0 0 .75em; }
 .st-latest-row:hover, .st-site-row:hover, .st-link-row:hover { background: var(--st-surface); }
 /* Phones: "and 4 more this week" opens the This week panel (2 Nov). */
 .st-latest-more { margin: -6px 0 0; padding: 0 14px 10px 66px; font-size: 13px; }
+.st-latest-rows:not(:has(.st-latest-row:first-of-type .st-latest-img)) ~ .st-latest-more { padding-left: 10px; }
 .st-latest-more a { display: inline-block; padding: 6px 0; color: var(--st-ink); font-weight: 600; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .st-week {
 	position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 80vh; max-height: 80dvh;
@@ -302,6 +303,17 @@ p { margin: 0 0 .75em; }
 .st-grid.is-landscape .st-paper-b { font-size: 13px; }
 .st-tile:hover .st-tile-paper { background: color-mix(in srgb, var(--st-bg) 70%, var(--st-field)); }
 .st-badge.st-badge-page { top: auto; bottom: 8px; }
+/* An entry with a photo is paper too (0.2.165): the photo inset, the title under it. The same as .a-mine-paper.has-pic in the app. */
+.st-tile-paper.has-pic { gap: 10px; padding: 10px 10px 12px; }
+.st-tile-paper.has-pic img { display: block; flex: 1; width: 100%; height: auto; min-height: 0; border-radius: 4px; }
+.st-tile-paper.has-pic .st-paper-h { -webkit-line-clamp: 2; }
+.st-tile-paper.has-pic .st-paper-b { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-mask-image: none; mask-image: none; -webkit-line-clamp: 2; }
+.st-grid.is-landscape .st-tile-paper.has-pic { flex-direction: row; align-items: center; padding: 10px; }
+.st-grid.is-landscape .st-tile-paper.has-pic img { flex: 0 0 44%; width: 44%; height: 100%; }
+.st-grid.is-landscape .st-tile-paper.has-pic .st-paper-h { flex: 1; min-width: 0; font-size: 14px; -webkit-line-clamp: 4; }
+.st-grid.is-landscape .st-tile-paper.has-pic .st-paper-b { flex: 1; min-width: 0; -webkit-line-clamp: 4; }
+.st-tile-caption svg { display: inline-block; vertical-align: -2.5px; margin-right: 4px; }
+@media (max-width: 345px) { .st-tile-caption svg { display: none; } } /* The word Journal whole on the smallest phones. */
 .st-more { text-align: center; margin: 20px 0 0; }
 .st-more a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-weight: 600; }
 
@@ -1079,6 +1091,7 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 
 .st-journal-topics { flex-wrap: wrap; margin: 0 0 14px; }
 .st-tile-paper .st-badge-pin { top: auto; bottom: 8px; left: 8px; right: auto; }
+.st-tile-paper.has-pic .st-badge-pin { top: 16px; bottom: auto; left: 16px; }
 .st-links .st-fav-tile .st-fav-sub { margin: -4px 6px 6px; }
 /* Library pop-up (0.2.129): tiles are buttons; tapping one opens the thing's card. */
 .st-lib-book { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; }
