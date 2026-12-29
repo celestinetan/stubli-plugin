@@ -439,6 +439,18 @@ p { margin: 0 0 .75em; }
 }
 .st-remote input:focus, .st-gs-me-form input[type="text"]:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
 .st-remote .st-button { justify-self: start; margin-top: 10px; }
+/* WordPress's own form on a post or page with a password (0.2.155), dressed like Stubli's other forms. */
+.post-password-form { margin: 0 0 24px; }
+.post-password-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.post-password-form input[type="password"] {
+	width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid var(--st-field); border-radius: 12px;
+	background: var(--st-bg); color: var(--st-ink); font: 400 16px var(--st-sans);
+}
+.post-password-form input[type="password"]:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
+.post-password-form input[type="submit"] {
+	display: inline-flex; min-height: 44px; margin-top: 16px; padding: 0 22px; border: 0; border-radius: 999px;
+	background: var(--st-accent); color: var(--st-accent-ink); font: 600 15px var(--st-sans); cursor: pointer;
+}
 .st-error { color: var(--st-ink); background: var(--st-field); padding: 8px 12px; border-radius: 10px; font-size: 14px; margin: 4px 0 0; }
 .st-no-stubli { display: block; }
 .st-no-stubli h2 { margin-top: 0; }

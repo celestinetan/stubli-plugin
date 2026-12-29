@@ -503,7 +503,8 @@ class Setup {
 			// The summary by email starts ticked for a new Stubli (0.73.0, Celestine 20 Dec); a choice made before stays.
 			'email'     => (bool) get_option( 'stubli_digest_email', 1 ),
 			'address'   => (string) get_option( 'admin_email' ),
-			'hidden'    => ! get_option( 'blog_public', 1 ) || ! get_option( 'stubli_setup_done' ),
+			// Starts ticked for a new Stubli. A site with its own posts or pages keeps the setting it has (0.81.1, Celestine 29 Dec).
+			'hidden'    => ! get_option( 'blog_public', 1 ) || ( ! get_option( 'stubli_setup_done' ) && ! self::had_a_life() ),
 			'block_ai'  => (bool) get_option( 'stubli_block_ai', 1 ),
 			'hello'     => (bool) get_option( 'stubli_hello' ),
 			'seasonal'  => Seasonal::on(),
@@ -526,6 +527,48 @@ class Setup {
 				Follows::all()
 			),
 		);
+	}
+
+	/**
+	 * Whether this site was already in use before Stubli: a published post of its own, or a page made or changed after
+	 * the site's first day. WordPress's sample post and page, the pages a host puts on a new site and Stubli's guest
+	 * book don't count.
+	 *
+	 * @return bool
+	 */
+	public static function had_a_life() {
+		global $wpdb;
+		$posts = get_posts(
+			array(
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'numberposts' => 5,
+			)
+		);
+		foreach ( $posts as $p ) {
+			if ( ! Sync::is_sample_post( (string) $p->guid, (string) $p->post_content ) ) {
+				return true;
+			}
+		}
+		$pages = get_posts(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'numberposts' => 100,
+				'exclude'     => array( Guestbook::page_id() ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- one page.
+			)
+		);
+		if ( ! $pages ) {
+			return false;
+		}
+		$first = (string) $wpdb->get_var( "SELECT MIN(post_date_gmt) FROM {$wpdb->posts} WHERE post_date_gmt > '1970-01-02'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the site's first day, read once in setup.
+		$day   = strtotime( $first . ' UTC' ) + DAY_IN_SECONDS;
+		foreach ( $pages as $p ) {
+			if ( 'sample-page' !== $p->post_name && strtotime( $p->post_modified_gmt . ' UTC' ) > $day ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

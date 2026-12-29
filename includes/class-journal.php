@@ -480,6 +480,7 @@ class Journal {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => $include_private ? array( 'publish', 'private' ) : array( 'publish' ),
+				'has_password'   => $include_private ? null : false, // For visitors, behind its password (0.81.1).
 				'posts_per_page' => 2000,
 				'no_found_rows'  => true,
 				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -935,6 +936,7 @@ class Journal {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => $include_private ? array( 'publish', 'private' ) : array( 'publish' ),
+				'has_password'   => $include_private ? null : false, // For visitors, behind its password (0.81.1).
 				'posts_per_page' => 20,
 				'paged'          => max( 1, (int) $page ),
 				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query

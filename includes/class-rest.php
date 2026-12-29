@@ -175,10 +175,16 @@ class Rest {
 			WP_REST_Server::READABLE,
 			static function ( WP_REST_Request $r ) {
 				$post = get_post( (int) $r['id'] );
-				if ( ! $post || 'publish' !== $post->post_status || ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+				// A friend's key opens the conversation under friends-only posts too, as on the page and in the comment feed (0.81.1).
+				$friend = $post && 'post' === $post->post_type && Friends::is_friends_post( $post ) && '' !== Friends::viewer();
+				if ( ! $post || ( 'publish' !== $post->post_status && ! $friend ) || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || post_password_required( $post ) ) {
 					return new WP_Error( 'stubli_not_found', __( 'Post not found.', 'stubli' ), array( 'status' => 404 ) );
 				}
-				return rest_ensure_response( Moderation::for_post( $post->ID ) );
+				$res = rest_ensure_response( Moderation::for_post( $post->ID ) );
+				if ( $friend ) {
+					$res->header( 'Cache-Control', 'no-store, private' );
+				}
+				return $res;
 			},
 			true,
 			$id

@@ -219,6 +219,7 @@ class Page {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'posts_per_page' => 500,
 				'fields'         => 'ids',
 				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -876,7 +877,7 @@ class Page {
 	 * GET friend/<id>/comments: the conversation under one of their posts, as their page shows it (their site's public
 	 * GET posts/<id>/comments, asked with your friend key), and the comments you wrote on it. A post Home keeps is named
 	 * by Home's id (item); any other by its number on their site (post) and its address (url). Their post's number comes
-	 * from its feed id (WordPress writes ?p=<id>) when only Home's id is known. why: '' (all there), unknown (their post's number can't be told), unreachable. Nothing is stored.
+	 * from its feed id (WordPress writes ?p=<id>) when only Home's id is known, or else from their site (post_number()). why: '' (all there), unknown (their post's number can't be told), unreachable. Nothing is stored.
 	 *
 	 * @param int    $id   Follow ID.
 	 * @param int    $item Home's id of the post, or 0.
@@ -922,6 +923,9 @@ class Page {
 		}
 		if ( Demo::on() && Demo::person( $site ) ) {
 			return array_merge( $out, array( 'ok' => true ) );
+		}
+		if ( ! $post ) {
+			$post = self::post_number( $f, $url );
 		}
 		if ( ! $post ) {
 			return array_merge( $out, array( 'why' => 'unknown' ) );
@@ -988,6 +992,60 @@ class Page {
 			// Yours that don't show there (yet): they wait for their OK, or their site hasn't heard back.
 			'mine'     => array_values( $mine ),
 		);
+	}
+
+	/**
+	 * A post's number on their site, from its address (0.81.1): a post made in the app on a site with tidy addresses has
+	 * a tidy feed id too, without the number. WordPress names the number in the page's Link header; where a cache or a
+	 * plugin drops that header, its public list of posts is asked by the address's last part. Works with every Stubli
+	 * version on their side. A number never changes, so it is remembered for a month.
+	 *
+	 * @param array  $f   Follow row.
+	 * @param string $url The post's address, on their site.
+	 * @return int 0 when it can't be told.
+	 */
+	private static function post_number( array $f, $url ) {
+		$key = 'stubli_pn_' . md5( $url );
+		$id  = (int) get_transient( $key );
+		if ( $id ) {
+			return $id;
+		}
+		$args = array(
+			'timeout'     => 10,
+			'redirection' => 2,
+		);
+		// With your friend key, so a friends-only post answers too.
+		$res = wp_safe_remote_head( add_query_arg( self::keyed( $f ), $url ), $args );
+		if ( ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res ) ) {
+			$link = implode( ', ', (array) wp_remote_retrieve_header( $res, 'link' ) );
+			if ( preg_match( '#/wp/v2/posts/(\d+)>#', rawurldecode( $link ), $m ) || preg_match( '#[?&]p=(\d+)>;\s*rel="?shortlink#', $link, $m ) ) {
+				$id = (int) $m[1];
+			}
+		}
+		$slug = basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		if ( ! $id && '' !== $slug ) {
+			$res  = wp_safe_remote_get(
+				add_query_arg(
+					array(
+						'rest_route' => rawurlencode( '/wp/v2/posts' ),
+						'slug'       => $slug,
+						'_fields'    => 'id,link',
+					),
+					trailingslashit( (string) $f['site_url'] )
+				),
+				$args
+			);
+			$list = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
+			foreach ( is_array( $list ) ? $list : array() as $p ) {
+				if ( is_array( $p ) && untrailingslashit( (string) ( $p['link'] ?? '' ) ) === untrailingslashit( $url ) ) {
+					$id = (int) ( $p['id'] ?? 0 );
+				}
+			}
+		}
+		if ( $id > 0 ) {
+			set_transient( $key, $id, MONTH_IN_SECONDS );
+		}
+		return max( 0, $id );
 	}
 
 	/**

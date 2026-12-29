@@ -229,6 +229,7 @@ function stubli_collections() {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
+				'has_password'   => false, // Behind its password (0.2.155).
 				'cat'            => $term->term_id,
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
@@ -281,6 +282,7 @@ function stubli_collection_counts( $terms ) {
 		array(
 			'post_type'              => 'post',
 			'post_status'            => 'publish',
+			'has_password'           => false, // Behind its password (0.2.155).
 			'posts_per_page'         => -1,
 			'fields'                 => 'ids',
 			'no_found_rows'          => true,
@@ -337,6 +339,7 @@ function stubli_has_all() {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Behind its password (0.2.155).
 			'cat'            => (int) $def->term_id,
 			'posts_per_page' => 1,
 			'fields'         => 'ids',
@@ -434,6 +437,7 @@ function stubli_photos( $cat = 0, $paged = 1, $per = -1 ) {
 	$args = array(
 		'post_type'      => 'post',
 		'post_status'    => 'publish',
+		'has_password'   => false, // Behind its password (0.2.155).
 		'posts_per_page' => $per > 0 ? $per : -1,
 		'no_found_rows'  => true,
 		'tax_query'      => stubli_photo_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -450,6 +454,7 @@ function stubli_photos( $cat = 0, $paged = 1, $per = -1 ) {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
+				'has_password'   => false, // Behind its password (0.2.155).
 				'post__in'       => $ids ? $ids : array( 0 ),
 				'orderby'        => 'post__in',
 				'posts_per_page' => -1,
@@ -469,6 +474,7 @@ function stubli_photos( $cat = 0, $paged = 1, $per = -1 ) {
 			'post__in'       => $pins,
 			'orderby'        => 'post__in',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Behind its password (0.2.155).
 			'posts_per_page' => count( $pins ),
 		)
 	);
@@ -500,6 +506,7 @@ function stubli_hand_ids( $cat ) {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Behind its password (0.2.155).
 			'cat'            => (int) $cat,
 			'posts_per_page' => 500,
 			'fields'         => 'ids',
@@ -524,7 +531,7 @@ function stubli_pins( $cat ) {
 	$keep = array();
 	foreach ( (array) ( $all[ $cat ] ?? array() ) as $id ) {
 		$p = get_post( (int) $id );
-		if ( $p && 'publish' === $p->post_status && has_category( (int) $cat, $p ) ) {
+		if ( $p && 'publish' === $p->post_status && '' === $p->post_password && has_category( (int) $cat, $p ) ) {
 			$keep[] = (int) $id;
 		}
 	}
@@ -564,6 +571,7 @@ function stubli_latest_more( $first ) {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Behind its password (0.2.155).
 			'posts_per_page' => 50,
 			'no_found_rows'  => true,
 			'post__not_in'   => array( (int) $first->ID ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- one post.

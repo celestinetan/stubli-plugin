@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.81.0
+Stable tag: 0.81.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,11 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.81.1 =
+* A post with a password stays private with Stubli's look on: only its title and the password box show until the password is given, and it's left out of your page, your journal, your feed's photos and what friends' apps see. Please update if you have such posts.
+* Setup no longer hides an existing blog from search engines. A site with its own posts or pages keeps the setting it has; a new Stubli still starts hidden.
+* App: comments under a friend's post now show for sites with readable addresses, which is most of them.
 
 = 0.81.0 =
 * App: putting Stubli on your home screen is now a step of its own, right after setup: one picture and the steps for the phone in your hand. On Android, browsers that allow it show one button instead.

@@ -148,6 +148,7 @@ class Posts {
 			array(
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
+				'has_password'   => false, // Behind its password (0.81.1).
 				'posts_per_page' => (int) $n,
 				'no_found_rows'  => true,
 				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -987,6 +988,9 @@ class Posts {
 	 */
 	public static function rss_item_extras() {
 		$post_id = get_the_ID();
+		if ( post_password_required( $post_id ) ) {
+			return; // WordPress keeps the words back; the photos stay back too (0.81.1).
+		}
 		foreach ( self::photo_ids( $post_id ) as $id ) {
 			$src = wp_get_attachment_image_src( $id, 'large' );
 			if ( ! $src ) {

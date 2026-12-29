@@ -637,6 +637,16 @@ function stubli_view_single() {
 		stubli_view_notfound();
 		return;
 	}
+	// A post with a password stays behind it, as on any WordPress site (0.2.155): its title and WordPress's own
+	// form, no photos, words or comments until the password is given.
+	if ( post_password_required( $post ) ) {
+		stubli_topbar_home();
+		echo '<main class="st-main st-narrow st-prose" id="main">';
+		echo '<h1 class="st-h1">' . esc_html( '' !== trim( $post->post_title ) ? wp_strip_all_tags( $post->post_title ) : get_the_date( 'j F Y', $post ) ) . '</h1>';
+		stubli_the_content( $post );
+		echo '</main>';
+		return;
+	}
 	if ( has_post_format( 'status', $post ) ) {
 		stubli_topbar( home_url( '/journal/' ), __( 'Journal', 'stubli' ) );
 		echo '<main class="st-main st-reading" id="main"><article class="st-entry is-full">';
@@ -716,9 +726,14 @@ function stubli_view_single() {
 		$prev = false !== $at && $at > 0 ? get_post( $hand[ $at - 1 ] ) : null;
 		$next = false !== $at && isset( $hand[ $at + 1 ] ) ? get_post( $hand[ $at + 1 ] ) : null;
 	} else {
-		// Newest first, like the grid: Previous is the newer one, Next the older one.
+		// Newest first, like the grid: Previous is the newer one, Next the older one. Posts with a password are left out.
+		$open = static fn( $where ) => $where . " AND p.post_password = ''";
+		add_filter( 'get_previous_post_where', $open );
+		add_filter( 'get_next_post_where', $open );
 		$prev = $coll ? get_adjacent_post( true, '', false, 'category' ) : get_adjacent_post( false, '', false );
 		$next = $coll ? get_adjacent_post( true, '', true, 'category' ) : get_adjacent_post( false, '', true );
+		remove_filter( 'get_previous_post_where', $open );
+		remove_filter( 'get_next_post_where', $open );
 	}
 	$card = static function ( $p, $is_next ) use ( $coll ) {
 		if ( ! $p || has_post_format( 'status', $p ) ) {
@@ -785,6 +800,9 @@ function stubli_entry_meta( $post ) {
  * @return string
  */
 function stubli_entry_html( $post ) {
+	if ( post_password_required( $post ) ) {
+		return '';
+	}
 	$html = stubli_video_boxes( wpautop( $post->post_content ) );
 	// Screen readers hear which checklist items are ticked.
 	$html = preg_replace( '#<li data-checked="true">#', '<li data-checked="true"><span class="screen-reader-text">' . esc_html__( 'Done:', 'stubli' ) . ' </span>', $html );
@@ -801,6 +819,9 @@ function stubli_entry_html( $post ) {
  * @return string HTML.
  */
 function stubli_post_html( $post ) {
+	if ( post_password_required( $post ) ) {
+		return '';
+	}
 	$html = wp_kses_post( wpautop( $post->post_content ) );
 	$html = stubli_video_boxes( $html );
 	return stubli_shortcodes( $html );
@@ -902,6 +923,7 @@ function stubli_view_journal() {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Behind its password (0.2.155).
 			'posts_per_page' => 500,
 			'no_found_rows'  => true,
 			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -1546,6 +1568,9 @@ function stubli_view_invite() {
  */
 function stubli_the_content( $page ) {
 	if ( (int) get_the_ID() !== (int) $page->ID ) {
+		if ( post_password_required( $page ) ) {
+			return;
+		}
 		// Not the main page of this request: escape it like any post content.
 		echo wp_kses_post( apply_filters( 'the_content', $page->post_content ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter.
 		return;
