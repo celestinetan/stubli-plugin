@@ -170,7 +170,7 @@ class Mine {
 				$items[] = array(
 					'id'      => (int) $p->ID,
 					'kind'    => 'entry',
-					'thumb'   => $tp ? (string) wp_get_attachment_image_url( $tp, 'medium' ) : '',
+					'thumb'   => $tp ? (string) wp_get_attachment_image_url( $tp, 'medium_large' ) : '',
 					'count'   => 0,
 					'missing' => 0,
 					'note'    => false,
@@ -235,7 +235,76 @@ class Mine {
 			// Every collection with posts, in your page's order, so You shows all its tabs even before
 			// older posts have loaded (0.45.18; Celestine 8 Nov: tabs were missing in the app).
 			'colls'   => 1 === max( 1, (int) $page ) && '' === $coll ? array_values( array_filter( array_column( Arrange::collections(), 'name' ), static fn( $n ) => __( 'All', 'stubli' ) !== $n ) ) : null,
+			// Your Profile is drawn like your page (0.86.0): its Latest box, and All only when something shows nowhere else.
+			'latest'  => 1 === max( 1, (int) $page ) && '' === $coll ? self::latest() : null,
+			'all'     => 1 === max( 1, (int) $page ) && '' === $coll ? self::needs_all() : null,
 		);
+	}
+
+	/**
+	 * The page's Latest box, for your own Profile: the newest public post and the rest of this week's.
+	 *
+	 * @return array { items[], week[], week_more }
+	 */
+	private static function latest() {
+		$out = Page::latest();
+		foreach ( array( 'items', 'week' ) as $part ) {
+			$out[ $part ] = array_map(
+				static function ( $d ) {
+					// An older post from before Stubli opens on the page, never in the app's editor (0.85.0).
+					$blog = 'entry' !== $d['kind'] && ! in_array( get_post_format( $d['id'] ), array( 'image', 'gallery' ), true );
+					return array(
+						'id'    => $d['id'],
+						'kind'  => $blog ? 'blog' : $d['kind'],
+						'url'   => $d['link'],
+						'date'  => $d['date'],
+						'label' => $d['label'],
+						'note'  => $d['note'],
+						'coll'  => $d['coll'],
+						'thumb' => $d['images'] ? $d['images'][0]['tile'] : '',
+					);
+				},
+				'items' === $part ? array_slice( $out[ $part ], 0, 1 ) : $out[ $part ]
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether your Profile has an All tab: as on the page (posts without a collection, or more collections than tabs),
+	 * and also when a friends only post would otherwise show nowhere.
+	 *
+	 * @return bool
+	 */
+	private static function needs_all() {
+		$shown = array_slice( array_column( Arrange::collections(), 'id' ), 0, 5 );
+		if ( ! $shown || ( function_exists( 'stubli_has_all' ) && stubli_has_all() ) ) {
+			return true;
+		}
+		$tax   = Posts::tile_tax();
+		$tax   = array(
+			'relation' => 'AND',
+			$tax,
+			array(
+				'taxonomy'         => 'category',
+				'field'            => 'term_id',
+				'terms'            => array_map( 'intval', $shown ),
+				'operator'         => 'NOT IN',
+				'include_children' => false,
+			),
+		);
+		$q = new \WP_Query(
+			array(
+				'post_type'      => 'post',
+				'post_status'    => array( 'publish', 'private' ),
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'tax_query'      => $tax, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				'meta_query'     => Posts::tile_meta(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			)
+		);
+		return (bool) $q->posts;
 	}
 
 	/**

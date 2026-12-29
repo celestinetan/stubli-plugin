@@ -2,6 +2,11 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.78.0 =
+* App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.
+* App: People is lighter: no boxes, one green button, and each person's Write, Library and Unfollow are behind ⋯.
+* App: more room to tap small buttons, and no ring left on the card arrows after a tap.
+
 = 0.77.0 =
 * App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
 * Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.

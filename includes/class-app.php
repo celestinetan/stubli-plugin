@@ -308,7 +308,7 @@ class App {
 		// through WordPress's script and style registry.
 		wp_register_style( 'stubli-app', $assets . 'app.css', array(), VERSION );
 		// The app is always Moss, the way Instagram is always its blue (Celestine 20 Dec 2026). The owner's colour
-		// is for their public page only (Setup::enqueue_accent()).
+		// is for their public page (Setup::enqueue_accent()) and, since 0.86.0, the cards about them on their profile.
 		wp_add_inline_style( 'stubli-app', wp_strip_all_tags( self::fonts() ) );
 		wp_register_script( 'stubli-app', $assets . 'app.js', array( 'wp-i18n' ), VERSION, true );
 		// The app's words in the site's language: from WordPress.org's language

@@ -1194,9 +1194,20 @@
 		var nav = n > 1 ? '<div class="a-stack-nav"><button type="button" class="a-stack-btn" data-stack-prev aria-label="' + esc( __( 'Previous card', 'stubli' ) ) + '">' + icon( 'back', 18 ) + '</button><span class="a-stack-dots" aria-hidden="true">' + deck.map( function ( _, k ) { return '<span' + ( k === i ? ' class="is-on"' : '' ) + '></span>'; } ).join( '' ) + '</span><button type="button" class="a-stack-btn" data-stack-next aria-label="' + esc( __( 'Next card', 'stubli' ) ) + '">' + icon( 'chev', 18 ) + '</button><span class="sr" aria-live="polite" data-stack-status></span></div>' : '';
 		return '<div class="a-stack' + ( n > 1 ? ' is-deck' : '' ) + '" data-stack>' + cards + '</div>' + nav;
 	}
-	function bindStack( get, set, redraw ) {
+	// A swipe or an arrow moves the cards where they lie, as on the page (0.86.0): nothing is drawn again, so the next
+	// card slides up and the cover never blinks.
+	function bindStack( get, set ) {
 		var st = $( '[data-stack]' ); if ( ! st ) { return; }
-		var go = function ( d ) { set( get() + d ); redraw(); var s2 = $( '[data-stack-status]' ), f = $( '.a-pcard[data-pos="0"]' ); if ( s2 && f ) { s2.textContent = f.textContent.slice( 0, 120 ); } };
+		var place = function () {
+			var cs = $$( '[data-stack] > .a-pcard' ), n = cs.length, i = ( ( get() % n ) + n ) % n;
+			cs.forEach( function ( c, k ) {
+				var pos = ( k - i + n ) % n;
+				c.setAttribute( 'data-pos', pos > 2 ? 'hide' : pos ); c.inert = pos !== 0;
+				if ( pos ) { c.setAttribute( 'aria-hidden', 'true' ); } else { c.removeAttribute( 'aria-hidden' ); }
+			} );
+			$$( '.a-stack-dots span' ).forEach( function ( x, k ) { x.classList.toggle( 'is-on', k === i ); } );
+		};
+		var go = function ( d ) { if ( $$( '[data-stack] > .a-pcard' ).length < 2 ) { return; } set( get() + d ); place(); var s2 = $( '[data-stack-status]' ), f = $( '.a-pcard[data-pos="0"]' ); if ( s2 && f ) { s2.textContent = f.textContent.slice( 0, 120 ); } };
 		var pv = $( '[data-stack-prev]' ), nx = $( '[data-stack-next]' );
 		if ( pv ) { pv.addEventListener( 'click', function () { go( -1 ); var b = $( '[data-stack-prev]' ); if ( b ) { b.focus(); } } ); }
 		if ( nx ) { nx.addEventListener( 'click', function () { go( 1 ); var b = $( '[data-stack-next]' ); if ( b ) { b.focus(); } } ); }
@@ -1208,8 +1219,48 @@
 			if ( Math.abs( dx ) > 40 && Math.abs( dx ) > Math.abs( dy ) ) { go( dx < 0 ? 1 : -1 ); }
 		} );
 	}
+	// Your Profile and a friend's are drawn like the page (0.86.0, Celestine 29 Dec: "all stublis should follow"): the cover
+	// card with the cards about you behind it, Latest, folder tabs, then two photos across with their names.
+	// p: { name, pronouns, avatar, host, bio, link, cover }; acts: beside the name; foot: at the bottom of the card.
+	function profCard( p, acts, foot ) {
+		var url = p.link && /^https?:\/\//.test( p.link.url || '' ) ? p.link.url : '';
+		return ( p.cover ? '<div class="a-prof-cover"><img src="' + esc( p.cover ) + '" alt="" decoding="async"></div>' : '' ) +
+			'<div class="a-prof-head">' + face( p.avatar, p.name, p.cover ? 68 : 44 ) + '<div class="a-prof-name"><p><strong>' + esc( p.name ) + '</strong>' + ( p.pronouns ? ' <span class="muted">' + esc( p.pronouns ) + '</span>' : '' ) + '</p>' + ( p.host ? '<small class="muted">' + esc( p.host ) + '</small>' : '' ) + '</div>' + ( acts || '' ) + '</div>' +
+			( p.bio || '' ) +
+			( url ? '<p class="a-prof-link"><a href="' + esc( url ) + '" target="_blank" rel="me noopener">' + icon( 'link', 16 ) + '<span>' + esc( p.link.text || hostOf( url ) ) + '</span></a></p>' : '' ) + ( foot || '' );
+	}
+	// The owner's colour, on their cards and the dot under them only; everything you tap stays Moss. Dark or white words,
+	// whichever reads, as Setup::readable(). '' (a Stubli older than 0.86.0) leaves them Moss.
+	function profColour( hex ) {
+		if ( ! /^#[0-9a-f]{6}$/i.test( hex || '' ) ) { return ''; }
+		var l = [ 1, 3, 5 ].map( function ( k ) { var v = parseInt( hex.substr( k, 2 ), 16 ) / 255; return v <= .03928 ? v / 12.92 : Math.pow( ( v + .055 ) / 1.055, 2.4 ); } );
+		var white = 1.05 / ( .2126 * l[ 0 ] + .7152 * l[ 1 ] + .0722 * l[ 2 ] + .05 ) >= 4.5;
+		return ' style="--own:' + hex + ';--own-ink:' + ( white ? '#fff' : '#1d2433' ) + ';--own-far:' + ( white ? '#000' : '#fff' ) + '"';
+	}
+	// "today", "3 days ago", then the month, as the page says it (stubli_gentle_date).
+	function pageWhen( iso ) {
+		var t = Date.parse( iso || '' ), d = Math.floor( ( Date.now() - t ) / 86400000 );
+		return ! t ? '' : d < 1 ? __( 'today', 'stubli' ) : d < 14 ? gentle( iso ) : new Date( t ).toLocaleDateString( undefined, { month: 'short', year: 'numeric' } );
+	}
+	// Latest, as the page shows it on a phone: the newest post in one row, and This week, which opens the rest of this
+	// week's posts (at most five) in place. rows: { href, src, date, label, coll, note, out }. all: This week has more.
+	function latestHtml( first, week, open, all ) {
+		if ( ! first ) { return ''; }
+		var row = function ( p, top ) {
+			var when = pageWhen( p.date );
+			return '<a class="a-fr-lrow" href="' + esc( p.href ) + '"' + ( p.out ? ' target="_blank" rel="noopener"' : '' ) + '>' + ( p.src ? '<img src="' + esc( p.src ) + '" alt="" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' : '<span class="a-fr-lthumb" aria-hidden="true"></span>' ) +
+				'<span class="a-fr-ltext"><span class="muted small">' + esc( top ? _f( __( 'Latest · %s', 'stubli' ), when ) : when.charAt( 0 ).toUpperCase() + when.slice( 1 ) ) + '</span>' +
+				( p.label ? '<span>' + esc( p.label ) + ( p.coll ? ' <span class="muted">' + esc( _f( __( 'in %s', 'stubli' ), p.coll ) ) + '</span>' : '' ) + '</span>' : '' ) + '</span>' + icon( 'chev', 18 ) + '</a>';
+		};
+		return '<section class="a-fr-latest" data-latest aria-label="' + esc( __( 'Latest', 'stubli' ) ) + '">' + row( first, true ) +
+			( week.length ? '<button type="button" class="a-text-btn a-fr-week-b" data-fr-week aria-expanded="' + ( open ? 'true' : 'false' ) + '">' + __( 'This week', 'stubli' ) + icon( 'down', 16 ) + '</button>' +
+				( open ? '<ul class="a-fr-week">' + week.map( function ( p ) { return '<li>' + row( p, false ) + '</li>'; } ).join( '' ) + '</ul>' +
+					( all ? '<button type="button" class="a-text-btn a-fr-week-all" data-fr-week-all>' + __( 'See everything in All', 'stubli' ) + '</button>' : '' ) : '' ) : '' ) + '</section>';
+	}
+	// One folder tab with its icon and its name written out: Journal, Guest book, Favourites, Library.
+	function placeTab( tag, attrs, ic, label ) { return '<' + tag + ' class="a-ctab a-ctab-named a-you-place" ' + attrs + '>' + icon( ic, 18 ) + '<span>' + esc( label ) + '</span></' + tag + '>'; }
 	// You's grid while it loads: grey tiles the shape of the photos that replace them, so nothing moves when they come.
-	function youSkel() { var sh = me.coll && mine.shapes ? mine.shapes[ me.coll ] : ''; return '<div class="a-mine-grid has-cap' + ( sh && sh !== 'portrait' ? ' is-' + sh : '' ) + '" aria-hidden="true">' + new Array( 7 ).join( '<span><span class="a-tile-pic"></span></span>' ) + '</div>'; }
+	function youSkel() { var sh = me.coll && mine.shapes ? mine.shapes[ me.coll ] : ''; return '<div class="a-mine-grid has-cap' + ( sh && sh !== 'portrait' ? ' is-' + sh : '' ) + '" aria-hidden="true">' + new Array( 7 ).join( '<span><span class="a-tile-pic"></span><span class="a-tile-cap"></span></span>' ) + '</div>'; }
 	function youGrid() {
 		if ( ! mine.loaded ) { return youSkel(); }
 		// A collection's own posts come from the server when not all posts are loaded yet (0.45.18).
@@ -1222,14 +1273,14 @@
 		var shape = me.coll && mine.shapes ? mine.shapes[ me.coll ] : '';
 		return ( '' ) + // Descriptions are optional (23 Oct): no reminders.
 			'<div class="a-mine-grid has-cap' + ( shape && shape !== 'portrait' ? ' is-' + shape : '' ) + '">' + list.map( function ( i ) {
-				if ( i.kind === 'entry' ) { return entryTile( i, true, true ); }
+				if ( i.kind === 'entry' ) { return entryTile( i, true ); }
 				if ( i.kind === 'blog' ) { return blogTile( i, true ); }
 				var label = ( i.title || ( i.video ? __( 'Video post', 'stubli' ) : __( 'Photo post', 'stubli' ) ) ) + ( i.count > 1 ? _f( __( ', %s photos', 'stubli' ), i.count ) : '' ) + ( i.friends ? __( ', friends only', 'stubli' ) : '' );
 				// A tap shows the post, like a friend's photo; Edit is behind its ⋯ (0.66.0, audit M5).
 				var pinned = youPinned( i.id );
 				return '<a href="#post/' + i.id + '" aria-label="' + esc( label + ( pinned ? ', ' + __( 'Pinned', 'stubli' ) : '' ) ) + '"><span class="a-tile-pic">' + ( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy" decoding="async">' : '' ) +
 					tileMark( pinned, i.count > 1, !! i.video, true ) +
-					( i.friends ? ( '<span class="a-mine-friends" aria-hidden="true">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + '</span></a>'; // No words under the tiles (0.75.0); the label says them.
+					( i.friends ? ( '<span class="a-mine-friends" aria-hidden="true">' + __( 'Friends only', 'stubli' ) + '</span>' ) : '' ) + '</span>' + tileCap( i.date, i.title || i.alt ) + '</a>'; // Its month and name, as on the page (0.86.0).
 			} ).join( '' ) + '</div>' +
 			( mine.more && ! me.coll ? ( '<button type="button" class="a-btn quiet wide" data-mine-more style="margin-top:12px">' + __( 'Show more', 'stubli' ) + '</button>' ) : '' ) +
 			( own && own.more ? ( '<button type="button" class="a-btn quiet wide" data-coll-more style="margin-top:12px">' + __( 'Show more', 'stubli' ) + '</button>' ) : '' );
@@ -1258,17 +1309,16 @@
 	}
 	// A journal entry filed in a collection: its photo, or a paper tile with its title and first lines. It opens in the journal editor.
 	// cap: with the line under it, in You's grid (0.69.0).
-	// bare: the picture's frame without the line (You since 0.75.0).
-	function entryTile( i, cap, bare ) {
+	function entryTile( i, cap ) {
 		var label = _f( __( 'Journal entry: %s', 'stubli' ), i.title || i.words || '' );
 		return '<a href="#journal/' + i.id + '" class="a-mine-entry" aria-label="' + esc( label ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
 			( i.thumb ? '<img src="' + esc( i.thumb ) + '" alt="" loading="lazy">' : '<span class="a-mine-paper" aria-hidden="true">' + ( i.title ? '<b>' + esc( i.title ) + '</b>' : '' ) + '<span>' + esc( i.words || '' ) + '</span></span>' ) +
-			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + ( bare ? '' : tileCap( i.date, i.title || __( 'Journal entry', 'stubli' ) ) ) : '' ) + '</a>';
+			'<span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + tileCap( i.date, i.title || __( 'Journal entry', 'stubli' ) ) : '' ) + '</a>';
 	}
 	// An older post from a blog that was here before Stubli (0.85.0): its picture, with the page mark. It opens on your page.
 	function blogTile( i, cap ) {
 		return '<a href="' + esc( i.url ) + '" class="a-mine-blog" target="_blank" rel="noopener" aria-label="' + esc( _f( __( '%s, opens on your page', 'stubli' ), i.title || __( 'Post', 'stubli' ) ) ) + '">' + ( cap ? '<span class="a-tile-pic">' : '' ) +
-			'<img src="' + esc( i.thumb ) + '" alt="" loading="lazy" decoding="async"><span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' : '' ) + '</a>';
+			'<img src="' + esc( i.thumb ) + '" alt="" loading="lazy" decoding="async"><span class="a-mine-n" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + ( cap ? '</span>' + tileCap( i.date, i.title || __( 'Post', 'stubli' ) ) : '' ) + '</a>';
 	}
 	function smile() {
 		return '<svg class="a-smile" viewBox="0 0 60 80" width="26" height="35" aria-hidden="true" focusable="false"><path d="M10.5 35.5V52a19.5 19.5 0 0 0 39 0V35.5" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><circle cx="19" cy="15" r="6.2" fill="currentColor"/><circle cx="41" cy="15" r="6.2" fill="currentColor"/></svg>';
@@ -1323,6 +1373,7 @@
 		};
 		fit();
 		var on = row.querySelector( '.a-ctab[aria-pressed="true"]' );
+		if ( tabEdges.keep ) { row.scrollLeft = tabEdges.keep; tabEdges.keep = 0; }
 		if ( on && row.scrollWidth > row.clientWidth ) {
 			var r = on.getBoundingClientRect(), rb = row.getBoundingClientRect();
 			if ( r.right > rb.right || r.left < rb.left ) { row.scrollLeft += r.left - rb.left - ( rb.width - r.width ) / 2; }
@@ -1368,17 +1419,11 @@
 		if ( me.arrangeNext ) { me.arrangeNext = false; me.edit = true; me.renaming = 0; me.editMsg = ''; if ( ! ar.list ) { send( 'GET', 'arrange', null ).then( function ( r ) { ar.list = r.collections; if ( location.hash === '#you' && me.edit ) { viewYou(); } }, function ( e ) { toast( e.message ); } ); } }
 		var p = me.p, host = hostOf( B.home );
 		var name = p ? ( p.name || host ) : '';
-		// A calmer You (0.75.0, Celestine 20 Dec, from the mock "A calmer You page"): no frame around you, two grey buttons
-		// (Invite folded into Share), no Latest card, one row with your collections and, pinned at its right, icons for
-		// Journal, Guest book, Favourites and Library, then your grid edge to edge with no words under the tiles.
-		// 0.75.1 (Celestine's phone, 20 Dec): your photo and name stay put above the cards; only your line and your cards
-		// about you swipe, and the cards behind wait out of sight, so nothing shows through your line.
-		var youHead = p ? ( '<div class="a-you-head">' + ( p.avatar ? '<img src="' + esc( p.avatar ) + '" alt="" width="64" height="64">' : '<span class="a-av a-ini" style="width:64px;height:64px">' + esc( initials( name ) ) + '</span>' ) +
-			'<span><strong>' + esc( unent( name ) ) + '</strong>' + ( p.pronouns ? ' <span class="muted">' + esc( p.pronouns ) + '</span>' : '' ) + '<small class="muted">' + esc( host ) + '</small></span></div>' ) : '';
-		var bio = p ? ( ( p.bio ? '<p class="a-you-bio">' + esc( unent( p.bio ) ) + '</p>' : ( '<p class="a-you-bio muted"><a href="#about">' + __( 'Add a line about you', 'stubli' ) + '</a></p>' ) ) +
-			( p.link && p.link.url ? '<p class="a-you-link"><a href="' + esc( p.link.url ) + '" target="_blank" rel="noopener">' + icon( 'link', 16 ) + '<span>' + esc( p.link.text ) + '</span></a></p>' : '' ) +
-			'' ) : '';
-		var latest = mine.loaded && mine.items[ 0 ];
+		// Drawn like your page (0.86.0, Celestine 29 Dec), in place of the calmer You of 0.75.0: your cover, photo, name, line
+		// and link on one card, Edit profile and Share profile at its foot, your cards about you behind it in your colour.
+		var you = p ? profCard( { name: unent( name ), pronouns: p.pronouns, avatar: p.avatar, host: host, cover: p.cover, link: p.link,
+			bio: p.bio ? '<p class="a-you-bio">' + esc( unent( p.bio ) ) + '</p>' : ( '<p class="a-you-bio muted"><a href="#about">' + __( 'Add a line about you', 'stubli' ) + '</a></p>' ) }, '',
+			( '<div class="a-you-btns"><a class="a-btn quiet" href="#about">' + __( 'Edit profile', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-invite-toggle aria-expanded="' ) + ( me.inviteOpen ? 'true' : 'false' ) + ( '">' + __( 'Share profile', 'stubli' ) + '</button></div>' ) ) : '';
 		// Every collection, not only those among the posts loaded so far (0.45.18).
 		var colls = ( mine.colls || [] ).slice();
 		mine.items.forEach( function ( i ) { if ( i.coll && colls.indexOf( i.coll ) < 0 ) { colls.push( i.coll ); } } );
@@ -1386,26 +1431,28 @@
 		var ord = B.collOrder || []; colls.sort( function ( a, b ) { var x = ord.indexOf( a ), y = ord.indexOf( b ); return ( x < 0 ? 999 : x ) - ( y < 0 ? 999 : y ); } );
 		var allColls = colls; colls = colls.slice( 0, MAX_TABS ); // The others' posts show in All (0.45.24).
 		if ( me.coll && colls.indexOf( me.coll ) < 0 ) { me.coll = ''; }
-		root.innerHTML = '<main class="a-main" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) +
+		// No All when every post is in one of your tabs, as on your page (0.86.0): it opens on the first.
+		var hasAll = mine.all !== false || ! colls.length || mine.items.some( function ( i ) { return colls.indexOf( i.coll ) < 0; } );
+		if ( ! hasAll && ! me.coll ) { me.coll = colls[ 0 ]; }
+		root.innerHTML = '<main class="a-main a-prof" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) +
 			( '<h1 class="sr">' + __( 'Profile', 'stubli' ) + '</h1>' ) +
-			youHead + '<div data-you-stack>' + ( p ? stackHtml( deckOf( p ), me.i, bio, null ) : '<div class="a-feed-skel" aria-hidden="true"><span style="height:150px"></span></div>' ) + '</div>' +
-			( '<div class="a-you-btns"><a class="a-btn quiet" href="#about">' + __( 'Edit profile', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-invite-toggle aria-expanded="' ) + me.inviteOpen + ( '">' + __( 'Share profile', 'stubli' ) + '</button></div>' ) +
+			'<div data-you-stack' + profColour( p && p.colour ) + '>' + ( p ? stackHtml( deckOf( p ), me.i, you, null ) : '<div class="a-feed-skel" aria-hidden="true"><span style="height:150px"></span></div>' ) + '</div>' +
 			// Share profile holds both: a link to your page, and an invite for a friend (0.75.0).
 			'<section class="a-card a-you-share" data-invite-card' + ( me.inviteOpen ? '' : ' hidden' ) + '><button type="button" class="a-btn quiet wide" data-share>' + icon( 'link', 18 ) + __( 'Share a link to your page', 'stubli' ) + '</button>' +
-				( '<p class="muted">' + __( 'Send a friend a link. Once they\'ve set up their own Stubli, you follow each other automatically. Each link works once, for 30 days.', 'stubli' ) + '</p><div data-invite-out></div><button type="button" class="a-btn quiet wide" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) +
+				( '<p class="muted">' + __( 'Send a friend a link. Once they\'ve set up their own Stubli, you follow each other automatically. Each link works once, for 30 days.', 'stubli' ) + '</p><div data-invite-out></div><button type="button" class="a-btn quiet wide" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) + youLatest() +
 			( allColls.length && ! me.edit ? '<div class="a-notice calm a-tabs-nudge" data-tabs-nudge' + ( tabsNeedChoosing() ? '' : ' hidden' ) + '><p>' + __( 'Your page shows up to 5 collection tabs, each with a name of up to 10 characters. Choose your 5 and their short names.', 'stubli' ) + '</p><button type="button" class="a-btn quiet" data-tabs-choose>' + __( 'Choose', 'stubli' ) + '</button></div>' : '' ) +
-			'<div class="a-you-tabs"><div class="a-ctabs-row" data-a-tabs><div class="a-ctabs" role="group" aria-label="' + esc( __( 'Collections', 'stubli' ) ) + '">' + [ '' ].concat( colls ).map( function ( c ) { return '<button type="button" class="a-ctab" aria-pressed="' + ( me.coll === c ) + '" data-coll="' + esc( c ) + '"><span class="a-ctab-l">' + ( c ? tabLabelHtml( c ) : esc( __( 'All', 'stubli' ) ) ) + '</span></button>'; } ).join( '' ) + '</div></div>' +
-				// Your places, as icons that stay put at the right while the collections slide (0.75.0).
-				'<nav class="a-you-places" aria-label="' + esc( __( 'Your places', 'stubli' ) ) + '">' + '<a class="a-you-place" href="#journals" aria-label="' + esc( __( 'Journal', 'stubli' ) ) + '" title="' + esc( __( 'Journal', 'stubli' ) ) + '">' + icon( 'book', 22 ) + '</a>' +
-				( p.guestbook ? '<a class="a-you-place" href="#guestbook" aria-label="' + esc( __( 'Guest book', 'stubli' ) ) + '" title="' + esc( __( 'Guest book', 'stubli' ) ) + '">' + icon( 'pen', 22 ) + '</a>' : '' ) +
-				'<a class="a-you-place" href="#links" aria-label="' + esc( __( 'Favourites', 'stubli' ) ) + '" title="' + esc( __( 'Favourites', 'stubli' ) ) + '">' + icon( 'heart', 22 ) + '</a>' +
-				( B.library ? '<a class="a-you-place" href="#library" aria-label="' + esc( __( 'Library', 'stubli' ) ) + '" title="' + esc( __( 'Library', 'stubli' ) ) + '">' + icon( 'shelf', 22 ) + '</a>' : '' ) + '</nav></div>' +
+			'<div class="a-you-tabs"><div class="a-ctabs-row" data-a-tabs><div class="a-ctabs" role="group" aria-label="' + esc( __( 'Collections', 'stubli' ) ) + '">' + ( hasAll ? [ '' ] : [] ).concat( colls ).map( function ( c ) { return '<button type="button" class="a-ctab" aria-pressed="' + ( me.coll === c ) + '" data-coll="' + esc( c ) + '"><span class="a-ctab-l">' + ( c ? tabLabelHtml( c ) : esc( __( 'All', 'stubli' ) ) ) + '</span></button>'; } ).join( '' ) + '</div>' +
+				// Your places in the same row, each with its icon and name, as on your page (0.86.0).
+				'<nav class="a-you-places" aria-label="' + esc( __( 'Your places', 'stubli' ) ) + '">' + placeTab( 'a', 'href="#journals"', 'book', __( 'Journal', 'stubli' ) ) + '<span class="a-ctabs-gap"></span>' +
+				( p.guestbook ? placeTab( 'a', 'href="#guestbook"', 'pen', __( 'Guest book', 'stubli' ) ) : '' ) +
+				placeTab( 'a', 'href="#links"', 'heart', __( 'Favourites', 'stubli' ) ) +
+				( B.library ? placeTab( 'a', 'href="#library"', 'shelf', __( 'Library', 'stubli' ) ) : '' ) + '</nav></div></div>' +
 			( me.edit ? tabEditHtml() : '' ) +
 			'<div class="a-you-grid" data-you-grid><div data-you-line>' + youLine() + '</div>' + youGrid() + '</div>' +
 			( me.sheet ? sheetHtml() : '' ) +
 			'</main>' + bar( 'you' );
-		var redrawStack = function () { var w = $( '[data-you-stack]' ); if ( w ) { w.innerHTML = stackHtml( deckOf( me.p ), me.i, bio, null ); bindStack( function () { return me.i; }, function ( v ) { me.i = v; }, redrawStack ); } };
-		bindStack( function () { return me.i; }, function ( v ) { me.i = v; }, redrawStack );
+		bindStack( function () { return me.i; }, function ( v ) { me.i = v; } );
+		bindYouLatest();
 		setTimeout( abWarm, 1200 );
 		tabEdges();
 		bindInvite();
@@ -1419,6 +1466,17 @@
 		$$( '[data-coll]' ).forEach( function ( b ) { b.addEventListener( 'click', function ( e ) { if ( b.dataset.lp ) { delete b.dataset.lp; e.preventDefault(); return; } me.coll = b.dataset.coll; swap( '[data-you-grid]', '<div class="a-you-grid" data-you-grid><div data-you-line>' + youLine() + '</div>' + youGrid() + '</div>', bindYouGrid ); $$( '[data-coll]' ).forEach( function ( x ) { x.setAttribute( 'aria-pressed', x.dataset.coll === me.coll ); } ); } ); } );
 		paintTabLabels();
 		bindYouGrid();
+	}
+	// Your Latest box, from your page's own (0.86.0); on a site with its own theme, your newest post that isn't friends only.
+	function youLatest() {
+		var row = function ( x ) { return { href: x.kind === 'blog' ? x.url : x.kind === 'entry' ? '#journal/' + x.id : '#post/' + x.id, out: x.kind === 'blog', src: x.thumb, date: x.date, label: x.label || x.title || x.alt || '', coll: x.coll, note: x.note }; };
+		var l = mine.latest || {}, first = ( l.items || [] )[ 0 ] || mine.items.filter( function ( i ) { return ! i.friends; } )[ 0 ];
+		return first ? latestHtml( row( first ), ( l.week || [] ).map( row ), me.week, l.week_more && mine.all !== false ) : '';
+	}
+	function bindYouLatest() {
+		var again = function ( sel ) { var l = $( '[data-latest]' ); if ( l ) { l.outerHTML = youLatest(); bindYouLatest(); var f = $( sel ); if ( f ) { f.focus( { preventScroll: true } ); } } };
+		var wk = $( '[data-fr-week]' ); if ( wk ) { wk.addEventListener( 'click', function () { me.week = ! me.week; again( '[data-fr-week]' ); } ); }
+		var wa = $( '[data-fr-week-all]' ); if ( wa ) { wa.addEventListener( 'click', function () { me.week = false; again( '[data-fr-week]' ); var t = $( '[data-coll=""]' ); if ( t ) { t.click(); t.focus(); } } ); }
 	}
 	function bindYouGrid() {
 		$$( '[data-you-grid] a[href^="#post/"], [data-you-grid] a.a-mine-entry' ).forEach( function ( a ) {
@@ -1731,7 +1789,7 @@
 		send( 'GET', 'mine?page=' + mine.page, null ).then( function ( r ) {
 			var have = {}; mine.items.forEach( function ( i ) { have[ i.id ] = 1; } );
 			mine.items = mine.items.concat( r.items.filter( function ( i ) { return ! have[ i.id ]; } ) );
-			mine.more = r.more; mine.total = r.total; if ( r.pins ) { mine.pins = r.pins; } if ( r.orders ) { mine.orders = r.orders; } if ( r.colls ) { mine.colls = r.colls; }
+			mine.more = r.more; mine.total = r.total; if ( r.pins ) { mine.pins = r.pins; } if ( r.orders ) { mine.orders = r.orders; } if ( r.colls ) { mine.colls = r.colls; } if ( r.latest ) { mine.latest = r.latest; mine.all = r.all; }
 			if ( location.hash === '#you' && ! me.sheet && ! me.edit ) { sheetRedraw(); }
 		}, function () {} );
 	}
@@ -2457,7 +2515,7 @@
 		if ( reset ) { mine.page = 1; }
 		return send( 'GET', 'mine?page=' + mine.page, null ).then( function ( r ) {
 			mine.items = reset ? r.items : mine.items.concat( r.items );
-			mine.more = r.more; mine.total = r.total; mine.missing = r.missing; mine.loaded = true; if ( r.shapes ) { mine.shapes = r.shapes; } if ( r.orders ) { mine.orders = r.orders; } if ( r.pins ) { mine.pins = r.pins; } if ( r.colls ) { mine.colls = r.colls; } if ( reset ) { mine.by = {}; }
+			mine.more = r.more; mine.total = r.total; mine.missing = r.missing; mine.loaded = true; if ( r.shapes ) { mine.shapes = r.shapes; } if ( r.orders ) { mine.orders = r.orders; } if ( r.pins ) { mine.pins = r.pins; } if ( r.colls ) { mine.colls = r.colls; } if ( r.latest ) { mine.latest = r.latest; mine.all = r.all; } if ( reset ) { mine.by = {}; }
 		}, function () { mine.loaded = true; } );
 	}
 	function mineSection() {
@@ -3627,7 +3685,7 @@
 		if ( sk && ! sk.querySelector( 'img' ) ) { var w = document.createElement( 'img' ); w.className = 'a-pic-under'; w.alt = ''; w.src = gridPic.src; sk.appendChild( w ); }
 	}
 	new MutationObserver( function () {
-		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in), .a-fr-cover img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
+		$$( '.a-fr-grid img:not(.is-in), .a-mine-grid img:not(.is-in), .a-track img:not(.is-in), .a-prof-cover img:not(.is-in)' ).forEach( function ( i ) { if ( i.complete && i.naturalWidth ) { i.classList.add( 'is-in', 'is-now' ); } } );
 		gridPicShow();
 	} ).observe( root, { childList: true, subtree: true } );
 	document.addEventListener( 'pointerdown', function ( e ) {
@@ -3645,10 +3703,11 @@
 	}
 	// Following ⌄ and Write on a friend's page (0.66.0, audit M3): Following asks the same quiet Unfollow question as
 	// Home's ⋯; Write opens a letter to them, like People's Write.
-	function frActs( d, fid, name ) {
+	function frActs( d, fid, name, part ) {
 		var o = originOf( d.site_url ), ask = fr.ask === fid;
-		return '<div class="a-fr-acts"><button type="button" class="a-fr-state" data-fr-following aria-expanded="' + ( ask ? 'true' : 'false' ) + '">' + __( 'Following', 'stubli' ) + icon( 'down', 16 ) + '</button>' +
-			( o ? '<a class="a-fr-state" href="#letters/' + encodeURIComponent( o ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 16 ) + __( 'Write', 'stubli' ) + '</a>' : '' ) + '</div>' +
+		// Beside the name on their card, as on their page (0.86.0): a round envelope, then Following. What they open is under the card.
+		return part === 'btns' ? '<span class="a-fr-acts">' + ( o ? '<a class="a-prof-mail" href="#letters/' + encodeURIComponent( o ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '" title="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 20 ) + '</a>' : '' ) +
+			'<button type="button" class="a-fr-state" data-fr-following aria-expanded="' + ( ask ? 'true' : 'false' ) + '"><span>' + __( 'Following', 'stubli' ) + icon( 'down', 16 ) + '</span></button></span>' :
 			( ask ? '<div class="a-item-ask a-fr-ask" data-fr-ask><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
 				'<div class="a-actions"><button type="button" class="a-btn" data-fr-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-fr-unfollow' + ( fr.askBusy ? ' disabled' : '' ) + '>' + ( fr.askBusy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div>' +
 				( d.muted ? '' : '<p class="muted small a-mute-line">' + esc( _f( __( 'Or mute %s: you keep following, and %s\'s posts leave your Home.', 'stubli' ), name, name ) ) + ' <button type="button" class="a-btn quiet" data-fr-mute' + ( fr.askBusy ? ' disabled' : '' ) + '>' + __( 'Mute', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></p>' ) +
@@ -3937,7 +3996,7 @@
 		var alt = it.content_note || im.alt || gentle( it.published );
 		return '<li><a href="#friend/' + fid + '/' + it.id + '"><span class="a-tile-pic"><img src="' + esc( im.url ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( it.content_note ? ' class="is-noted"' : '' ) + '>' +
 			tileMark( false, ( it.images || [] ).length > 1, !! im.video ) +
-			( it.audience === 'friends' ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span></a></li>';
+			( it.audience === 'friends' ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span>' + tileCap( it.published, capTitle( it.caption ) || im.alt ) + '</a></li>';
 	}
 	// A post from one of their collections, as their page draws it: its tile, the count of photos or the play sign, the
 	// pin, the content note over a blurred tile, and Friends only. A journal entry filed there: its photo or a paper tile.
@@ -3949,12 +4008,12 @@
 			var e = p.entry || {};
 			return '<li><a href="' + frHref( p, fid ) + '" class="a-fr-etile" aria-label="' + esc( _f( __( 'Journal entry: %s', 'stubli' ), e.title || e.excerpt || '' ) ) + '">' +
 				'<span class="a-tile-pic">' + ( src ? '<img src="' + esc( src ) + '" alt="" loading="lazy" decoding="async">' : '<span class="a-mine-paper" aria-hidden="true">' + ( e.title ? '<b>' + esc( e.title ) + '</b>' : '' ) + '<span>' + esc( e.excerpt || '' ) + '</span></span>' ) +
-				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</span></a></li>';
+				'<span class="a-mine-n a-fr-page" aria-hidden="true">' + icon( 'page', 12 ) + '</span>' + pin + '</span>' + tileCap( p.date, e.title || __( 'Journal entry', 'stubli' ) ) + '</a></li>';
 		}
 		var alt = p.note || im.alt || p.label || gentle( p.date );
 		return '<li><a href="' + frHref( p, fid ) + '"><span class="a-tile-pic"><img src="' + esc( src ) + '" alt="' + esc( alt ) + '" loading="lazy" decoding="async"' + ( p.note ? ' class="is-noted"' : '' ) + '>' +
 			( p.note ? '<span class="a-fr-note" aria-hidden="true">' + esc( p.note ) + '</span>' : '' ) +
-			tileMark( p.pinned, p.images.length > 1, !! im.video ) + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span></a></li>';
+			tileMark( p.pinned, p.images.length > 1, !! im.video ) + ( p.friends ? '<span class="a-mine-friends">' + __( 'Friends only', 'stubli' ) + '</span>' : '' ) + '</span>' + tileCap( p.date, p.label || im.alt ) + '</a></li>';
 	}
 	// How long a friend's page may wait to be drawn whole (0.78.0); and whether it is waiting now.
 	var FR_HOLD = 1200;
@@ -3967,7 +4026,18 @@
 		if ( ! t || ( ! t.d && ! t.why ) ) { if ( ! t || ! t.busy ) { frTabLoad( fid, k ); } return true; }
 		return false;
 	}
-	function frSkel() { return '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
+	function frSkel() { return '<ul class="a-fr-grid has-cap" aria-hidden="true">' + new Array( 7 ).join( '<li><span class="a-tile-pic"></span><span class="a-tile-cap"></span></li>' ) + '</ul><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>'; }
+	// Their Latest box (0.69.0, and again since 0.86.0): theirs when their Stubli sends it, else the newest post Home has of
+	// them, so nothing below moves when theirs comes.
+	function frLatest( fid, d ) {
+		var pg = fr.live && fr.live.page, lt = pg && pg.latest;
+		if ( lt ) {
+			var row = function ( p ) { var im = ( p.images && p.images[ 0 ] ) || {}; return { href: frHref( p, fid ), src: im.tile || im.url || '', date: p.date, label: p.label, coll: p.coll, note: p.note }; };
+			return latestHtml( ( lt.items || [] )[ 0 ] && row( lt.items[ 0 ] ), ( lt.week || [] ).map( row ), fr.week, lt.week_more && pg.all );
+		}
+		var h = ( ( d && d.items ) || [] ).filter( function ( x ) { return frHas( x, fid ); } )[ 0 ], hi = h && ( ( h.images && h.images[ 0 ] ) || { url: h.image } );
+		return h ? latestHtml( { href: '#friend/' + fid + '/' + h.id, src: hi.url, date: h.published, label: chars( String( h.caption || '' ).replace( /<[^>]*>/g, ' ' ).replace( /\s+/g, ' ' ).trim(), 60 ), note: h.content_note }, [], false, false ) : '';
+	}
 	// A tab that can't show here: why (only when it couldn't be reached), and that part of their site.
 	function frAway( key, t, d, name ) {
 		var why = t ? t.why : ( fr.live && fr.live.why );
@@ -4107,11 +4177,11 @@
 			// Each entry as the tile their Journal tab draws (0.69.0): its photo, or a paper tile with its title and first lines.
 			var jtile = function ( e ) {
 				var src = typeof e.tile === 'string' ? e.tile : frEntryImg( e.html );
-				return lvTile( { kind: 'entry', id: e.id, images: src ? [ { tile: src } ] : [], pinned: pins.indexOf( e.id ) > -1, entry: { title: e.title, excerpt: e.excerpt } }, fid );
+				return lvTile( { kind: 'entry', id: e.id, date: e.date, images: src ? [ { tile: src } ] : [], pinned: pins.indexOf( e.id ) > -1, entry: { title: e.title, excerpt: e.excerpt } }, fid );
 			};
 			return ( es.length ? '<p class="a-fr-jnav"><button type="button" class="a-text-btn" data-fr-jall="1">' + __( 'All entries', 'stubli' ) + '</button></p>' : '' ) +
 				( topics.length ? '<div class="a-lib-kinds a-fr-topics" role="group" aria-label="' + esc( __( 'Topics', 'stubli' ) ) + '"><button type="button" class="a-chip" data-fr-topic="0" aria-pressed="' + ( ! fr.topic ) + '">' + __( 'All', 'stubli' ) + '</button>' + topics.map( function ( x ) { return '<button type="button" class="a-chip" data-fr-topic="' + x.id + '" aria-pressed="' + ( fr.topic === x.id ) + '">' + esc( x.name ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
-				( shown.length ? '<ul class="a-fr-grid a-fr-jgrid">' + shown.map( jtile ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + esc( _f( __( '%s\'s journal is still a blank page. Good stories take their time.', 'stubli' ), first ) ) + '</p>' ) + more;
+				( shown.length ? '<ul class="a-fr-grid has-cap a-fr-jgrid">' + shown.map( jtile ).join( '' ) + '</ul>' : '<p class="muted a-fr-none">' + esc( _f( __( '%s\'s journal is still a blank page. Good stories take their time.', 'stubli' ), first ) ) + '</p>' ) + more;
 		}
 		if ( key === 'guestbook' ) {
 			var gb = tab.url || frTabUrl( 'guestbook', d && d.site_url ), en = c.entries || [];
@@ -4277,29 +4347,30 @@
 			var liveWait = ! fr.live && fr.liveBusy === fid && ! fr.err;
 			var bio = ( prof && prof.bio ) || ( d && d.bio ) || '', o = originOf( d && d.site_url );
 			var deck = prof && prof.prompts && prof.prompts.length ? prof.prompts.map( function ( c ) { return { q: c.q, a: c.a }; } ) : [];
-			// 0.75.1: their page in the same calm row as your You: collections as words, their places (Journal, Guest book,
-			// Favourites, Library) as icons pinned at the right, each still opening here in the app.
-			var row = tabs ? '<div class="a-you-tabs a-fr-ytabs"><div class="a-ctabs-row a-fr-tabs" data-a-tabs><div class="a-ctabs" role="group" aria-label="' + esc( _f( __( '%s\'s page', 'stubli' ), libFirst( name ) ) ) + '">' + tabs.filter( function ( t ) { return t.key && ! t.icon; } ).map( function ( t ) {
+			// One row of folder tabs, as on their page (0.86.0): collections, Journal, then Guest book, Favourites and Library,
+			// each still opening here in the app.
+			var row = tabs ? '<div class="a-you-tabs"><div class="a-ctabs-row a-fr-tabs" data-a-tabs role="group" aria-label="' + esc( _f( __( '%s\'s page', 'stubli' ), libFirst( name ) ) ) + '">' + tabs.map( function ( t ) {
+				if ( t.gap ) { return '<span class="a-ctabs-gap"></span>'; }
+				if ( t.icon ) { return placeTab( 'button', 'type="button" data-fr-tab="' + t.key + '" aria-pressed="' + ( t.key === key ) + '"', t.icon, t.label ); }
 				return '<button type="button" class="a-ctab" data-fr-tab="' + esc( t.key ) + '" aria-pressed="' + ( t.key === key ) + '"' + ( t.name && t.name !== t.label ? ' aria-label="' + esc( t.name ) + '" title="' + esc( t.name ) + '"' : '' ) + '><span class="a-ctab-l">' + esc( t.label ) + '</span></button>';
-			} ).join( '' ) + '</div></div><nav class="a-you-places" aria-label="' + esc( __( 'Their places', 'stubli' ) ) + '">' + tabs.filter( function ( t ) { return t.icon; } ).map( function ( t ) {
-				return '<button type="button" class="a-you-place" data-fr-tab="' + t.key + '" aria-pressed="' + ( t.key === key ) + '" aria-label="' + esc( t.label ) + '" title="' + esc( t.label ) + '">' + icon( t.icon, 22 ) + '</button>';
-			} ).join( '' ) + '</nav></div>' : liveWait ? '<div class="a-you-tabs a-fr-ytabs a-fr-tabs-wait" aria-hidden="true"><div class="a-ctabs-row"><div class="a-ctabs"><span class="a-ctab"></span><span class="a-ctab"></span></div></div><span class="a-you-places"><span class="a-you-place"></span><span class="a-you-place"></span><span class="a-you-place"></span></span></div>' : '';
+			} ).join( '' ) + '</div></div>' : liveWait ? '<div class="a-you-tabs a-fr-tabs-wait" aria-hidden="true"><div class="a-ctabs-row"><span class="a-ctab"></span><span class="a-ctab"></span><span class="a-ctab"></span></div></div>' : '';
 			var panel = liveWait ? '<div class="a-you-grid a-fr-panel">' + frSkel() + '</div>' : tabs ? '<div class="a-you-grid a-fr-panel" data-fr-panel>' + frPanel( fid, key, tabs, d, name ) + '</div>' :
 				( list.length ? '<ul class="a-fr-grid has-cap">' + list.map( function ( it ) { return frTile( it, fid ); } ).join( '' ) + '</ul>' : ( ! fr.d && ! fr.err ) || ( fr.d && ! fr.live ) ? frSkel() : fr.err ? '' : '<p class="muted a-fr-none">' + __( 'No photos yet.', 'stubli' ) + '</p>' );
-			root.innerHTML = head + '<main class="a-main a-fr' + ( arrive ? ' is-arrive' : '' ) + '" id="main">' +
-				( prof && prof.cover ? '<div class="a-fr-cover"><img src="' + esc( prof.cover ) + '" alt="" decoding="async"></div>' : '' ) + notice +
-				( d ? '<section class="a-fr-head">' + face( ( prof && prof.avatar ) || d.avatar, name, 64 ) + '<span class="a-fr-who"><strong>' + esc( name ) + '</strong>' + ( prof && prof.pronouns ? '<span class="muted a-fr-pro">' + esc( prof.pronouns ) + '</span>' : '' ) + ( d.address || d.site_url ? '<small class="muted">' + esc( d.address || hostOf( d.site_url ) ) + '</small>' : '' ) + '</span></section>' + frActs( d, fid, name ) +
-					( bio ? foldHtml( 'bio:' + fid, esc( unent( bio ) ), 3, 'p', 'a-fr-bio' ) : '' ) +
-					( prof && prof.link && prof.link.url ? '<p class="a-you-link a-fr-link"><a href="' + esc( prof.link.url ) + '" target="_blank" rel="me noopener">' + icon( 'link', 16 ) + '<span>' + esc( prof.link.text || hostOf( prof.link.url ) ) + '</span></a></p>' : '' ) +
-					frBy( d ) +
-					( prof && prof.moved_to ? '<p class="a-notice calm">' + _f( esc( __( 'This Stubli has moved to %s.', 'stubli' ) ), '<a href="' + esc( prof.moved_to ) + '" target="_blank" rel="noopener">' + esc( hostOf( prof.moved_to ) ) + '</a>' ) + '</p>' : '' ) +
-					( prof && prof.on_break ? '<p class="a-help">' + esc( _f( __( '%s is taking a break from comments.', 'stubli' ), name ) ) + '</p>' : '' ) +
-					( deck.length ? '<div class="a-fr-cards" data-fr-cards>' + stackHtml( deck, fr.ci, '', { reply: function () { return prof.on_break || ! o ? '' : '<a class="a-text-btn a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write">' + __( 'Reply to this', 'stubli' ) + '</a>'; } } ) + '</div>' : '' ) :
-					! fr.err ? '<section class="a-fr-head a-fr-head-wait" aria-hidden="true"><span class="a-av"></span><span class="a-fr-who"><span></span><span></span></span></section>' : '' ) +
+			// Where the row of tabs was slid to stays when the page is drawn again (a tab tapped at its end).
+			var tr = $( '.a-fr-tabs[data-a-tabs]' ); tabEdges.keep = tr ? tr.scrollLeft : 0;
+			var card = d ? profCard( { name: name, pronouns: prof && prof.pronouns, avatar: ( prof && prof.avatar ) || d.avatar, host: d.address || hostOf( d.site_url ), cover: prof && prof.cover, link: prof && prof.link,
+				bio: bio ? '<p class="a-you-bio a-fr-bio">' + esc( unent( bio ) ) + '</p>' : '' }, frActs( d, fid, name, 'btns' ),
+				frBy( d ) + ( prof && prof.on_break ? '<p class="a-help a-prof-break">' + esc( _f( __( '%s is taking a break from comments.', 'stubli' ), name ) ) + '</p>' : '' ) ) : '';
+			root.innerHTML = head + '<main class="a-main a-fr a-prof' + ( arrive ? ' is-arrive' : '' ) + '" id="main">' + notice +
+				( d ? '<div data-fr-cards' + profColour( prof && prof.colour ) + '>' + stackHtml( [ { bio: true } ].concat( deck ), fr.ci, card, { reply: function () { return prof.on_break || ! o ? '' : '<a class="a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write"><span>' + __( 'Reply to this', 'stubli' ) + '</span></a>'; } } ) + '</div>' + frActs( d, fid, name ) +
+					( prof && prof.moved_to ? '<p class="a-notice calm">' + _f( esc( __( 'This Stubli has moved to %s.', 'stubli' ) ), '<a href="' + esc( prof.moved_to ) + '" target="_blank" rel="noopener">' + esc( hostOf( prof.moved_to ) ) + '</a>' ) + '</p>' : '' ) + frLatest( fid, d ) :
+					! fr.err ? '<div class="a-stack"><section class="a-pcard a-pcard-bio a-fr-head-wait" data-pos="0" aria-hidden="true"><div class="a-prof-head"><span class="a-av"></span><span class="a-fr-who"><span></span><span></span></span></div></section></div>' : '' ) +
 				row + panel + ( list.length && ! fr.d && ! fr.err ? '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '' ) + '</main>';
 			if ( tabs ) { tabEdges(); }
 			bindFolds(); frKeep( fid );
-			if ( deck.length ) { bindStack( function () { return fr.ci; }, function ( v ) { fr.ci = v; }, function () { frRedraw( fid ); } ); }
+			bindStack( function () { return fr.ci; }, function ( v ) { fr.ci = v; } );
+			var wk = $( '[data-fr-week]' ); if ( wk ) { wk.addEventListener( 'click', function () { fr.week = ! fr.week; frRedraw( fid ); var nb = $( '[data-fr-week]' ); if ( nb ) { nb.focus( { preventScroll: true } ); } } ); }
+			var wa = $( '[data-fr-week-all]' ); if ( wa ) { wa.addEventListener( 'click', function () { fr.week = false; fr.tab = 'all'; frRedraw( fid ); var nb = $( '[data-fr-tab="all"]' ); if ( nb ) { nb.focus(); } } ); }
 			$$( '[data-fr-tab]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 				if ( fr.tab !== b.dataset.frTab ) { fr.jall = false; }
 				fr.tab = b.dataset.frTab; frRedraw( fid );
@@ -5535,7 +5606,7 @@
 		}
 		var d = su.d, a = accentOf( d.accent ), pm = 'light';
 		root.innerHTML = arrangeHead( '#more', __( 'Colour and reading mode', 'stubli' ) ) + '<main class="a-main" id="main">' +
-			'<p class="a-label" id="a-lk-col">' + _f( __( 'Your page\'s colour: %s', 'stubli' ), esc( a.name ) ) + '</p><p class="a-help" style="margin:-2px 0 10px">' + __( 'Visitors see it on your page. The app stays Stubli green.', 'stubli' ) + '</p>' + swatches( d, 'a-lk-col' ) +
+			'<p class="a-label" id="a-lk-col">' + _f( __( 'Your page\'s colour: %s', 'stubli' ), esc( a.name ) ) + '</p><p class="a-help" style="margin:-2px 0 10px">' + __( 'Visitors see it on your page. Your cards about you wear it too, in the app.', 'stubli' ) + '</p>' + swatches( d, 'a-lk-col' ) +
 			'<p class="a-label" id="a-lk-mode" style="margin-top:20px">' + __( 'Reading mode', 'stubli' ) + '</p><div class="a-chips" role="radiogroup" aria-labelledby="a-lk-mode">' + [ [ 'light', __( 'Light', 'stubli' ) ], [ 'paper', __( 'Paper', 'stubli' ) ] ].map( function ( m ) {
 				return '<button type="button" class="a-chip" role="radio" aria-checked="' + ( d.mode === m[ 0 ] ) + '" data-mode-pick="' + m[ 0 ] + '">' + ( d.mode === m[ 0 ] ? icon( 'check', 16 ) : '' ) + m[ 1 ] + '</button>';
 			} ).join( '' ) + '</div><p class="a-help">' + esc( MODE_HINTS[ d.mode ] ) + ' ' + __( 'This is how your page opens for visitors.', 'stubli' ) + '</p>' +

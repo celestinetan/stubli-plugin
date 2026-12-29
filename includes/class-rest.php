@@ -158,7 +158,7 @@ class Rest {
 		);
 
 		// ——— Public ———
-		self::route( '/profile', WP_REST_Server::READABLE, static fn() => rest_ensure_response( Posts::profile() ), true );
+		self::route( '/profile', WP_REST_Server::READABLE, static fn() => rest_ensure_response( self::public_profile() ), true );
 		// The app asks this when you come back to it, to offer a reload after an update.
 		self::route( '/app-version', WP_REST_Server::READABLE, static fn() => rest_ensure_response( array( 'version' => VERSION ) ) );
 		// The Letters and What's new dots, asked once when the app comes back to the screen (0.67.1, audit B4).
@@ -730,6 +730,16 @@ class Rest {
 			return $res;
 		}
 		return Journal::file( (int) $res['id'], sanitize_text_field( (string) $r['collection'] ), sanitize_key( (string) $r['tile'] ) );
+	}
+
+	/**
+	 * GET profile: the profile, and the page's colour (0.86.0), so the cards about you wear it in the app and in friends'
+	 * apps, as they do on the page. The page itself knows its colour already and never asks here.
+	 *
+	 * @return array
+	 */
+	public static function public_profile() {
+		return Posts::profile() + array( 'colour' => Setup::colours( Setup::accent() )['hex'] );
 	}
 
 	/**

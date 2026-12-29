@@ -564,12 +564,6 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-stack-dots { display: flex; gap: 6px; }
 .a-stack-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--field); transition: width .2s; }
 .a-stack-dots span.is-on { width: 18px; background: var(--accent); }
-.a-you-head { display: flex; align-items: center; gap: 12px; }
-.a-you-head img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; }
-.a-you-head > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.a-you-head strong { font-size: 19px; font-weight: 650; }
-.a-you-head > span > .muted:not(small) { font-size: 13px; }
-.a-you-head small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-you-bio { margin: 10px 0 0; }
 .a-you-add { align-self: flex-start; padding: 0; min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
 .a-you-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
@@ -1126,8 +1120,6 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-people-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-fr-top h1 { min-width: 0; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-fr-out { font-size: 20px; line-height: 1; color: var(--ink); }
-.a-fr-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
-.a-fr-head > img, .a-fr-head > .a-av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; background: var(--field); font-size: 20px; }
 .a-fr-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .a-fr-who strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .a-fr-who small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1155,15 +1147,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fr-menu { position: absolute; right: 12px; top: calc(100% - 4px); z-index: 6; min-width: 220px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--field), 0 12px 28px -12px rgba(0,0,0,.3); }
 .a-fr-menu-i { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
 .a-fr-menu-i:hover { background: var(--surface); }
-.a-fr-cover { margin: 0 -20px; aspect-ratio: 3 / 1; background: var(--field); overflow: hidden; }
-.a-fr-cover img { width: 100%; height: 100%; object-fit: cover; }
-.a-fr-cover + .a-fr-head, .a-fr-cover + .a-notice + .a-fr-head { margin-top: -30px; align-items: flex-end; }
-.a-fr-cover ~ .a-fr-head > img, .a-fr-cover ~ .a-fr-head > .a-av { box-shadow: 0 0 0 3px var(--bg); position: relative; }
-.a-fr-pro { font-size: 13px; }
 .a-fr-state svg { flex: none; }
-.a-fr-link { margin: -8px 0 8px; }
-.a-fr-cards { margin: 0 0 18px; }
-.a-fr-tabs { margin-top: 6px; }
 .a-fr-panel { min-height: 160px; }
 .a-fr-panel > .a-fr-grid { margin-top: 0; }
 .a-fr-grid.is-landscape li { aspect-ratio: 3 / 2; }
@@ -1233,7 +1217,6 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-tile-mark, .a-fr-grid .a-tile-mark.a-fr-pin { position: absolute; top: 6px; right: 6px; left: auto; bottom: auto; display: inline-flex; padding: 0; min-width: 0; height: auto; border-radius: 0; background: none; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); pointer-events: none; }
 .a-tile-mark svg { display: block; }
 .a-tile-mark.a-fr-pin svg { fill: currentColor; }
-[data-you-grid] .a-mine-grid { gap: 4px; margin-top: 0; }
 /* A line under each tile, as their page writes it (0.69.0, DESIGN.md §35): "Dec 2024 · its name". The tile's picture keeps
    its shape, corners and marks in .a-tile-pic; the line keeps room for two lines whatever it says, so every tile is the
    same size and nothing moves when it comes. The whole tile, picture and line, is one link. */
@@ -1263,7 +1246,6 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-fold-more:focus-visible span { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
 .a-fold-wrap:has(> .a-fr-bio) { margin: 0 0 12px; }
 .a-fold-wrap > .a-fr-bio { margin: 0; }
-.a-fr-by { margin: -6px 0 12px; }
 
 /* A post's photos and caption, like Instagram (0.68.0, audit items 16 and 17; DESIGN.md §34). Dots under several
    photos (the row is drawn with the post, so nothing moves), "1/8" at the top right, and a caption that folds after
@@ -1362,63 +1344,9 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-lt-head .a-lt-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; text-align: left; }
 .a-lt-head .a-lt-name, .a-lt-head .a-lt-names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A calmer You (0.75.0, Celestine 20 Dec, mock "A calmer You page"): no frame around you, two grey buttons, one row with
-   your collections and your places as icons pinned at its right, then your grid edge to edge, like Home. */
-[data-you-stack] .a-pcard-bio, [data-you-stack] .a-pcard-bio[data-pos="0"] { background: transparent; box-shadow: none; padding: 4px 0 0; border-radius: 0; }
-[data-you-stack] .a-stack { margin-top: 8px; }
-.a-you-head { gap: 16px; }
-.a-you-head img, .a-you-head .a-ini { width: 64px; height: 64px; }
-.a-you-head .a-ini { font-size: 22px; }
-.a-you-head strong { font-size: 21px; }
-.a-you-head small { font-size: 15px; }
-.a-you-bio { margin-top: 12px; font-size: 16px; line-height: 1.45; }
-.a-you-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0 0; }
-.a-you-share, .a-you-share.a-card { margin: 10px 0 0; padding: 0; background: none; box-shadow: none; border: 0; display: flex; flex-direction: column; gap: 10px; }
-.a-you-share[hidden] { display: none; }
-.a-you-share .muted { margin: 4px 0 0; }
-.a-you-tabs { display: flex; align-items: stretch; margin: 16px -20px 0; padding: 0 0 0 20px; box-shadow: inset 0 -1px var(--field); }
-.a-you-tabs > .a-ctabs-box { flex: 1; min-width: 0; }
-.a-you-tabs .a-ctabs-row, .a-you-tabs .a-ctabs { gap: 22px; align-items: stretch; }
-.a-you-tabs .a-ctab, .a-you-tabs .a-ctab[aria-pressed="true"] { min-height: 44px; min-width: 28px; padding: 0; justify-content: center; border-radius: 0; background: none; color: var(--muted); font-size: 15px; box-shadow: none; }
-.a-you-tabs .a-ctab[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
-.a-you-tabs .a-ctabs-row { padding-right: 14px; }
-.a-you-tabs .a-ctab::before { inset: 0 -11px; }
-.a-you-tabs .a-ctabs-row.is-snug .a-ctab::before { inset: 0 -8px; }
-.a-you-tabs .a-ctabs-row.is-snug, .a-you-tabs .a-ctabs-row.is-snug .a-ctabs { gap: 16px; }
-.a-you-tabs .a-ctabs-row.is-snug .a-ctab { padding: 0; }
-.a-you-places { flex: none; display: flex; align-items: center; gap: 0; padding: 0 8px 0 6px; margin: 10px 0; border-left: 1px solid var(--field); }
-.a-you-places a, .a-you-places .a-you-place { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0; color: var(--muted); border-radius: 10px; }
-@media (hover: hover) { .a-you-places a:hover, .a-you-places .a-you-place:hover { color: var(--ink); } }
-.a-you-places a:focus-visible, .a-you-places .a-you-place:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-[data-you-grid].a-you-grid { background: none; border-radius: 0; padding: 0; margin: 2px -20px 0; }
-[data-you-grid] .a-mine-grid { gap: 2px; }
-[data-you-grid] .a-mine-grid.has-cap .a-tile-pic { border-radius: 0; }
-[data-you-grid] .a-you-line { margin: 12px 20px; }
-[data-you-grid] > .a-empty-you, [data-you-grid] > .a-btn { margin-left: 20px; margin-right: 20px; width: auto; }
-.a-main .a-you-share.a-card .a-btn.quiet { background: var(--surface); box-shadow: none; border: 0; }
-
-/* 0.75.1 (Celestine's phone, 20 Dec): your photo and name above the cards; the cards behind your line wait out of
-   sight (no colour showing through); Share looks pressed while open. A friend's page gets the same calm: words for
-   collections, icons for their places, photos edge to edge with no words under them, no Latest box. */
-[data-you-stack] .a-pcard:not([data-pos="0"]) { display: none; }
-[data-you-stack] .a-stack.is-deck { padding-bottom: 0; }
-[data-you-stack] .a-pcard-bio .a-you-bio { margin-top: 0; }
-[data-you-stack] .a-stack { margin-top: 12px; }
-.a-you-btns [data-invite-toggle][aria-expanded="true"] { background: var(--field); }
-.a-you-places button.a-you-place { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
-.a-you-places .a-you-place[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); border-radius: 0; }
-.a-fr-ytabs { margin-top: 16px; }
-.a-fr-ytabs .a-fr-tabs { margin-top: 0; }
-.a-fr-tabs-wait .a-ctab { width: 44px; min-height: 44px; background: none; }
-.a-fr-tabs-wait .a-ctab::after { content: ""; display: block; height: 12px; margin-top: 16px; border-radius: 6px; background: var(--field); }
-.a-fr-tabs-wait .a-you-place { display: inline-block; width: 22px; height: 22px; margin: 0 9px; border-radius: 6px; background: var(--field); }
-.a-fr-panel.a-you-grid { background: none; padding: 0; border-radius: 0; margin-top: 2px; }
-.a-fr-panel .a-fr-grid { margin-left: -20px; margin-right: -20px; gap: 2px; }
-.a-fr-grid li, .a-fr-grid .a-tile-pic, .a-fr-grid.has-cap li { border-radius: 0; }
-.a-fr-grid .a-tile-cap { display: none; }
-
 /* ── Moss the Instagram way (0.77.0, Celestine 20 Dec 2026: "make moss the main accent, and follow IG lead";
-   Fable's review the same day). The app is always Moss; the owner's colour is for their public page only.
+   Fable's review the same day). The app is always Moss; the owner's colour is for their public page, and since 0.86.0 for the
+   cards about them on their profile.
    Moss means "tap here": the main button, links, switches that are on, and what's new. Things you have chosen,
    and where you are, are dark. Cards with words are paper with a hairline, never a block of colour. ── */
 .a-pcard:not(.a-pcard-bio), .a-pcard:not(.a-pcard-bio)[data-pos] { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field); }
@@ -1458,13 +1386,6 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 @keyframes a-arrive { from { opacity: 0; } to { opacity: 1; } }
 .a-fr.is-arrive { animation: a-arrive .2s ease both; }
 @media (prefers-reduced-motion: reduce) { .a-fr.is-arrive { animation: none; } }
-.a-fr-cover img { opacity: 0; transition: opacity .25s ease; }
-.a-fr-cover img.is-in { opacity: 1; }
-.a-fr-cover img.is-now { transition: none; }
-@media (prefers-reduced-motion: reduce) { .a-fr-cover img { transition: none; } }
-/* Their name starts below their cover, never on it; only their photo rises over its edge. */
-.a-fr-cover + .a-fr-head, .a-fr-cover + .a-notice + .a-fr-head { align-items: flex-start; }
-.a-fr-cover ~ .a-fr-head .a-fr-who { padding-top: 36px; }
 /* Rings only for keys: a tap or click doesn't leave one behind (app.js sets data-input). */
 [data-input="pointer"] :focus-visible { outline: none; }
 /* Room to tap, 44 points, without changing how things look. */
@@ -1542,3 +1463,96 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-sheet-ask h2 { margin: 0 0 4px; font-size: 18px; }
 .a-sheet .a-sheet-b.a-danger-text { padding: 0 14px; color: #9b3b2a; }
 [data-mode="dark"] .a-sheet .a-sheet-b.a-danger-text { color: #e8a08f; }
+
+/* ── One design for every profile (0.86.0, Celestine 29 Dec 2026: "I think my layout is most optimized and all stublis
+   should follow"). Your Profile and a friend's look like the public page on a phone (theme stubli.css, .st-*): the cover
+   card with the cards about you behind it, Latest, folder tabs joined to their panel, two photos across with their names.
+   Change one, change both: tests/profilematch.js measures them side by side. The owner's colour (--own) is only on their
+   cards and the dot; everything you tap stays Moss. ── */
+.a-main.a-prof { padding-left: 12px; padding-right: 12px; }
+.a-prof .a-top-row { padding-left: 8px; padding-right: 8px; }
+.a-prof .a-stack { margin: 4px 0 0; }
+.a-fr.a-prof .a-stack { margin-top: 8px; }
+.a-prof .a-stack.is-deck { padding-bottom: 18px; }
+.a-prof .a-stack-nav { margin-top: 2px; gap: 6px; }
+.a-prof .a-stack-dots span.is-on { background: var(--own, var(--accent)); }
+.a-prof .a-pcard { border-radius: 16px; padding: 14px; gap: 0; transition: transform .28s cubic-bezier(.2,.7,.2,1); }
+.a-prof .a-pcard[data-pos="0"] { position: relative; }
+.a-prof .a-pcard:not(.a-pcard-bio), .a-prof .a-pcard:not(.a-pcard-bio)[data-pos] { gap: 12px; padding: 22px 20px 16px; color: var(--own-ink, var(--accent-ink)); box-shadow: none; background: linear-gradient(165deg, color-mix(in srgb, var(--own, var(--accent)), var(--own-far, var(--accent-far)) var(--tone)), color-mix(in srgb, var(--own, var(--accent)), var(--own-far, var(--accent-far)) calc(var(--tone) + 10%))); }
+.a-prof .a-pcard:not(.a-pcard-bio)[data-pos="0"] { box-shadow: 0 10px 22px -18px rgba(0,0,0,.35); }
+.a-prof .a-pcard:not(.a-pcard-bio) .a-pcard-q { color: inherit; opacity: .82; }
+.a-prof .a-pcard:not(.a-pcard-bio) .a-pcard-a { padding: 0 8px; line-height: 1.35; }
+.a-prof .a-pcard:not(.a-pcard-bio) .a-pcard-a.is-mid { line-height: 1.3; }
+.a-prof .a-pcard:not(.a-pcard-bio) .a-pcard-a.is-short { line-height: 1.2; }
+.a-prof .a-pcard-reply { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; color: inherit; text-decoration: none; }
+.a-prof .a-pcard-reply span { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; background: color-mix(in srgb, var(--own-ink, var(--accent-ink)) 18%, transparent); font-size: 14px; font-weight: 600; }
+.a-prof-cover { margin: -14px -14px 0; aspect-ratio: 3 / 1; overflow: hidden; border-radius: 15px 15px 0 0; background: var(--surface); }
+.a-prof-cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease; }
+.a-prof-cover img.is-in { opacity: 1; }
+.a-prof-cover img.is-now { transition: none; }
+.a-prof-head { display: flex; align-items: center; gap: 12px; }
+.a-prof-head > img, .a-prof-head > .a-av { flex: none; border-radius: 50%; object-fit: cover; background: var(--field); }
+.a-prof-head > .a-ini { font-size: 16px; }
+.a-prof-cover + .a-prof-head { align-items: flex-start; padding-top: 10px; }
+.a-prof-cover + .a-prof-head > img, .a-prof-cover + .a-prof-head > .a-av { position: relative; margin-top: -44px; box-shadow: 0 0 0 4px var(--bg); }
+.a-prof-cover + .a-prof-head > .a-ini { font-size: 22px; }
+.a-prof-name { flex: 1; min-width: 0; line-height: 1.3; }
+.a-prof-name p { margin: 0; overflow-wrap: anywhere; }
+.a-prof-name strong { font-size: 18px; font-weight: 650; }
+.a-prof-name p .muted { font-size: 13px; }
+.a-prof-name small { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-prof .a-you-bio { margin: 10px 0 0; max-width: 34em; white-space: pre-line; overflow-wrap: anywhere; }
+.a-prof-link { margin: 2px 0 0; }
+.a-prof-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; color: var(--accent); font-weight: 600; text-decoration: none; }
+.a-prof-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.a-prof-link svg { flex: none; }
+.a-prof .a-fr-by { margin: 6px 0 0; }
+.a-prof .a-prof-break { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.a-prof .a-you-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0 0; }
+.a-prof .a-you-btns .a-btn { min-height: 44px; font-size: 14px; }
+.a-prof .a-you-btns [data-invite-toggle][aria-expanded="true"] { background: var(--field); }
+.a-you-share.a-card { margin: 10px 0 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.a-you-share.a-card[hidden] { display: none; }
+.a-you-share .muted { margin: 4px 0 0; }
+/* Beside a friend's name: a round envelope and Following, as the page has a round envelope and Follow. */
+.a-prof .a-fr-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; margin: 0; }
+.a-prof-mail { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--ink); }
+.a-prof .a-fr-acts .a-fr-state { flex: none; min-height: 44px; padding: 0; background: none; }
+.a-prof .a-fr-state > span { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px 0 14px; border-radius: 999px; background: var(--surface); }
+.a-prof .a-fr-acts .a-fr-state[aria-expanded="true"] { background: none; }
+.a-prof .a-fr-state[aria-expanded="true"] > span { background: var(--field); }
+.a-prof .a-fr-ask, .a-prof .a-fr-muted { margin: 10px 0 0; }
+.a-fr-head-wait .a-fr-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.a-fr-head-wait .a-av { width: 44px; height: 44px; }
+/* Latest. */
+.a-prof .a-fr-latest { margin: 10px 0 0; padding: 0; border-radius: 16px; background: none; box-shadow: inset 0 0 0 1px var(--field); }
+.a-prof .a-fr-lrow { min-height: 64px; padding: 10px 14px 10px 10px; border-radius: 15px; }
+.a-prof .a-fr-lrow img, .a-prof .a-fr-lthumb { width: 44px; height: 44px; }
+.a-prof .a-fr-ltext { font-size: 14px; line-height: 1.35; }
+.a-prof .a-fr-week-b, .a-prof .a-fr-week-all { margin: -8px 0 0 60px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.a-prof .a-fr-week-all { margin-top: 0; }
+/* Folder tabs, joined to the panel under them. */
+.a-you-tabs { margin: 8px 0 0; }
+.a-prof .a-ctabs-row { gap: 3px; padding-top: 10px; }
+.a-prof .a-ctabs { gap: 3px; align-items: flex-end; }
+.a-prof .a-you-places { display: flex; align-items: flex-end; gap: 3px; flex: 1 0 auto; }
+.a-prof .a-ctab { height: 34px; min-height: 0; padding: 0 10px; }
+.a-prof .a-ctab::before { inset: -10px 0 0; }
+.a-prof .a-ctab[aria-pressed="true"] { height: 38px; min-height: 0; box-sizing: content-box; }
+.a-prof .a-ctab[aria-pressed="true"]::before { inset: -6px 0 0; }
+.a-prof .a-ctab svg { flex: none; }
+.a-prof .a-ctabs-row.is-snug, .a-prof .a-ctabs-row.is-snug .a-ctabs, .a-prof .a-ctabs-row.is-snug .a-you-places { gap: 2px; }
+.a-prof .a-ctabs-row.is-snug .a-ctab { padding: 0 9px; }
+.a-prof .a-ctabs-more { bottom: 1px; }
+.a-fr-tabs-wait .a-ctab { background: var(--tab-off); }
+.a-prof .a-you-grid { padding: 18px 12px 20px; border-radius: 0 0 14px 14px; min-height: 200px; }
+.a-prof .a-you-line { margin: 0 0 16px 2px; }
+.a-prof .a-tabs-nudge { margin: 12px 0 0; }
+/* Two across, each with its month and name on one line. */
+.a-prof .a-mine-grid, .a-prof .a-fr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; margin: 0; }
+.a-prof .a-tile-pic, .a-prof .a-fr-grid .a-tile-pic { border-radius: 8px; }
+.a-prof .a-tile-cap { display: block; height: 1.35em; margin: 6px 0 0; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.a-prof .has-cap .a-mine-paper { padding: 16px 14px 14px; gap: 8px; }
+.a-prof .a-mine-paper b { font-size: 16px; }
+.a-prof .a-mine-paper span { font-size: 14px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .a-prof .a-pcard, .a-prof-cover img { transition: none; } }

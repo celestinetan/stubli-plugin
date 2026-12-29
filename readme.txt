@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.85.0
+Stable tag: 0.86.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,10 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.86.0 =
+* App: one design for every profile. Your Profile and your friends' profiles now look like the page visitors see: the cover on a card with the cards about you behind it, the Latest box, tabs with their names written out, and two photos across with the month and name under each.
+* App: the cards about someone are in the colour they chose for their page. Everything you tap stays Stubli green.
+
 = 0.85.0 =
 * Comments and guest book entries you send are signed with your Stubli's name, not your WordPress login name.
 * App: an existing blog's older posts with a photo now show on Profile too, as they do on your page. A tap opens them there.
@@ -160,11 +164,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 = 0.79.0 =
 * Help make Stubli better, if you like: once a week, a few anonymous counts to stubli.app, such as your Stubli version and which parts you use. Never your posts, your people or your site's address. Off unless you say yes. New Stublis are asked at the end of setup; Stublis set up before are asked once on Home. Change it any time in You → Settings and more, where you can also see exactly what's sent.
-
-= 0.78.0 =
-* App: screens open steadier. Letters, What's new and Edit page show at once instead of grey boxes, and a friend's page appears whole the first time, with their name below their cover.
-* App: People is lighter: no boxes, one green button, and each person's Write, Library and Unfollow are behind ⋯.
-* App: more room to tap small buttons, and no ring left on the card arrows after a tap.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

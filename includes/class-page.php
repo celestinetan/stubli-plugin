@@ -256,7 +256,7 @@ class Page {
 	 *
 	 * @return array { items[], week[], week_more }
 	 */
-	private static function latest() {
+	public static function latest() {
 		$out = array(
 			'items'     => array(),
 			'week'      => array(),
@@ -624,11 +624,14 @@ class Page {
 		$link = is_array( $p['link'] ?? null ) ? $p['link'] : array();
 		$lurl = esc_url_raw( (string) ( $link['url'] ?? '' ), array( 'http', 'https' ) );
 		$gb   = esc_url_raw( (string) ( $p['guestbook'] ?? '' ), array( 'http', 'https' ) );
+		// A colour words stay readable on, whatever they send; '' from a Stubli older than 0.86.0 (their cards are then Moss).
+		$hex = is_string( $p['colour'] ?? null ) ? (string) sanitize_hex_color( $p['colour'] ) : '';
 		return array(
 			'name'     => mb_substr( sanitize_text_field( (string) ( $p['name'] ?? '' ) ), 0, 190 ),
 			'pronouns' => mb_substr( sanitize_text_field( (string) ( $p['pronouns'] ?? '' ) ), 0, 40 ),
 			'avatar'   => esc_url_raw( (string) ( $p['avatar'] ?? '' ), array( 'http', 'https' ) ),
 			'cover'    => esc_url_raw( (string) ( $p['cover'] ?? '' ), array( 'http', 'https' ) ),
+			'colour'   => 7 === strlen( $hex ) ? Setup::readable( $hex )['hex'] : '',
 			'bio'      => mb_substr( sanitize_textarea_field( (string) ( $p['bio'] ?? '' ) ), 0, 500 ),
 			'link'     => '' !== $lurl ? array(
 				'url'  => $lurl,
