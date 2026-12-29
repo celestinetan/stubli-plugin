@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.80.0
+Stable tag: 0.80.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,9 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 Everything in this plugin is the readable source: the PHP, the app (assets/app/app.js and app.css) and the look (look/assets) are written by hand and shipped as they are. Nothing is compiled, bundled or minified, and there is no build step. The public repository, with the full history, is https://github.com/celestinetan/stubli-plugin
 
 == Changelog ==
+
+= 0.80.1 =
+* App: renaming a collection is clearer. The second name is now "Short name for its tab", it's optional, and the line under it shows what the tab will say as you type. If something needs fixing, what you typed stays.
 
 = 0.80.0 =
 * Behind the scenes: Stubli checks the sites you follow several at a time instead of one after another, so a slow site no longer holds up the others or your daily summary. Pages and the app also ask your site's database far fewer questions, so they open faster on smaller hosts. Nothing looks different.

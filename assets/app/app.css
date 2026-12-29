@@ -777,6 +777,11 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-te-form { flex: 1; display: grid; gap: 4px; }
 .a-te-form .a-label { margin-top: 6px; }
 .a-te-form .a-field { background: var(--surface); }
+.a-te-form .a-te-says { margin: 0; }
+.a-te-form [data-te-msg] { margin: 4px 0 0; color: var(--ink); }
+.a-te-form [data-te-msg]:empty { margin: 0; }
+.a-te-form .a-actions { margin-top: 6px; }
+.a-tabedit-list + .a-help:not([data-te-msg]) { margin-top: 12px; } /* The tip keeps its air while a form is open (0.80.1). */
 .a-te-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Guest book in the app. */
 .a-gbl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

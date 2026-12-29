@@ -3166,11 +3166,11 @@ msgid "Drag to change the order of your tabs; the first one is what visitors see
 msgstr ""
 
 #: assets/app/app.js:799
-msgid "Name on its tab"
+msgid "Short name for its tab"
 msgstr ""
 
 #: assets/app/app.js:799
-msgid "(up to 10 characters; an emoji counts as one)"
+msgid "The tab will say “%s”."
 msgstr ""
 
 #: assets/app/app.js:800

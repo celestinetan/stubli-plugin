@@ -1292,16 +1292,24 @@
 		viewYou();
 		var h = $( '[data-tabedit-title]' ); if ( h ) { h.focus(); }
 	}
+	// What the tab will say, under its short name while you type (0.80.1, Celestine 28 Dec: two fields called "name").
+	function tabSays( words ) {
+		var w = chars( words.trim(), TAB_CHARS ).trim();
+		return w ? esc( _f( __( 'The tab will say “%s”.', 'stubli' ), w ) ) : '';
+	}
 	function tabEditHtml() {
 		var list = ar.list;
+		// While a form is open the message sits right above its Save: under the card it hid behind the bar on a phone (0.80.1).
+		var msg = '<p class="a-help" aria-live="polite" data-te-msg>' + esc( me.editMsg || '' ) + '</p>';
 		return '<section class="a-card a-tabedit" aria-labelledby="a-te-h"><div class="a-tabedit-head"><h2 id="a-te-h" tabindex="-1" data-tabedit-title>' + __( 'Your collections', 'stubli' ) + '</h2><button type="button" class="a-btn' + ( me.renaming ? ' quiet' : '' ) + '" data-tabedit-done>' + __( 'Done', 'stubli' ) + '</button></div>' +
 			'<p class="muted">' + __( 'Drag to change the order of your tabs; the first one is what visitors see first. Your first 5 are your tabs; posts in the others show in All. Tap the pencil to rename one, give it a short name for its tab (up to 10 characters) or a short line.', 'stubli' ) + '</p>' +
 			( ! list ? '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '<ul class="a-tabedit-list" data-te-list>' + list.map( function ( c, i ) {
 				if ( me.renaming === c.id ) {
 					return '<li data-id="' + c.id + '" class="is-renaming"><div class="a-te-form"><label class="a-label" for="a-te-name">' + __( 'Name', 'stubli' ) + '</label><input id="a-te-name" class="a-field" maxlength="40" value="' + esc( c.name ) + '">' +
-						'<label class="a-label" for="a-te-label">' + __( 'Name on its tab', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(up to 10 characters; an emoji counts as one)', 'stubli' ) + '</span></label><input id="a-te-label" class="a-field" maxlength="40" placeholder="' + esc( chars( c.name, TAB_CHARS ) ) + '" value="' + esc( c.label || '' ) + '">' +
+						'<label class="a-label" for="a-te-label">' + __( 'Short name for its tab', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(optional)', 'stubli' ) + '</span></label><input id="a-te-label" class="a-field" maxlength="40"' + ( i < MAX_TABS ? ' aria-describedby="a-te-says"' : '' ) + ' value="' + esc( c.label || '' ) + '">' +
+						( i < MAX_TABS ? '<p class="a-help a-te-says" id="a-te-says" data-te-says>' + tabSays( c.label || c.name ) + '</p>' : '' ) +
 						'<label class="a-label" for="a-te-desc">' + __( 'A short line about it', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(optional)', 'stubli' ) + '</span></label><input id="a-te-desc" class="a-field" maxlength="200" placeholder="' + esc( __( 'e.g. Mostly at dawn, by the lake.', 'stubli' ) ) + '" value="' + esc( c.description || '' ) + '">' +
-						'<div class="a-actions"><button type="button" class="a-btn" data-te-save="' + c.id + '">' + __( 'Save', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-te-cancel>' + __( 'Cancel', 'stubli' ) + '</button></div>' +
+						msg + '<div class="a-actions"><button type="button" class="a-btn" data-te-save="' + c.id + '">' + __( 'Save', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-te-cancel>' + __( 'Cancel', 'stubli' ) + '</button></div>' +
 						'<p class="a-help"><a href="#arrange/' + c.id + '">' + ( c.hand ? _f( __( 'Change the order of the posts in %s', 'stubli' ), esc( c.name ) ) : _f( __( 'Pin posts, or put %s in your own order', 'stubli' ), esc( c.name ) ) ) + '</a></p></div></li>';
 				}
 				return '<li data-id="' + c.id + '"><span class="a-te-grip" data-te-grip aria-hidden="true">' + icon( 'grip', 18 ) + '</span><span class="a-te-name"><strong>' + esc( c.name ) + '</strong><small class="muted">' + ( i < MAX_TABS ? esc( _f( __( 'Tab: %s', 'stubli' ), chars( c.label || c.name, TAB_CHARS ) ) ) + ' · ' : '' ) + esc( c.description || ( c.count === 1 ? __( '1 post', 'stubli' ) : _f( __( '%s posts', 'stubli' ), c.count ) ) ) + '</small></span>' +
@@ -1310,7 +1318,7 @@
 					'<button type="button" class="a-icon-btn" data-te-move="' + i + '" data-dir="1"' + ( i === list.length - 1 ? ' disabled' : '' ) + ' aria-label="' + esc( _f( __( 'Move %s down', 'stubli' ), c.name ) ) + '">' + icon( 'down', 18 ) + '</button>' +
 					( i >= MAX_TABS ? '<small class="a-te-extra">' + __( 'Not a tab: its posts show in All', 'stubli' ) + '</small>' : '' ) + '</li>';
 			} ).join( '' ) + '</ul>' ) +
-			'<p class="a-help" aria-live="polite" data-te-msg>' + esc( me.editMsg || '' ) + '</p>' +
+			( me.renaming ? '' : msg ) +
 			'<p class="a-help">' + __( 'Tip: hold a photo to pin it to the top of its collection, or to put the whole collection in your own order.', 'stubli' ) + '</p></section>';
 	}
 	function saveTabOrder( ids ) {
@@ -1338,19 +1346,23 @@
 				var id = +sv.dataset.teSave, name = $( '#a-te-name' ).value.trim(), desc = $( '#a-te-desc' ).value.trim(), label = chars( $( '#a-te-label' ).value.trim(), TAB_CHARS );
 				var was = ar.list.filter( function ( c ) { return c.id === id; } )[ 0 ] || {};
 				if ( after && name === was.name && desc === ( was.description || '' ) && label === ( was.label || '' ) ) { after(); return; } // Nothing changed.
-				if ( ! name ) { me.editMsg = __( 'Give the collection a name.', 'stubli' ); viewYou(); if ( failed ) { failed(); } return; }
-				sv.disabled = true;
+				// The form stays as typed when something's wrong (0.80.1): drawing it again put the old words back.
+				var say = function ( t ) { me.editMsg = ''; var m = $( '[data-te-msg]' ); if ( m ) { m.textContent = t; } };
+				if ( ! name ) { say( __( 'Give the collection a name.', 'stubli' ) ); $( '#a-te-name' ).focus( { preventScroll: true } ); if ( failed ) { failed(); } return; }
+				say( '' ); sv.disabled = true;
 				send( 'POST', 'arrange/' + id, { name: name, description: desc, label: label } ).then( function () {
 					return send( 'GET', 'arrange', null );
 				} ).then( function ( r ) {
 					ar.list = r.collections; B.collOrder = r.collections.map( function ( c ) { return c.name; } ); B.collections = r.collections.map( function ( c ) { return c.name; } );
 					me.renaming = 0; me.editMsg = __( 'Saved. Your page shows it now.', 'stubli' ); me.coll = ''; mine.loaded = false; me.p = null;
 					if ( after ) { after(); } else { viewYou(); }
-				}, function ( e ) { sv.disabled = false; me.editMsg = e.message; viewYou(); if ( failed ) { failed(); } } );
+				}, function ( e ) { sv.disabled = false; say( e.message ); if ( failed ) { failed(); } } );
 			};
 			sv.saveThen = go;
 			sv.addEventListener( 'click', function () { go(); } );
 			var lf = $( '#a-te-label' ); lf.addEventListener( 'input', function () { var c = chars( lf.value, TAB_CHARS ); if ( c !== lf.value ) { lf.value = c; } } );
+			var says = $( '[data-te-says]' );
+			if ( says ) { [ lf, $( '#a-te-name' ) ].forEach( function ( f ) { f.addEventListener( 'input', function () { says.innerHTML = tabSays( lf.value.trim() || $( '#a-te-name' ).value ); } ); } ); }
 			$( '#a-te-name' ).addEventListener( 'keydown', function ( e ) { if ( e.key === 'Enter' ) { e.preventDefault(); go(); } if ( e.key === 'Escape' ) { me.renaming = 0; viewYou(); } } );
 		}
 		// Drag by the grip, or anywhere on the row on a touch screen.
