@@ -2,6 +2,19 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.76.0 =
+* App: the steps to put Stubli on your home screen now match your phone and browser. Safari's steps show only in Safari, other iPhone browsers use their Share menu, Android shows its menu (Samsung Internet its own), and a computer says to open Stubli on your phone.
+* App: Chrome and other browsers on an iPhone or iPad also get the line on Home about the Home Screen, which notifications need there.
+
+= 0.75.1 =
+* App: on You, your photo and name stay at the top, and your cards about you no longer show through your line. Share looks pressed while it's open.
+* App: a friend's page looks like your You: their collections as a row of names, Journal, Guest book, Favourites and Library as small icons, and their photos edge to edge with no words under them. The Latest box is gone: their newest post is the first photo.
+
+= 0.75.0 =
+* App: a calmer You page. Your photo, name and bio sit on the page without boxes, with two buttons below: Edit page and Share. Invite links are now inside Share.
+* App: your collections are a row of names under your bio, with Journal, Guest book, Favourites and Library as small icons at the end of the row. Your photos run edge to edge, with no words under them.
+* App: to arrange and rename collections, open Edit page, or hold a collection's name.
+
 = 0.74.2 =
 * Home and a friend's page also leave out WordPress's sample post when a friend's host words it differently ("Welcome to WordPress!").
 * App: the Back arrow always answers, also in a letter after you've opened the person's page from their name at the top.

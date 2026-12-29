@@ -146,6 +146,10 @@ class Journal {
 		if ( $post && preg_match( '#data-photo-id="(\d+)"#', (string) $post->post_content, $m ) && 'attachment' === get_post_type( (int) $m[1] ) ) {
 			return (int) $m[1];
 		}
+		// A post written before Stubli: the first photo WordPress's editor put in its text (0.82.0).
+		if ( $post && preg_match( '#<img\b[^>]*\bwp-image-(\d+)#', (string) $post->post_content, $m ) && self::is_words_post( $post ) && 'attachment' === get_post_type( (int) $m[1] ) ) {
+			return (int) $m[1];
+		}
 		return 0;
 	}
 
@@ -158,7 +162,7 @@ class Journal {
 	 */
 	public static function opening( $post, $words = 40 ) {
 		$text = preg_replace( '#<figure\b.*?</figure>#is', ' ', (string) $post->post_content );
-		$text = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' );
+		$text = html_entity_decode( wp_strip_all_tags( strip_shortcodes( str_replace( '</', ' </', (string) $text ) ) ), ENT_QUOTES, 'UTF-8' );
 		return wp_trim_words( trim( (string) preg_replace( '/\s+/', ' ', $text ) ), $words, '…' );
 	}
 
@@ -453,7 +457,64 @@ class Journal {
 	 * @return string
 	 */
 	public static function title( $id ) {
-		return (string) get_post_meta( (int) $id, '_stubli_title', true );
+		$title = (string) get_post_meta( (int) $id, '_stubli_title', true );
+		// A post written before Stubli, listed in the Journal (0.82.0), has WordPress's own title.
+		return '' === $title && self::is_words_post( $id ) ? trim( html_entity_decode( wp_strip_all_tags( get_the_title( (int) $id ) ), ENT_QUOTES, 'UTF-8' ) ) : $title;
+	}
+
+	/**
+	 * Is this an ordinary post without a photo of its own (0.82.0)? A blog that was here before Stubli has them. The
+	 * photo tabs can't show them, so they are listed in the Journal, with their own title. Journal entries have the
+	 * status format; photo posts have photos or a featured image; WordPress's sample post is nobody's.
+	 *
+	 * @param int|\WP_Post $post Post.
+	 * @return bool
+	 */
+	public static function is_words_post( $post ) {
+		$post = get_post( $post );
+		return $post && 'post' === $post->post_type && ! has_post_format( 'status', $post ) && ! Posts::photo_ids( $post->ID ) && ! Sync::is_sample_post( (string) $post->guid, (string) $post->post_content );
+	}
+
+	/**
+	 * The posts the Journal lists: the entries and, for visitors, the blog's own posts without a photo. The owner's own
+	 * list in the app has only what the app can edit.
+	 *
+	 * @param bool $include_private The owner's list.
+	 * @return int[] Never empty (0 stands for "none"), so it can go straight into a query.
+	 */
+	public static function listed_ids( $include_private = false ) {
+		$base = array(
+			'post_type'      => 'post',
+			'post_status'    => $include_private ? array( 'publish', 'private' ) : array( 'publish' ),
+			'has_password'   => $include_private ? null : false, // For visitors, behind its password (0.81.1).
+			'posts_per_page' => 2000,
+			'no_found_rows'  => true,
+		);
+		$status = array(
+			'taxonomy' => 'post_format',
+			'field'    => 'slug',
+			'terms'    => array( 'post-format-status' ),
+		);
+		$ids = get_posts( $base + array( 'fields' => 'ids', 'tax_query' => array( $status ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		if ( ! $include_private ) {
+			$words = get_posts(
+				$base + array(
+					'tax_query'  => array( $status + array( 'operator' => 'NOT IN' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+						array(
+							'key'     => '_stubli_photos',
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => '_thumbnail_id',
+							'compare' => 'NOT EXISTS',
+						),
+					),
+				)
+			);
+			$ids   = array_merge( $ids, wp_list_pluck( array_filter( $words, array( self::class, 'is_words_post' ) ), 'ID' ) );
+		}
+		return $ids ? array_map( 'intval', $ids ) : array( 0 );
 	}
 
 	/**
@@ -483,13 +544,7 @@ class Journal {
 				'has_password'   => $include_private ? null : false, // For visitors, behind its password (0.81.1).
 				'posts_per_page' => 2000,
 				'no_found_rows'  => true,
-				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-					array(
-						'taxonomy' => 'post_format',
-						'field'    => 'slug',
-						'terms'    => array( 'post-format-status' ),
-					),
-				),
+				'post__in'       => self::listed_ids( $include_private ), // Also a blog's own posts without a photo (0.82.0).
 			)
 		);
 		$out = array();
@@ -939,13 +994,7 @@ class Journal {
 				'has_password'   => $include_private ? null : false, // For visitors, behind its password (0.81.1).
 				'posts_per_page' => 20,
 				'paged'          => max( 1, (int) $page ),
-				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-					array(
-						'taxonomy' => 'post_format',
-						'field'    => 'slug',
-						'terms'    => array( 'post-format-status' ),
-					),
-				),
+				'post__in'       => self::listed_ids( $include_private ), // Also a blog's own posts without a photo (0.82.0).
 			)
 		);
 		return array_map(

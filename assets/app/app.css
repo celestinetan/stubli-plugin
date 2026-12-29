@@ -60,16 +60,25 @@ img { display: block; max-width: 100%; }
 }
 .a-seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 
-/* Bottom bar */
+/* Bottom bar. 0.82.0 (Celestine, 29 Dec 2026: "Glass bar only"): it floats, rounded, a little see-through, so photos glow
+   through it. Sheets stay solid. Solid where a browser can't blur, and when the phone asks for less see-through or more contrast. */
 .a-bar {
-	position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface);
-	padding-bottom: env(safe-area-inset-bottom);
+	position: fixed; left: 14px; right: 14px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px)); z-index: 6;
+	max-width: 532px; margin: 0 auto; border-radius: 999px; background: var(--surface);
+	box-shadow: 0 10px 30px rgba(34,32,29,.18), inset 0 0 0 1px rgba(255,255,255,.6), 0 0 0 .5px rgba(34,32,29,.1);
 }
-.a-bar nav { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: 66px; }
-.a-bar a { text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.a-bar { background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+	.a-bar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.a-bar nav { max-width: 560px; margin: 0 auto; padding: 0 6px; display: grid; grid-template-columns: repeat(5, 1fr); height: 62px; }
+@media (max-width: 359px) { .a-bar { left: 6px; right: 6px; } .a-bar nav { padding: 0 2px; } }
+.a-bar a { text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink); }
 /* Small words under the icons, so newcomers know where each tab goes. */
-.a-bar-l { position: relative; z-index: 1; font-size: 11px; font-weight: 600; line-height: 1.1; letter-spacing: .01em; white-space: nowrap; }
-.a-bar a[aria-current="page"] { color: var(--ink); }
+.a-bar-l { position: relative; z-index: 1; font-size: 11px; font-weight: 550; line-height: 1.1; letter-spacing: .01em; white-space: nowrap; }
+.a-bar a[aria-current="page"] .a-bar-l { font-weight: 700; }
 .a-bar svg { width: 24px; height: 24px; flex: none; }
 
 /* Home */
@@ -300,9 +309,9 @@ label.a-tool { position: relative; }
 .a-caption { padding: 10px 20px 0; }
 .a-caption p { margin: 0 0 6px; }
 .a-caption a { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.a-item-acts { display: flex; align-items: center; gap: 8px; padding: 2px 12px 0; }
-.a-item-acts .a-text-btn { font-weight: 600; }
-.a-item-acts a.muted { margin-left: auto; font-weight: 500; color: var(--muted); }
+.a-item-acts { display: flex; align-items: center; gap: 18px; padding: 2px 20px 0; }
+.a-item-acts .a-text-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; font-weight: 600; color: var(--ink); }
+.a-item-said { margin-left: auto; }
 .a-item > .a-help { padding: 0 20px; }
 .a-comment-box { padding: 6px 20px 0; }
 .a-end { display: flex; flex-direction: column; gap: 2px; padding: 18px 16px; border-radius: 14px; background: var(--field); margin: 8px 0 12px; text-align: center; }
@@ -443,7 +452,7 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-danger-text { color: #9b3b2a; padding: 0; }
 [data-mode="dark"] .a-danger-text { color: #e8a08f; }
 .a-toast {
-	position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+	position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
 	display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 6px 8px 6px 18px; min-height: 48px;
 	border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 500;
 }
@@ -488,10 +497,6 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 .a-people { list-style: none; margin: 8px 0 12px; padding: 0; }
 .a-people li { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--field); }
 .a-people li:first-child { border-top: 0; }
-.a-people-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.a-people-who strong, .a-people-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.a-friend { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-weight: 600; cursor: pointer; }
-.a-friend input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
 .a-friends-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--field); color: var(--ink); }
 .a-mine-friends { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
 
@@ -643,12 +648,12 @@ button.a-wn-act, a.a-wn-act { display: inline-block; padding: 6px 0; }
 /* The highlight belongs to the icon, so they always line up: a pill
    centred on the icon, clear of the label underneath. */
 .a-bar-i { position: relative; display: flex; align-items: center; justify-content: center; width: 54px; height: 30px; border-radius: 999px; }
-.a-bar-i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--field); opacity: 0; transform: scaleX(.5); transition: opacity .2s ease, transform .25s cubic-bezier(.3,.7,.4,1.2); }
+.a-bar-i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--ink) 10%, transparent); opacity: 0; transform: scaleX(.5); transition: opacity .2s ease, transform .25s cubic-bezier(.3,.7,.4,1.2); }
 .a-bar-i svg { position: relative; z-index: 1; transition: transform .15s ease; }
 .a-bar a[aria-current="page"] .a-bar-i::before { opacity: 1; transform: none; }
 .a-bar a:active .a-bar-i svg { transform: scale(.9); transition-duration: .06s; }
 .a-bar a:active .a-bar-i::before { opacity: .7; }
-.a-bar .a-dot { z-index: 2; top: 1px; right: 10px; }
+.a-bar .a-dot { z-index: 2; top: 1px; right: 10px; box-shadow: 0 0 0 2px var(--bg); }
 @media (prefers-reduced-motion: reduce) { .a-bar-i::before, .a-bar-i svg { transition: none; } }
 
 /* Setup, Your people: the small label before each person's interest. */
@@ -852,7 +857,7 @@ a:hover > .stw *, a:focus-visible > .stw *, .stw:hover *, .stw:hover .stw-l { an
 @media (prefers-reduced-motion: reduce) { .stw *, .stw .stw-l { animation: none !important; } .stw-bit, .stw-hearts path { opacity: 0 !important; } }
 /* "Stubli has been updated. Reload": a quiet bar at the top when the site has a newer app. */
 .a-update {
-	position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; white-space: nowrap;
+	position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; white-space: nowrap;
 	display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 4px 6px 4px 16px; min-height: 44px;
 	border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 500; font-size: 14px;
 	box-shadow: 0 0 0 1px var(--field);
@@ -1014,7 +1019,6 @@ html, body { overscroll-behavior-y: none; }
 .a-people-lib { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 600; margin-top: 2px; color: var(--accent); }
 .a-people-lib svg { width: 14px; height: 14px; }
 button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.a-people-off { color: var(--muted); }
 .a-people li.a-people-ask { display: block; min-height: 0; border-top: 0; padding: 2px 0 14px; }
 .a-people-ask p { margin: 0 0 6px; }
 .a-lib-covers { margin-top: 8px; }
@@ -1064,7 +1068,6 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-lt-first { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 40px 16px 8px; }
 .a-lt-first img, .a-lt-first .a-av { border-radius: 50%; margin-bottom: 8px; }
 .a-lt-first p { margin: 0; max-width: 34ch; }
-.a-people-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 
 /* Letters look like letters (0.56.0, Celestine 21 Nov): full-width cards, From and when, a page for writing. */
 .a-lt-thread { gap: 12px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
@@ -1421,7 +1424,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-lt-card { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field); }
 .a-stack-dots span.is-on, .a-dots span.is-on, .a-su-progress span.is-on, .a-progress span, .a-fd-bar span { background: var(--ink); }
 .a-thumb.is-current { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
-.a-check input, .a-friend input, .a-cc-zoom input { accent-color: var(--ink); }
+.a-check input, .a-cc-zoom input { accent-color: var(--ink); }
 .a-su-row[aria-checked="true"] .a-su-box, .a-imp.is-on .a-imp-check, .a-fmt-b[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .a-rich ul.checklist > li[data-checked="true"]::before, .a-fd-list > li.is-done .a-fd-c { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 .a-pin-tile.is-pinned, .a-jt-pin.is-pinned { box-shadow: inset 0 0 0 3px var(--ink); }
@@ -1468,8 +1471,8 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-lt-new, .a-pedit .a-text-btn, .a-item-face { position: relative; }
 .a-lt-new::after, .a-pedit .a-text-btn::after { content: ""; position: absolute; inset: -4px 0; }
 .a-item-face::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
-/* A lighter People (0.78.0, iPhone check): no boxes, sections divided by a hairline, as on You; one green button
-   (the invite's); one row per person with their picture, Friend and ⋯ (Write, Library, Unfollow). */
+/* Following (0.83.0; People before): only the list, a picture and a name per row, no lines between them. The + screen
+   and an empty list show the ways to add people, divided by a hairline, with one green button (the invite's). */
 .a-people-page > .a-card { background: none; box-shadow: none; border-radius: 0; margin: 0; padding: 20px 0; border-top: 1px solid var(--field); }
 .a-people-page > .a-card:first-child { border-top: 0; padding-top: 6px; }
 .a-people-page > .a-card.a-disc { padding-top: 4px; border-top: 0; }
@@ -1477,17 +1480,20 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-people-page .a-card .a-field { background: var(--surface); }
 .a-people-page .a-card .a-helplink { background: var(--surface); }
 .a-people-page .a-caps { margin-top: 26px !important; }
-.a-people li { gap: 12px; min-height: 64px; }
-.a-people-face { flex: none; display: inline-flex; border-radius: 50%; text-decoration: none; color: inherit; }
-.a-people-face img, .a-people-face .a-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; font-size: 13px; }
-.a-people .a-friend { flex: none; padding: 0 2px; font-weight: 500; color: var(--muted); }
-.a-people .a-friend input:checked + span { color: var(--ink); }
+.a-people li { gap: 10px; min-height: 68px; border-top: 0; }
+.a-people .a-people-name { flex: 1; min-width: 0; display: flex; gap: 14px; min-height: 60px; margin: 0; font-size: 16px; }
+.a-people-name img, .a-people-name .a-av { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; font-size: 15px; }
+.a-people-friend { flex: none; font-size: 13px; color: var(--muted); }
+.a-top-people { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
 .a-people-more { position: relative; flex: none; margin-right: -12px; }
 .a-people-more .a-text-btn { color: var(--muted); }
 .a-people-menu { right: 4px; top: calc(100% - 4px); }
 .a-people-menu .a-people-lib { margin: 0; gap: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
 .a-people-menu .a-people-lib svg { width: 18px; height: 18px; color: var(--muted); }
-.a-people li.a-people-ask { padding: 2px 0 16px 52px; }
+.a-people li.a-people-ask { padding: 2px 0 16px 62px; }
+.a-people-menu svg { flex: none; }
+.a-people-menu button.a-people-lib { min-height: 56px; padding: 0 12px; }
+.a-people-menu small { display: block; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--muted); }
 
 /* Anonymous counts (0.79.0): what's sent, as a quiet list. */
 .a-counts-what { margin: 12px 0 0; }
@@ -1509,3 +1515,28 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-hs-steps li::before { content: counter(hs); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--field); display: grid; place-items: center; font-size: 14px; font-weight: 650; }
 .a-hs .a-su-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 20px; box-shadow: none; }
 .a-hs-later { min-height: 44px; }
+
+/* Settings as a grouped list, a screen behind each row, and Delete in a post's own sheet (0.84.0). */
+.a-set { margin: 0 0 22px; }
+.a-set h2 { margin: 0; padding: 6px 0; font: 500 14px/1.4 var(--sans); color: var(--muted); }
+.a-set ul { list-style: none; margin: 0; padding: 0; }
+.a-set-row { display: flex; align-items: center; gap: 14px; min-height: 50px; font-size: 16px; line-height: 1.3; text-decoration: none; color: var(--ink); }
+.a-set-row > svg { flex: none; }
+.a-set-row > svg:last-child, .a-set-out { flex: none; width: 18px; text-align: center; color: var(--muted); }
+.a-set-l { flex: 1 1 auto; min-width: min-content; padding: 8px 0; }
+.a-set-v { flex: 0 1 auto; text-align: right; font-size: 15px; color: var(--muted); }
+.a-set-row:active { opacity: .6; }
+.a-set-foot { margin: 0; }
+.a-set-page > .a-card { margin: 0; padding: 4px 0 0; border-radius: 0; background: none; box-shadow: none; }
+.a-set-page:not(.is-notifications) > .a-card > h2 { display: none; } /* The screen's title says it. */
+.a-set-page .a-check:first-of-type { margin-top: 8px; }
+.a-set-page .a-card .a-btn.quiet { background: var(--surface); box-shadow: none; }
+.a-set-page .a-card .a-field { background-color: var(--surface); }
+.a-set-pick + .a-help { margin-top: 18px; }
+.a-set-pick { margin: 0; padding: 0; border: 0; }
+.a-set-pick legend { padding: 0; color: var(--muted); }
+.a-set-pick .a-check { align-items: center; min-height: 52px; margin: 14px 0 0; }
+.a-sheet-ask { padding: 4px 6px 12px; text-align: center; }
+.a-sheet-ask h2 { margin: 0 0 4px; font-size: 18px; }
+.a-sheet .a-sheet-b.a-danger-text { padding: 0 14px; color: #9b3b2a; }
+[data-mode="dark"] .a-sheet .a-sheet-b.a-danger-text { color: #e8a08f; }

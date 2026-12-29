@@ -479,8 +479,11 @@ class Setup {
 				'adjusted' => $own['adjusted'],
 			);
 		}
+		$blog = ! get_option( 'stubli_setup_done' ) && self::had_a_life();
 		return array(
 			'done'      => (bool) get_option( 'stubli_setup_done' ),
+			// A blog that was here before Stubli: setup's first step says what changed and what didn't (0.82.0, Celestine 29 Dec).
+			'hadBlog'   => $blog && Look::draws(),
 			// Home shows the first-day card straight after setup, not only once the app is opened again (0.81.0).
 			'firstDay'  => App::first_day(),
 			'step'      => (int) get_option( 'stubli_setup_step', 0 ),
@@ -504,7 +507,7 @@ class Setup {
 			'email'     => (bool) get_option( 'stubli_digest_email', 1 ),
 			'address'   => (string) get_option( 'admin_email' ),
 			// Starts ticked for a new Stubli. A site with its own posts or pages keeps the setting it has (0.81.1, Celestine 29 Dec).
-			'hidden'    => ! get_option( 'blog_public', 1 ) || ( ! get_option( 'stubli_setup_done' ) && ! self::had_a_life() ),
+			'hidden'    => ! get_option( 'blog_public', 1 ) || ( ! get_option( 'stubli_setup_done' ) && ! $blog ),
 			'block_ai'  => (bool) get_option( 'stubli_block_ai', 1 ),
 			'hello'     => (bool) get_option( 'stubli_hello' ),
 			'seasonal'  => Seasonal::on(),

@@ -94,7 +94,7 @@ class Follows {
 		global $wpdb;
 
 		if ( Moderation::is_blocked( $url ) ) {
-			return new WP_Error( 'stubli_blocked', __( 'You\'ve blocked this site. To follow it, unblock it first: You → Settings and more → Blocked and muted.', 'stubli' ), array( 'status' => 400 ) );
+			return new WP_Error( 'stubli_blocked', __( 'You\'ve blocked this site. To follow it, unblock it first: Profile → Settings → Blocked and muted.', 'stubli' ), array( 'status' => 400 ) );
 		}
 		$profile = self::discover( $url );
 		if ( is_wp_error( $profile ) ) {

@@ -438,10 +438,6 @@ msgstr ""
 msgid "Only the site owner can download this."
 msgstr ""
 
-#: includes/class-archive.php:259
-msgid "The archive isn't ready, or it was removed after a day. Make a new one in the app: You → Settings and more → Yours to keep."
-msgstr ""
-
 #: includes/class-archive.php:312
 #: includes/class-archive.php:412
 #: includes/class-posts.php:637
@@ -768,10 +764,6 @@ msgstr ""
 
 #: includes/class-digest.php:179
 msgid "Open Stubli:"
-msgstr ""
-
-#: includes/class-digest.php:180
-msgid "You get at most one of these a day, and only when something is new. Turn it off in the app: You → Settings and more → Daily summary."
 msgstr ""
 
 #: includes/class-digest.php:442
@@ -1392,21 +1384,12 @@ msgstr ""
 msgid "Choose Show it, Not now or Block this site."
 msgstr ""
 
-#: includes/class-move.php:121
-#: includes/class-move.php:263
-msgid "That move link isn't valid any more. Make a new one on your old Stubli: You → Settings and more → Move to another site."
-msgstr ""
-
 #: includes/class-move.php:179
 msgid "That isn't a different site."
 msgstr ""
 
 #: includes/class-move.php:184
 msgid "The new site couldn't be confirmed."
-msgstr ""
-
-#: includes/class-move.php:198
-msgid "This is a move link for this Stubli. Open the Stubli app on your new site and paste it under \"Moving here from another Stubli?\" (in the setup, or under You → Settings and more → Move to another site). Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see."
 msgstr ""
 
 #: includes/class-move.php:199
@@ -1420,10 +1403,6 @@ msgstr ""
 
 #: includes/class-move.php:266
 msgid "Your old site didn't answer like a Stubli. Update Stubli there to the newest version, then try again."
-msgstr ""
-
-#: includes/class-move.php:282
-msgid "That doesn't look like a move link. On your old Stubli, open You → Settings and more → Move to another site, then copy the link it shows."
 msgstr ""
 
 #: includes/class-move.php:286
@@ -2897,16 +2876,6 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: assets/app/app.js:558
-#: assets/app/app.js:697
-#: assets/app/app.js:718
-msgid "Settings and more"
-msgstr ""
-
-#: assets/app/app.js:559
-msgid "Your page"
-msgstr ""
-
 #: assets/app/app.js:559
 #: assets/app/app.js:4418
 msgid "See your page"
@@ -2916,30 +2885,10 @@ msgstr ""
 msgid "Advanced settings"
 msgstr ""
 
-#: assets/app/app.js:559
-msgid "Your name, photo and bio are under Edit page. Advanced settings open your WordPress dashboard."
-msgstr ""
-
-#: assets/app/app.js:561
-msgid "The things you lend, on a tab of your page."
-msgstr ""
-
-#: assets/app/app.js:561
-msgid "Lend your books, games and tools to people nearby: add a Library tab to your page."
-msgstr ""
-
-#: assets/app/app.js:561
-msgid "Have a look"
-msgstr ""
-
 #: assets/app/app.js:562
 #: assets/app/app.js:3017
 #: assets/app/app.js:3022
 msgid "Colour and reading mode"
-msgstr ""
-
-#: assets/app/app.js:562
-msgid "The colour of your page and how it opens for visitors: Light or Paper."
 msgstr ""
 
 #: assets/app/app.js:562
@@ -2954,25 +2903,9 @@ msgid "Bring your photos from Instagram"
 msgstr ""
 
 #: assets/app/app.js:563
-msgid "bringing photos from Instagram"
-msgstr ""
-
-#: assets/app/app.js:563
-msgid "Your posts arrive with their original dates and captions."
-msgstr ""
-
-#: assets/app/app.js:563
 #: assets/app/app.js:1384
 #: assets/app/app.js:3079
 msgid "Start"
-msgstr ""
-
-#: assets/app/app.js:566
-msgid "Tell us what you think"
-msgstr ""
-
-#: assets/app/app.js:566
-msgid "Ideas, things that don't work, kind words: every note goes to the people who make Stubli."
 msgstr ""
 
 #: assets/app/app.js:567
@@ -3092,13 +3025,6 @@ msgstr ""
 
 #: assets/app/app.js:709
 msgid "Add cards about you"
-msgstr ""
-
-#: assets/app/app.js:721
-#: assets/app/app.js:1076
-#: assets/app/app.js:1081
-#: assets/app/app.js:1093
-msgid "Edit page"
 msgstr ""
 
 #: assets/app/app.js:721
@@ -3943,10 +3869,6 @@ msgid "Your move link"
 msgstr ""
 
 #: assets/app/app.js:1378
-msgid "Paste it into your new Stubli, in its setup or under You → Settings and more → Move to another site. It works until %s. Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see."
-msgstr ""
-
-#: assets/app/app.js:1378
 msgid "Stop this link"
 msgstr ""
 
@@ -4116,10 +4038,6 @@ msgstr ""
 
 #: assets/app/app.js:1598
 msgid "Only the %s friends you chose see it, in their own Stubli. It isn't on your public page."
-msgstr ""
-
-#: assets/app/app.js:1598
-msgid "You haven't chosen any friends yet. Tick them under You → Settings and more → Your people; until then, nobody else sees this post."
 msgstr ""
 
 #: assets/app/app.js:1598
@@ -4772,14 +4690,6 @@ msgstr ""
 
 #: assets/app/app.js:2117
 msgid "Got it"
-msgstr ""
-
-#: assets/app/app.js:2122
-msgid "News is on. You can turn it off in You → Settings and more."
-msgstr ""
-
-#: assets/app/app.js:2122
-msgid "No news, then. You can turn it on in You → Settings and more."
 msgstr ""
 
 #: assets/app/app.js:2126
@@ -5777,10 +5687,6 @@ msgstr ""
 msgid "Step %s of 5: %s"
 msgstr ""
 
-#: assets/app/app.js:3079
-msgid "On your old Stubli, open You → Settings and more → Move to another site → Make a move link. Paste it here and everything comes along: photos, journal, guest book, people and settings."
-msgstr ""
-
 #: assets/app/app.js:3092
 msgid "Change your smiley"
 msgstr ""
@@ -5834,7 +5740,7 @@ msgid "What do you like to photograph?"
 msgstr ""
 
 #: assets/app/app.js:3142
-msgid "Each interest becomes a collection tab on your page and a way to sort the people you follow. Pick up to %s. You can add more when you post, and rename them on your You screen."
+msgid "Each interest becomes a collection tab on your page and a way to sort the people you follow. Pick up to %s. You can add more when you post, and rename them on your Profile."
 msgstr ""
 
 #: assets/app/app.js:3147
@@ -5944,10 +5850,6 @@ msgstr ""
 msgid "It will arrive on this phone"
 msgstr ""
 
-#: assets/app/app.js:3197
-msgid "You can turn on phone notifications later in You → Settings and more → Daily summary."
-msgstr ""
-
 #: assets/app/app.js:3199
 msgid "In Safari, tap ⋯, then Share, then"
 msgstr ""
@@ -6042,10 +5944,6 @@ msgstr ""
 
 #: assets/app/app.js:3319
 msgid "You're following %s. They'll follow you back once their site hears from yours."
-msgstr ""
-
-#: assets/app/app.js:3351
-msgid "That didn't work. You can try again later in You → Settings and more → Daily summary."
 msgstr ""
 
 #: assets/app/app.js:3364
@@ -6996,10 +6894,6 @@ msgid "Blocked and muted"
 msgstr ""
 
 #: 0.67.1
-msgid "Sites you blocked and people you muted. Nobody is told either way."
-msgstr ""
-
-#: 0.67.1
 msgid "Blocked"
 msgstr ""
 
@@ -7085,13 +6979,6 @@ msgstr ""
 
 #: 0.67.1
 msgid "Notifications aren't on for this phone yet."
-msgstr ""
-
-#: 0.67.1
-msgid "You've blocked this site. To follow it, unblock it first: You → Settings and more → Blocked and muted."
-#. Screen-reader name of the ⋯ button on a friend's profile in the app; it opens See %s's page ↗ and Unfollow.
-#: assets/app/app.js:2943
-msgid "Options"
 msgstr ""
 
 #. translators: %s: the name of someone you follow. In the ⋯ menu on their profile in the app, and on Home's ⋯ button.
@@ -7350,4 +7237,334 @@ msgstr ""
 
 #: assets/app/app.js
 msgid "Tap %s, then %s"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Profile"
+msgstr ""
+
+#: assets/app/app.js
+msgctxt "setting"
+msgid "On"
+msgstr ""
+
+#: assets/app/app.js
+msgctxt "setting"
+msgid "Off"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Friends of friends"
+msgstr ""
+
+#: assets/app/app.js
+msgid "How you use Stubli"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Notifications"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Download your photos and words"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Who can reach you"
+msgstr ""
+
+#: assets/app/app.js
+msgid "How your page looks"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Help and about"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Anonymous counts"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Your name, photo and bio are under Edit profile. Advanced settings open your WordPress dashboard."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Whose comments and guest book entries show straight away"
+msgstr ""
+
+#: assets/app/app.js
+msgid "People you follow, and people they follow."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Only the people you follow yourself."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Everyone else's wait for your OK in What's new."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Pauses comments, your guest book, letters to you and Library requests. Anyone who tries is told you're taking a break. Nothing is deleted, and you can still post."
+msgstr ""
+
+#: assets/app/app.js
+msgid "You're on a break. Turn this off when you're back."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Welcome back. People can reach you again."
+msgstr ""
+
+#: assets/app/app.js
+msgid "Edit profile"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Share profile"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Paste it into your new Stubli, in its setup or under Profile → Settings → Move to another site. It works until %s. Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see."
+msgstr ""
+
+#: assets/app/app.js
+msgid "You haven't chosen any friends yet. Tick them under Profile → Settings → Your people; until then, nobody else sees this post."
+msgstr ""
+
+#: assets/app/app.js
+msgid "That didn't work. You can try again later in Profile → Settings → Notifications."
+msgstr ""
+
+#: assets/app/app.js
+msgid "You can change it any time in Settings,"
+msgstr ""
+
+#: assets/app/app.js
+msgid "Link to the post copied."
+msgstr ""
+
+#: assets/app/app.js
+msgid "News is on. You can turn it off in Profile → Settings."
+msgstr ""
+
+#: assets/app/app.js
+msgid "No news, then. You can turn it on in Profile → Settings."
+msgstr ""
+
+#: assets/app/app.js
+msgid "On your old Stubli, open Profile → Settings → Move to another site → Make a move link. Paste it here and everything comes along: photos, journal, guest book, people and settings."
+msgstr ""
+
+#: assets/app/app.js
+msgid "You can turn on phone notifications later in Profile → Settings → Notifications."
+msgstr ""
+
+#: look/inc/setup.php
+msgid "A home"
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Your Stubli"
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Step %1$s of 3"
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Stubli Setup"
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Your site didn't let this account add plugins. You need to be the site's administrator, and on WordPress.com plugins need a paid plan. You can still add Stubli by hand."
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Your site didn't accept Stubli Setup's key. Some hosts and security plugins block it. You can still add Stubli by hand."
+msgstr ""
+
+#: look/inc/setup.php
+msgid "A key named Stubli Setup may still be on your site. You can delete it in WordPress under Users → Profile → Application Passwords."
+msgstr ""
+
+#: look/inc/setup.php
+msgid "Stubli couldn't be added to your site this time. You can add it by hand instead."
+msgstr ""
+
+#: look/inc/views.php
+msgid "You're seeing your Stubli as a visitor sees it."
+msgstr ""
+
+#: look/inc/views.php
+msgid "Back to your view"
+msgstr ""
+
+#: look/inc/views.php
+msgid "See it as a visitor"
+msgstr ""
+
+#: includes/class-digest.php
+msgid "You get at most one of these a day, and only when something is new. Turn it off in the app: Profile → Settings → Notifications."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "Guest book: if you sign the guest book without a Stubli, your name, your message and, if you give it, where you're from are shown on this site once the owner accepts them. No email address is asked for, so to have an entry removed, ask the owner and say which entry is yours. To stop spam, a one-way code made from your network address is kept; the address itself is not stored."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "Comments, guest book entries and Library requests from other Stublis: this site keeps the name, site address and photo of the Stubli that sent them, as that Stubli shows them."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "Your rights: to get a copy of the letters you left here, or to have them deleted, ask the owner with the email address you gave. The owner can find them with Tools → Export Personal Data and Tools → Erase Personal Data."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "Letters left on this Stubli"
+msgstr ""
+
+#: includes/class-notes.php
+msgid "How to reach you"
+msgstr ""
+
+#: includes/class-notes.php
+msgid "Letter"
+msgstr ""
+
+#: includes/class-notes.php
+msgid "That letter is already gone."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "This letter can no longer be changed. Write another one instead."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "%s's Stubli didn't take the change just now, so the letter stays as it was. Try again in a moment."
+msgstr ""
+
+#: includes/class-notes.php
+msgid "The other Stubli"
+msgstr ""
+
+#: includes/class-counts.php
+msgid "(made when you turn this on)"
+msgstr ""
+
+#: includes/class-counts.php
+msgid "Only sites whose owner turned on anonymous counts are here. Groups of fewer than 3 sites are shown as Other."
+msgstr ""
+
+#: includes/class-counts.php
+msgid "Sites each week"
+msgstr ""
+
+#: includes/class-counts.php
+msgid "Parts in use"
+msgstr ""
+
+#: includes/class-counts.php
+msgid "People followed"
+msgstr ""
+
+#: includes/class-feedback.php
+msgid "Stubli feedback"
+msgstr ""
+
+#: includes/class-feedback.php
+msgid "Kind"
+msgstr ""
+
+#: includes/class-feedback.php
+msgid "Version and device"
+msgstr ""
+
+#: includes/class-feedback.php
+msgid "Feedback sent to Stubli"
+msgstr ""
+
+#: includes/class-privacy.php
+msgid "Invalid post ID."
+msgstr ""
+
+#: includes/class-borrow.php
+msgid "%1$s would like help with %2$s"
+msgstr ""
+
+#: includes/class-borrow.php
+msgid "A skill isn't lent: write to whoever asked instead."
+msgstr ""
+
+#: includes/class-borrow.php
+msgid "%1$s is happy to help with %2$s"
+msgstr ""
+
+#: includes/class-borrow.php
+msgid "%1$s can't help with %2$s right now"
+msgstr ""
+
+#: includes/class-move.php
+msgid "That move link isn't valid any more. Make a new one on your old Stubli: Profile → Settings → Move to another site."
+msgstr ""
+
+#: includes/class-move.php
+msgid "This is a move link for this Stubli. Open the Stubli app on your new site and paste it under \"Moving here from another Stubli?\" (in the setup, or under Profile → Settings → Move to another site). Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see."
+msgstr ""
+
+#: includes/class-move.php
+msgid "That doesn't look like a move link. On your old Stubli, open Profile → Settings → Move to another site, then copy the link it shows."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Only the site owner can change this."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Automatic updates are on for Stubli."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Stubli can update itself, so you always have the newest fixes."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Turn on automatic updates"
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Help make Stubli better. Once a week, your site tells stubli.app which versions it runs and which parts of Stubli are on, with rough counts like \"1-5 posts this week\". Nothing that says who you are, who your people are or what you share. Off unless you turn it on."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Email copies to"
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Every feedback note is kept under Feedback and a copy is emailed here. Empty: hello@stubli.app."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Last copy: handed to the mail server %1$s, to %2$s."
+msgstr ""
+
+#: includes/class-admin.php
+msgid "Last copy: not sent %1$s, to %2$s: %3$s"
+msgstr ""
+
+#: includes/class-archive.php
+msgid "The archive isn't ready, or it was removed after a day. Make a new one in the app: Profile → Settings → Download your photos and words."
+msgstr ""
+
+#: includes/class-setup.php
+msgid "That doesn't look like a web address. Try something like yourshop.com."
+msgstr ""
+
+#: includes/class-setup.php
+msgid "Your own colour"
+msgstr ""
+
+#: includes/class-follows.php
+msgid "You've blocked this site. To follow it, unblock it first: Profile → Settings → Blocked and muted."
 msgstr ""

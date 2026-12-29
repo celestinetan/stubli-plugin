@@ -32,6 +32,15 @@ class Look {
 	}
 
 	/**
+	 * Do visitors see Stubli's own pages, from this look or from the Stubli theme?
+	 *
+	 * @return bool
+	 */
+	public static function draws() {
+		return self::active() || 'stubli' === get_option( 'template' ) || 'stubli' === get_option( 'stylesheet' );
+	}
+
+	/**
 	 * Load it (runs on plugins_loaded, before the theme).
 	 */
 	public static function init() {

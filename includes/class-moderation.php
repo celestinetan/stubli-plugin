@@ -197,6 +197,10 @@ class Moderation {
 		if ( current_user_can( 'moderate_comments' ) ) {
 			return;
 		}
+		// With the Stubli look off, the blog's own theme shows WordPress's comment form, and it works as on any blog (0.82.0).
+		if ( ! Look::draws() && Guestbook::page_id() !== (int) $post_id ) {
+			return;
+		}
 		wp_die(
 			esc_html__( 'Comments on Stubli come from your own Stubli site. Open this post on your Stubli and write your comment there.', 'stubli' ),
 			esc_html__( 'Comment from your own Stubli', 'stubli' ),

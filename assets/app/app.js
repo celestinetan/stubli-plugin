@@ -97,21 +97,33 @@
 		place: '<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>',
 		camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 		heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
+		add: '<path d="M12 5v14M5 12h14"/>',
 		people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.6 1.3 5.2 4.3"/>',
 		sort: '<path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5"/>',
 		grip: '<path d="M5 9h14M5 15h14"/>',
 		ul: '<path d="M9.5 7h10M9.5 12h10M9.5 17h10"/><circle cx="5" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.1" fill="currentColor" stroke="none"/>',
 		ol: '<path d="M10 7h10M10 12h10M10 17h10"/><path d="M4 5.5 5.3 5v4M4 9h2.6" stroke-width="1.4"/><path d="M4 14.3a1.3 1.3 0 0 1 2.5.4c0 .9-2.5 1.7-2.5 3.3h2.6" stroke-width="1.4"/>',
 		checklist: '<circle cx="5.5" cy="7" r="2.2"/><path d="m3.9 16.9 1.2 1.2 2.2-2.4"/><circle cx="5.5" cy="17" r="2.2"/><path d="M10.5 7h9.5M10.5 17h9.5"/>',
+		bubble: '<path d="M12 4.5c4.7 0 8.5 3 8.5 6.9s-3.8 6.9-8.5 6.9c-.9 0-1.8-.1-2.6-.3L5 20l.9-3.5C4.4 15.2 3.5 13.4 3.5 11.4c0-3.9 3.8-6.9 8.5-6.9z"/>',
+		share: '<path d="M12 15V4M8 7.5 12 3.8l4 3.7M6 11.5v7.5h12v-7.5"/>',
+		save: '<path d="M12 4v11M8 11.5l4 3.7 4-3.7M5 19.5h14"/>',
+		move: '<path d="M4 8.5h15M15.5 5 19 8.5 15.5 12M20 15.5H5M8.5 12 5 15.5 8.5 19"/>',
+		block: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+		pause: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+		drop: '<path d="M12 3.5s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0c0-4.4 6.5-11 6.5-11z"/>',
+		help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.6v.1" stroke-width="2.4"/>',
+		phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+		counts: '<path d="M5 19.5v-6M12 19.5v-15M19 19.5v-10"/>',
+		gear: '<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
 		quote: '<path d="M5 17.5c2.5-1 3.5-3 3.5-5.5V7.5H4.5v4.5h4M14 17.5c2.5-1 3.5-3 3.5-5.5V7.5h-4v4.5h4"/>'
 	};
 	function icon( n, w ) {
 		return '<svg viewBox="0 0 24 24" width="' + ( w || 22 ) + '" height="' + ( w || 22 ) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + I[ n ] + '</svg>';
 	}
-	// The top of the main screens: the wordmark, People (it never needs a dot, so the corner suits it;
-	// Letters moved to the bar in 0.55.0, Celestine 20 Nov), and anything else on the right.
+	// The top of the main screens: the wordmark, Following (it never needs a dot, so the corner suits it; Letters moved to
+	// the bar in 0.55.0, Celestine 20 Nov; the icon got its word, and People became Following, in 0.83.0), and anything else.
 	function topRow( extra, here ) {
-		return '<div class="a-top a-top-row">' + wordmark() + '<span class="a-top-acts"><a class="a-text-btn a-top-people" href="#discover"' + ( 'people' === here ? ' aria-current="page"' : '' ) + ' aria-label="' + esc( __( 'People', 'stubli' ) ) + '">' + icon( 'people', 22 ) + '</a>' + ( extra || '' ) + '</span></div>';
+		return '<div class="a-top a-top-row">' + wordmark() + '<span class="a-top-acts"><a class="a-text-btn a-top-people" href="#discover"' + ( 'people' === here ? ' aria-current="page"' : '' ) + '>' + icon( 'people', 22 ) + '<span>' + __( 'Following', 'stubli' ) + '</span></a>' + ( extra || '' ) + '</span></div>';
 	}
 	function wordmark() {
 		var mark = B.logo && B.logo.html ?
@@ -703,7 +715,7 @@
 	// back-swipe afterwards never returns to the screen you just left. The app keeps a small list of the screens in this
 	// browser tab's history (by their place in it, addresses only, in sessionStorage). When Back's screen is the one
 	// underneath, it steps back (history.back()); otherwise it replaces this screen (location.replace), adding nothing.
-	// The composer (Post, its Journal side and the Shared screen), Edit post and Edit page leave no trace when closed or
+	// The composer (Post, its Journal side and the Shared screen), Edit post and Edit profile leave no trace when closed or
 	// finished, and closing the composer returns to where it was opened.
 	var nav = { h: {}, rep: null, after: null, done: null, boot: true, backAt: 0 };
 	try {
@@ -806,6 +818,7 @@
 		if ( h !== 'journal-topics' ) { jt.list = null; }
 		if ( h === 'you' ) { return viewYou(); }
 		if ( h === 'more' ) { return viewMore(); }
+		if ( /^more\//.test( h ) ) { return viewSet( h.slice( 5 ) ); }
 		if ( h === 'blocked' ) { return viewBlocked(); }
 		if ( h === 'about' ) { return viewAbout(); }
 		if ( h === 'look' ) { return viewLook(); }
@@ -839,9 +852,10 @@
 		if ( /^letters\//.test( h ) ) { return viewThread( decodeURIComponent( h.slice( 8 ) ) ); }
 		if ( h === 'feedback' ) { return viewFeedback(); }
 		if ( h === 'import' ) { if ( imp && ( imp.state === 'done' || imp.state === 'empty' ) ) { imp = null; } return viewImport(); }
-		if ( h === 'discover' ) { pp.ask = 0; return viewDiscover(); }
-		// From the 'You're following' screen: People with that site's Unfollow open (0.58.2).
-		if ( /^discover\/unfollow\/\d+$/.test( h ) ) { pp.ask = +h.split( '/' )[ 2 ]; pp.open = true; return viewDiscover(); }
+		if ( h === 'discover' ) { pp.ask = 0; pp.menu = 0; pp.msg = ''; return viewDiscover(); }
+		if ( h === 'discover/add' ) { return viewAddPeople(); }
+		// From the 'You're following' screen: Following with that site's Unfollow open (0.58.2).
+		if ( /^discover\/unfollow\/\d+$/.test( h ) ) { pp.ask = +h.split( '/' )[ 2 ]; return viewDiscover(); }
 		if ( h === 'whatsnew' ) { return viewWhatsNew(); }
 		if ( h === 'setup' ) { return viewSetup(); }
 		if ( h === 'homescreen' ) { return viewHomeScreen(); }
@@ -876,7 +890,7 @@
 
 	// The bar only on the tabs' start screens (0.70.0, Celestine 19 Dec 2026, from the real Instagram app): Home, Letters,
 	// What's new and You (with its collection tabs and your grid). Every other screen hides it and has its own Back arrow:
-	// a friend's page, the Posts list, People, Settings and more, Guest book, Favourites, Library, Journal, Comments, a
+	// a friend's page, the Posts list, People, Settings, Guest book, Favourites, Library, Journal, Comments, a
 	// letter, the composer and the editors. This replaces 0.66.0's 'the bar stays on screens for looking'. The app's frame
 	// knows whether this screen has the bar, so a screen without it keeps no empty room at its foot.
 	function barMark() {
@@ -892,7 +906,7 @@
 			[ 'letters', '#letters', __( 'Letters', 'stubli' ), 'mail', __( 'Letters', 'stubli' ) ],
 			[ 'new', '#new', __( 'New post', 'stubli' ), 'plus', _x( 'Post', 'tab', 'stubli' ) ],
 			[ 'whatsnew', '#whatsnew', __( 'What\'s new', 'stubli' ), 'news', __( 'What\'s new', 'stubli' ) ],
-			[ 'you', '#you', __( 'You', 'stubli' ), 'you', __( 'You', 'stubli' ) ]
+			[ 'you', '#you', __( 'Profile', 'stubli' ), 'you', __( 'Profile', 'stubli' ) ]
 		];
 		return '<div class="a-bar"><nav aria-label="' + esc( __( 'Stubli', 'stubli' ) ) + '">' + items.map( function ( i ) {
 			var waiting = B.waiting || 0, mail = i[ 0 ] === 'letters' && ( B.unread || 0 ) > 0, dot = mail || ( i[ 0 ] === 'whatsnew' && waiting > 0 );
@@ -963,32 +977,131 @@
 	}
 	function iconUrl() { var l = document.querySelector( 'link[rel="apple-touch-icon"]' ); return l ? l.href : ''; }
 	function homeTitle() { return plat().phone ? __( 'Put Stubli on your home screen', 'stubli' ) : __( 'Put Stubli on your phone', 'stubli' ); }
+	/* ── Settings: a short list in groups, like Instagram's (0.84.0; until then a stack of cards) ── */
+	// Each row opens a screen of its own. A row says what it is set to, so most visits end at the list.
+	var st = { d: null, busy: false, msg: '' };
+	function setLoad() {
+		return send( 'GET', 'settings', null ).then( function ( d ) {
+			st.d = d;
+			if ( location.hash === '#more' ) { $$( '[data-set-val]' ).forEach( function ( v ) { v.textContent = setVal( v.dataset.setVal ); } ); }
+			else if ( /^#more\/(comments|break)$/.test( location.hash ) ) { setDraw(); }
+		}, function ( e ) { if ( ! st.d ) { st.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ); if ( /^#more\/(comments|break)$/.test( location.hash ) ) { setDraw(); } } } );
+	}
+	// Shown as changed at once; put back if it can't be saved. The focus returns to the control you used.
+	function setSave( change, said, id ) {
+		var was = Object.assign( {}, st.d ), done = function ( d, msg ) { st.busy = false; st.d = d; st.msg = msg; setDraw(); var f = document.getElementById( id ); if ( f ) { f.focus( { preventScroll: true } ); } };
+		Object.assign( st.d, change ); st.busy = true; st.msg = ''; setDraw();
+		send( 'POST', 'settings', change ).then( function ( d ) { done( d, said ); }, function ( e ) { done( was, ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' ) ); } );
+	}
+	function setVal( k ) {
+		var d = st.d, on = function ( v ) { return v ? _x( 'On', 'setting', 'stubli' ) : _x( 'Off', 'setting', 'stubli' ); };
+		if ( k === 'library' ) { return on( B.library ); }
+		if ( k === 'look' ) { return ( su.d ? su.d.mode : B.mode ) === 'paper' ? __( 'Paper', 'stubli' ) : __( 'Light', 'stubli' ); }
+		if ( ! d ) { return ''; }
+		if ( k === 'comments' ) { return d.who_can_comment === 'following' ? __( 'People you follow', 'stubli' ) : __( 'Friends of friends', 'stubli' ); }
+		return on( { 'break': d.on_break, news: d.news, counts: d.counts }[ k ] );
+	}
+	function setRow( ic, label, href, val ) {
+		var out = /^https?:/.test( href );
+		return '<li><a class="a-set-row" href="' + esc( href ) + '"' + ( out && href !== B.home ? ' target="_blank" rel="noopener"' : '' ) + '>' + icon( ic, 22 ) + '<span class="a-set-l">' + esc( label ) + '</span>' +
+			( val ? '<span class="a-set-v" data-set-val="' + val + '">' + esc( setVal( val ) ) + '</span>' : '' ) + ( out ? '<span class="a-set-out" aria-hidden="true">↗</span>' : icon( 'chev', 18 ) ) + '</a></li>';
+	}
+	function setGroup( title, rows ) { return '<section class="a-set"><h2>' + esc( title ) + '</h2><ul role="list">' + rows.join( '' ) + '</ul></section>'; }
 	function viewMore() {
-		var host = String( B.home || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' );
-		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="#you" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + ( '</a><h1>' + __( 'Settings and more', 'stubli' ) + '</h1><span></span></header><main class="a-main" id="main">' ) +
-			( '<section class="a-card"><h2>' + __( 'Your page', 'stubli' ) + '</h2><p class="muted">' ) + esc( host ) + '</p><div class="a-actions"><a class="a-btn" href="' + esc( B.home ) + ( '">' + __( 'See your page', 'stubli' ) + '</a><a class="a-btn quiet" href="' ) + esc( B.settings ) + ( '">' + __( 'Advanced settings', 'stubli' ) + '</a></div><p class="a-help">' + __( 'Your name, photo and bio are under Edit page. Advanced settings open your WordPress dashboard.', 'stubli' ) + '</p></section>' ) +
-			summaryCard() +
-			// Blocked and muted (0.67.1, audit B3): a block can be seen and undone, and mute has a place.
-			( '<section class="a-card"><h2>' + __( 'Blocked and muted', 'stubli' ) + '</h2><p class="muted">' + __( 'Sites you blocked and people you muted. Nobody is told either way.', 'stubli' ) + '</p><a class="a-btn quiet" href="#blocked">' + __( 'Open', 'stubli' ) + '</a></section>' ) +
-			'<section class="a-card"><h2>' + __( 'Library', 'stubli' ) + '</h2><p class="muted">' + ( B.library ? __( 'The things you lend, on a tab of your page.', 'stubli' ) : __( 'Lend your books, games and tools to people nearby: add a Library tab to your page.', 'stubli' ) ) + '</p><a class="a-btn quiet" href="#library">' + ( B.library ? __( 'Open', 'stubli' ) : __( 'Have a look', 'stubli' ) ) + '</a></section>' +
-			( '<section class="a-card"><h2>' + __( 'Colour and reading mode', 'stubli' ) + '</h2><p class="muted">' + __( 'The colour of your page and how it opens for visitors: Light or Paper.', 'stubli' ) + '</p><a class="a-btn quiet" href="#look">' + __( 'Change', 'stubli' ) + '</a></section>' ) +
-			( '<section class="a-card"><h2>' + __( 'Bring your photos from Instagram', 'stubli' ) ) + helpLink( 'posting/instagram', __( 'bringing photos from Instagram', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Your posts arrive with their original dates and captions.', 'stubli' ) + '</p><a class="a-btn quiet" href="#import">' + __( 'Start', 'stubli' ) + '</a></section>' ) +
-			keepCard() +
-			newsCard() + countsCard() + friendCard() +
-			( '<section class="a-card"><h2>' + __( 'Tell us what you think', 'stubli' ) + '</h2><p class="muted">' + __( 'Ideas, things that don\'t work, kind words: every note goes to the people who make Stubli.', 'stubli' ) + '</p><a class="a-btn quiet" href="#feedback">' + __( 'Send feedback', 'stubli' ) + '</a></section>' ) +
-			( '<section class="a-card a-support"><h2>' + __( 'Support Stubli', 'stubli' ) + '</h2><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>' ) +
-			( isStandalone() ? '' : ( '<section class="a-card"><h2>' + homeTitle() + '</h2><p class="muted">' ) + howToAdd() + ( ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>' ) ) +
-			'</main>';
-		bindSummary( redrawSummary ); bindKeep();
-		bindMove(); bindFriend();
-		bindNews( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } );
-		bindCounts( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } );
-		if ( ! cn.loaded && ! cn.loading ) { cn.loading = true; loadCounts().then( function () { cn.loading = false; if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); if ( ! cn.jump ) { window.scrollTo( 0, y ); } countsJump(); } } ); }
-		countsJump();
-		if ( ! nw.loadedMore ) { nw.loadedMore = true; loadNews().then( function () { if ( location.hash === '#more' ) { var y = window.scrollY; viewMore(); window.scrollTo( 0, y ); } } ); }
-		if ( ! mv.loaded ) { mv.loaded = true; Promise.all( [ send( 'GET', 'move/link', null ), send( 'GET', 'move/in', null ) ] ).then( function ( r ) { mv.out = r[ 0 ]; mv.inState = r[ 1 ]; if ( r[ 1 ].state === 'moving' ) { runMove( function () { if ( location.hash === '#more' ) { redrawMove(); } } ); } if ( location.hash === '#more' ) { redrawMove(); } }, function () {} ); }
-		if ( ! kp.loaded && ! kp.loading ) { kp.loading = true; send( 'GET', 'archive', null ).then( function ( r ) { kp.ar = r; kp.loaded = true; kp.loading = false; if ( r.state === 'packing' ) { packArchive(); } else if ( location.hash === '#more' ) { redrawKeep(); } }, function () { kp.loaded = true; kp.loading = false; } ); }
-		if ( ! ds.loaded && ! ds.loading ) { ds.loading = true; loadSummary().then( function () { ds.loading = false; if ( location.hash === '#more' ) { redrawSummary(); } } ); }
+		root.innerHTML = arrangeHead( '#you', __( 'Settings', 'stubli' ) ) + '<main class="a-main a-sets" id="main">' +
+			setGroup( __( 'How you use Stubli', 'stubli' ), [
+				setRow( 'news', __( 'Notifications', 'stubli' ), '#more/notifications' ),
+				setRow( 'shelf', __( 'Library', 'stubli' ), '#library', 'library' ),
+				setRow( 'photo', __( 'Bring your photos from Instagram', 'stubli' ), '#import' ),
+				setRow( 'save', __( 'Download your photos and words', 'stubli' ), '#more/download' ),
+				setRow( 'move', __( 'Move to another site', 'stubli' ), '#more/move' )
+			].concat( isStandalone() ? [] : [ setRow( 'phone', homeTitle(), '#more/homescreen' ) ] ) ) +
+			setGroup( __( 'Who can reach you', 'stubli' ), [
+				setRow( 'bubble', __( 'Comments', 'stubli' ), '#more/comments', 'comments' ),
+				setRow( 'block', __( 'Blocked and muted', 'stubli' ), '#blocked' ),
+				setRow( 'pause', __( 'Take a break', 'stubli' ), '#more/break', 'break' )
+			] ) +
+			setGroup( __( 'How your page looks', 'stubli' ), [
+				setRow( 'page', __( 'See your page', 'stubli' ), B.home ),
+				setRow( 'drop', __( 'Colour and reading mode', 'stubli' ), '#look', 'look' )
+			] ) +
+			setGroup( __( 'Help and about', 'stubli' ), [
+				setRow( 'help', __( 'Help', 'stubli' ), 'https://stubli.app/help/' ),
+				setRow( 'mail', __( 'Send feedback', 'stubli' ), '#feedback' ),
+				setRow( 'people', __( 'Tell a friend about Stubli', 'stubli' ), '#more/friend' ),
+				setRow( 'mark', __( 'News from Stubli', 'stubli' ), '#more/news', 'news' ),
+				setRow( 'counts', __( 'Anonymous counts', 'stubli' ), '#more/counts', 'counts' ),
+				setRow( 'heart', __( 'Support Stubli', 'stubli' ), '#more/support' ),
+				setRow( 'gear', __( 'Advanced settings', 'stubli' ), B.settings )
+			] ) +
+			'<p class="a-help a-set-foot">' + __( 'Your name, photo and bio are under Edit profile. Advanced settings open your WordPress dashboard.', 'stubli' ) + '</p></main>';
+		setLoad();
+	}
+	// The screens behind the rows. help: the page the ? at the top opens.
+	function setDefs() {
+		return {
+			notifications: { t: __( 'Notifications', 'stubli' ), html: summaryCard, bind: function () { bindSummary( redrawSummary ); }, load: function () {
+				if ( ! ds.loaded && ! ds.loading ) { ds.loading = true; loadSummary().then( function () { ds.loading = false; if ( location.hash === '#more/notifications' ) { redrawSummary(); } } ); }
+			} },
+			download: { t: __( 'Download your photos and words', 'stubli' ), help: [ 'moving-and-leaving/download', __( 'downloading everything', 'stubli' ) ], html: keepCard, bind: bindKeep, load: function () {
+				if ( ! kp.loaded && ! kp.loading ) { kp.loading = true; send( 'GET', 'archive', null ).then( function ( r ) { kp.ar = r; kp.loaded = true; kp.loading = false; if ( r.state === 'packing' ) { packArchive(); } else if ( location.hash === '#more/download' ) { redrawKeep(); } }, function () { kp.loaded = true; kp.loading = false; } ); }
+			} },
+			move: { t: __( 'Move to another site', 'stubli' ), help: [ 'moving-and-leaving/move', __( 'moving to another site', 'stubli' ) ], html: moveCard, bind: bindMove, load: function () {
+				var again = function () { if ( location.hash === '#more/move' ) { redrawMove(); } };
+				if ( ! mv.loaded ) { mv.loaded = true; Promise.all( [ send( 'GET', 'move/link', null ), send( 'GET', 'move/in', null ) ] ).then( function ( r ) { mv.out = r[ 0 ]; mv.inState = r[ 1 ]; if ( r[ 1 ].state === 'moving' ) { runMove( again ); } again(); }, function () {} ); }
+			} },
+			comments: { t: __( 'Comments', 'stubli' ), html: whoCard, bind: bindWho, load: setLoad },
+			'break': { t: __( 'Take a break', 'stubli' ), html: breakCard, bind: bindBreak, load: setLoad },
+			news: { t: __( 'News from Stubli', 'stubli' ), html: newsCard, bind: function () { bindNews( setDraw ); }, load: function () {
+				if ( ! nw.loadedMore ) { nw.loadedMore = true; loadNews().then( function () { if ( location.hash === '#more/news' ) { setDraw(); } } ); }
+			} },
+			counts: { t: __( 'Anonymous counts', 'stubli' ), html: countsCard, bind: function () { bindCounts( setDraw ); countsJump(); }, load: function () {
+				if ( ! cn.loaded && ! cn.loading ) { cn.loading = true; loadCounts().then( function () { cn.loading = false; if ( location.hash === '#more/counts' ) { setDraw(); } } ); }
+			} },
+			friend: { t: __( 'Tell a friend about Stubli', 'stubli' ), html: friendCard, bind: bindFriend },
+			support: { t: __( 'Support Stubli', 'stubli' ), html: function () { return '<section class="a-card a-support"><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>'; } },
+			homescreen: { t: homeTitle(), html: function () { return '<section class="a-card"><p>' + howToAdd() + ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>'; } }
+		};
+	}
+	function viewSet( key ) {
+		var defs = setDefs(), s = Object.prototype.hasOwnProperty.call( defs, key ) ? defs[ key ] : null;
+		if ( ! s || ( key === 'homescreen' && isStandalone() ) ) { goReplace( '#more' ); return; }
+		if ( st.at !== key ) { st.at = key; st.msg = ''; }
+		root.innerHTML = '<header class="a-head"><a class="a-text-btn" href="' + esc( tmPrev() || '#more' ) + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( s.t ) + '</h1>' + ( s.help ? helpLink( s.help[ 0 ], s.help[ 1 ] ) : '<span></span>' ) + '</header>' +
+			'<main class="a-main a-set-page is-' + key + '" id="main">' + s.html() + '</main>';
+		if ( s.bind ) { s.bind(); }
+		if ( s.load && ! st.drawing ) { s.load(); }
+	}
+	// The same screen again after a change: where you were, with the focus where it was.
+	function setDraw() {
+		var m = /^#more\/(\w+)$/.exec( location.hash ); if ( ! m ) { return; }
+		var y = window.scrollY, a = document.activeElement, id = a && a.id && root.contains( a ) ? a.id : '';
+		st.drawing = true; viewSet( m[ 1 ] ); st.drawing = false;
+		scrTo( y );
+		var f = id && document.getElementById( id ); if ( f ) { f.focus( { preventScroll: true } ); }
+	}
+	function setSaid() { return '<p class="a-help" role="status">' + esc( st.msg ) + '</p>'; }
+	// Whose comments show at once (the choice the WordPress dashboard has had since the start).
+	function whoCard() {
+		if ( ! st.d ) { return '<section class="a-card">' + ( st.msg ? setSaid() : '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) + '</section>'; }
+		var now = st.d.who_can_comment === 'following' ? 'following' : 'friends_of_friends';
+		return '<section class="a-card"><h2>' + __( 'Comments', 'stubli' ) + '</h2><fieldset class="a-set-pick"><legend>' + __( 'Whose comments and guest book entries show straight away', 'stubli' ) + '</legend>' + [
+			[ 'friends_of_friends', __( 'Friends of friends', 'stubli' ), __( 'People you follow, and people they follow.', 'stubli' ) ],
+			[ 'following', __( 'People you follow', 'stubli' ), __( 'Only the people you follow yourself.', 'stubli' ) ]
+		].map( function ( o ) {
+			return '<label class="a-check"><span><strong>' + esc( o[ 1 ] ) + '</strong><span class="muted small">' + esc( o[ 2 ] ) + '</span></span><input type="radio" name="a-who" id="a-who-' + o[ 0 ] + '" value="' + o[ 0 ] + '"' + ( now === o[ 0 ] ? ' checked' : '' ) + ( st.busy ? ' disabled' : '' ) + '></label>';
+		} ).join( '' ) + '</fieldset><p class="a-help">' + __( 'Everyone else\'s wait for your OK in What\'s new.', 'stubli' ) + '</p>' + setSaid() + '</section>';
+	}
+	function bindWho() {
+		$$( '[name="a-who"]' ).forEach( function ( r ) { r.addEventListener( 'change', function () { setSave( { who_can_comment: r.value }, __( 'Saved.', 'stubli' ), r.id ); } ); } );
+	}
+	function breakCard() {
+		if ( ! st.d ) { return '<section class="a-card">' + ( st.msg ? setSaid() : '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' ) + '</section>'; }
+		return '<section class="a-card"><h2>' + __( 'Take a break', 'stubli' ) + '</h2><label class="a-check"><span><strong>' + __( 'Take a break', 'stubli' ) + '</strong><span class="muted small">' + __( 'Pauses comments, your guest book, letters to you and Library requests. Anyone who tries is told you\'re taking a break. Nothing is deleted, and you can still post.', 'stubli' ) + '</span></span><input type="checkbox" class="a-switch" role="switch" id="a-break"' + ( st.d.on_break ? ' checked' : '' ) + ( st.busy ? ' disabled' : '' ) + '></label>' + setSaid() + '</section>';
+	}
+	function bindBreak() {
+		var t = $( '#a-break' );
+		if ( t ) { t.addEventListener( 'change', function () { setSave( { on_break: t.checked }, t.checked ? __( 'You\'re on a break. Turn this off when you\'re back.', 'stubli' ) : __( 'Welcome back. People can reach you again.', 'stubli' ), 'a-break' ); } ); }
 	}
 
 
@@ -1227,7 +1340,7 @@
 	}
 	function viewYou() {
 		if ( ! me.p || ! mine.loaded ) {
-			root.innerHTML = '<main class="a-main" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings and more', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) + ( '<h1 class="sr">' + __( 'You', 'stubli' ) + '</h1><div class="a-feed-skel" aria-hidden="true"><span style="height:150px"></span><span style="height:220px"></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p></main>' ) + bar( 'you' );
+			root.innerHTML = '<main class="a-main" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) + ( '<h1 class="sr">' + __( 'Profile', 'stubli' ) + '</h1><div class="a-feed-skel" aria-hidden="true"><span style="height:150px"></span><span style="height:220px"></span></div><p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p></main>' ) + bar( 'you' );
 			var todo = [];
 			if ( ! me.p && ! me.loading ) { todo.push( loadMe() ); }
 			if ( ! mine.loaded && ! mine.loading ) { mine.loading = true; todo.push( loadMine( true ).then( function () { mine.loading = false; }, function () { mine.loading = false; mine.loaded = true; } ) ); }
@@ -1255,11 +1368,11 @@
 		var ord = B.collOrder || []; colls.sort( function ( a, b ) { var x = ord.indexOf( a ), y = ord.indexOf( b ); return ( x < 0 ? 999 : x ) - ( y < 0 ? 999 : y ); } );
 		var allColls = colls; colls = colls.slice( 0, MAX_TABS ); // The others' posts show in All (0.45.24).
 		if ( me.coll && colls.indexOf( me.coll ) < 0 ) { me.coll = ''; }
-		root.innerHTML = '<main class="a-main" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings and more', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) +
-			( '<h1 class="sr">' + __( 'You', 'stubli' ) + '</h1>' ) +
+		root.innerHTML = '<main class="a-main" id="main">' + topRow( '<a class="a-text-btn" href="#more" aria-label="' + esc( __( 'Settings', 'stubli' ) ) + '">' + icon( 'menu', 22 ) + '</a>' ) +
+			( '<h1 class="sr">' + __( 'Profile', 'stubli' ) + '</h1>' ) +
 			youHead + '<div data-you-stack>' + ( p ? stackHtml( deckOf( p ), me.i, bio, null ) : '<div class="a-feed-skel" aria-hidden="true"><span style="height:150px"></span></div>' ) + '</div>' +
-			( '<div class="a-you-btns"><a class="a-btn quiet" href="#about">' + __( 'Edit page', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-invite-toggle aria-expanded="' ) + me.inviteOpen + ( '">' + __( 'Share', 'stubli' ) + '</button></div>' ) +
-			// Share holds both: a link to your page, and an invite for a friend (0.75.0).
+			( '<div class="a-you-btns"><a class="a-btn quiet" href="#about">' + __( 'Edit profile', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-invite-toggle aria-expanded="' ) + me.inviteOpen + ( '">' + __( 'Share profile', 'stubli' ) + '</button></div>' ) +
+			// Share profile holds both: a link to your page, and an invite for a friend (0.75.0).
 			'<section class="a-card a-you-share" data-invite-card' + ( me.inviteOpen ? '' : ' hidden' ) + '><button type="button" class="a-btn quiet wide" data-share>' + icon( 'link', 18 ) + __( 'Share a link to your page', 'stubli' ) + '</button>' +
 				( '<p class="muted">' + __( 'Send a friend a link. Once they\'ve set up their own Stubli, you follow each other automatically. Each link works once, for 30 days.', 'stubli' ) + '</p><div data-invite-out></div><button type="button" class="a-btn quiet wide" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) +
 			( allColls.length && ! me.edit ? '<div class="a-notice calm a-tabs-nudge" data-tabs-nudge' + ( tabsNeedChoosing() ? '' : ' hidden' ) + '><p>' + __( 'Your page shows up to 5 collection tabs, each with a name of up to 10 characters. Choose your 5 and their short names.', 'stubli' ) + '</p><button type="button" class="a-btn quiet" data-tabs-choose>' + __( 'Choose', 'stubli' ) + '</button></div>' : '' ) +
@@ -1280,9 +1393,7 @@
 		bindInvite();
 		var it = $( '[data-invite-toggle]' ); if ( it ) { it.addEventListener( 'click', function () { me.inviteOpen = ! me.inviteOpen; var c = $( '[data-invite-card]' ); c.hidden = ! me.inviteOpen; it.setAttribute( 'aria-expanded', me.inviteOpen ); if ( me.inviteOpen ) { var bb = $( '[data-share]' ); if ( bb ) { bb.focus(); } } } ); }
 		var sh = $( '[data-share]' ); if ( sh ) { sh.addEventListener( 'click', function () {
-			if ( navigator.share ) { navigator.share( { title: name, url: B.home } ).catch( function () {} ); return; }
-			var ok = function () { toast( __( 'Link to your page copied.', 'stubli' ) ); };
-			if ( navigator.clipboard ) { navigator.clipboard.writeText( B.home ).then( ok, function () { toast( B.home ); } ); } else { toast( B.home ); }
+			shareLink( name, B.home, __( 'Link to your page copied.', 'stubli' ) );
 		} ); }
 		bindTabEdit();
 		var tc = $( '[data-tabs-choose]' ); if ( tc ) { tc.addEventListener( 'click', openTabEdit ); }
@@ -1446,7 +1557,9 @@
 				}, function ( e ) { pt.disabled = false; me.sheet.msg = e.message; sheetRedraw(); } );
 			} );
 		}
-		if ( me.sheet ) { me.sheet.shown = true; var f = $( '[data-sheet] button, [data-sheet] a' ); if ( f ) { f.focus(); } }
+		var dl = $( '[data-sheet-del]' ); if ( dl ) { dl.addEventListener( 'click', function () { me.sheet.sure = true; me.sheet.msg = ''; sheetRedraw(); } ); }
+		var dy = $( '[data-sheet-del-yes]' ); if ( dy ) { dy.addEventListener( 'click', sheetDelete ); }
+		if ( me.sheet ) { me.sheet.shown = true; var f = me.sheet.sure ? $( '[data-sheet] .a-btn.quiet' ) : $( '[data-sheet] button, [data-sheet] a' ); if ( f ) { f.focus(); } }
 	}
 	// The screen the sheet is on, drawn again where you were.
 	function sheetRedraw() {
@@ -1547,19 +1660,68 @@
 		var sh = me.sheet, on = sh.pins.indexOf( sh.id ) > -1;
 		// Drawn again while it loads: it slides in only the first time.
 		return '<div class="a-sheet-back' + ( sh.shown ? ' is-shown' : '' ) + '" data-sheet-close aria-hidden="true"></div><div class="a-sheet' + ( sh.shown ? ' is-shown' : '' ) + '" role="dialog" aria-modal="true" aria-label="' + esc( sh.entry ? __( 'Entry options', 'stubli' ) : __( 'Photo options', 'stubli' ) ) + '" data-sheet>' +
-			'<div class="a-sheet-grab" data-sheet-grab aria-hidden="true"></div>' +
+			'<div class="a-sheet-grab" data-sheet-grab aria-hidden="true"></div>' + ( sh.sure ? sheetSure( sh ) :
 			( sh.coll ? ( sh.loading ? '<p class="muted" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : sh.hand ? '<a class="a-sheet-b" href="#arrange/' + sh.cat + '">' + icon( 'grip', 18 ) + _f( __( 'Move it in %s', 'stubli' ), esc( sh.coll ) ) + '</a>' : '<button type="button" class="a-sheet-b" data-sheet-pin>' + icon( 'pin', 18 ) + ( on ? _f( __( 'Unpin from %s', 'stubli' ), esc( sh.coll ) ) : _f( __( 'Pin to the top of %s', 'stubli' ), esc( sh.coll ) ) ) + '</button>' ) : '<p class="muted">' + __( 'Put this post in a collection to pin it.', 'stubli' ) + '</p>' ) +
 			( sh.coll && ! sh.loading && ! sh.hand && sh.cat ? '<a class="a-sheet-b" href="#arrange/' + sh.cat + '">' + icon( 'grip', 18 ) + _f( __( 'Put %s in your own order', 'stubli' ), esc( sh.coll ) ) + '</a>' : '' ) +
 			( sh.msg ? '<p class="a-help" role="alert">' + esc( sh.msg ) + '</p>' : '' ) +
 			( sh.entry ? '<a class="a-sheet-b" href="#journal/' + sh.id + '">' + icon( 'pen', 18 ) + __( 'Edit entry', 'stubli' ) + '</a>' : '<a class="a-sheet-b" href="#edit/' + sh.id + '">' + icon( 'pen', 18 ) + __( 'Edit post', 'stubli' ) + '</a>' ) +
-			( sh.post ? '<a class="a-sheet-b" href="#comments/' + sh.id + '">' + icon( 'quote', 18 ) + __( 'Comments', 'stubli' ) + '</a>' : '' ) +
-			'<button type="button" class="a-sheet-b a-sheet-cancel" data-sheet-close>' + __( 'Cancel', 'stubli' ) + '</button></div>';
+			( sh.post ? '<a class="a-sheet-b" href="#comments/' + sh.id + '">' + icon( 'bubble', 18 ) + __( 'Comments', 'stubli' ) + '</a>' : '' ) +
+			'<button type="button" class="a-sheet-b a-danger-text" data-sheet-del>' + icon( 'trash', 18 ) + __( 'Delete', 'stubli' ) + '</button>' +
+			'<button type="button" class="a-sheet-b a-sheet-cancel" data-sheet-close>' + __( 'Cancel', 'stubli' ) + '</button>' ) + '</div>';
+	}
+	// Delete, in the sheet (0.84.0): the same question as in Edit post, and the same Undo after.
+	function sheetSure( sh ) {
+		return '<div class="a-sheet-ask"><h2>' + ( sh.entry ? __( 'Delete this entry?', 'stubli' ) : __( 'Delete this post?', 'stubli' ) ) + '</h2><p class="muted">' + ( sh.entry ? __( 'It leaves your Journal tab. You can undo right after.', 'stubli' ) : __( 'It leaves your page, and your followers\' feeds the next time they check. You can undo right after.', 'stubli' ) ) + '</p></div>' +
+			( sh.msg ? '<p class="a-help" role="alert">' + esc( sh.msg ) + '</p>' : '' ) +
+			'<button type="button" class="a-btn a-danger wide" data-sheet-del-yes' + ( sh.deleting ? ' disabled' : '' ) + '>' + ( sh.deleting ? __( 'Deleting…', 'stubli' ) : sh.entry ? __( 'Delete entry', 'stubli' ) : __( 'Delete post', 'stubli' ) ) + '</button>' +
+			'<button type="button" class="a-btn quiet wide" data-sheet-close>' + __( 'Keep it', 'stubli' ) + '</button>';
+	}
+	function sheetDelete() {
+		var sh = me.sheet;
+		if ( ! sh || sh.deleting ) { return; }
+		sh.deleting = true; sh.msg = ''; sheetRedraw();
+		send( 'DELETE', ( sh.entry ? 'journal/' : 'mine/' ) + sh.id, null ).then( function () {
+			var open = me.sheet === sh, away = function () { navExit( /^(edit|post)\/\d+$/, '#you' ); };
+			if ( open ) { me.sheet = null; }
+			ar.list = null; feed.loaded = false; mine.by = {};
+			mine.items = mine.items.filter( function ( i ) { return +i.id !== +sh.id; } );
+			if ( sh.entry ) { store.del( 'stubli-jedit-' + sh.id ); jlReset(); mine.loaded = true; }
+			if ( location.hash === '#post/' + op.id ) {
+				// The sheet's own step in history goes first, then the post's screen.
+				op.id = 0; mine.loaded = false;
+				if ( open && sh.hist ) { window.addEventListener( 'popstate', away, { once: true } ); sheetGone( sh ); } else { away(); }
+			} else {
+				if ( open ) { sheetGone( sh ); }
+				if ( location.hash === '#you' ) { sheetRedraw(); }
+				mineFill();
+			}
+			toast( sh.entry ? __( 'Entry deleted.', 'stubli' ) : __( 'Post deleted.', 'stubli' ), function () { undelete( sh.id, sh.entry ); } );
+		}, function ( e ) {
+			sh.deleting = false; sh.msg = ( e && e.message ) || __( 'That didn\'t work. Try again.', 'stubli' );
+			if ( me.sheet === sh ) { sheetRedraw(); } else { toast( sh.msg ); }
+		} );
+	}
+	function undelete( id, entry ) {
+		send( 'POST', ( entry ? 'journal/' : 'mine/' ) + id + '/restore', {} ).then( function () {
+			if ( entry ) { jlReset(); }
+			mine.loaded = false; if ( location.hash === '#you' ) { viewYou(); }
+			toast( entry ? __( 'It\'s back in your journal.', 'stubli' ) : __( 'It\'s back on your page.', 'stubli' ) );
+		}, function ( e ) { toast( e.message ); } );
+	}
+	// A post left the grid: the post that moved up into the last page loaded is fetched, so none is skipped by Show more.
+	function mineFill() {
+		send( 'GET', 'mine?page=' + mine.page, null ).then( function ( r ) {
+			var have = {}; mine.items.forEach( function ( i ) { have[ i.id ] = 1; } );
+			mine.items = mine.items.concat( r.items.filter( function ( i ) { return ! have[ i.id ]; } ) );
+			mine.more = r.more; mine.total = r.total; if ( r.pins ) { mine.pins = r.pins; } if ( r.orders ) { mine.orders = r.orders; } if ( r.colls ) { mine.colls = r.colls; }
+			if ( location.hash === '#you' && ! me.sheet && ! me.edit ) { sheetRedraw(); }
+		}, function () {} );
 	}
 
 	/* ── Arrange your page: tab order, and pins inside each collection ── */
 	var ar = { list: null, msg: '' };
-	function arrangeHead( back, title ) {
-		return '<header class="a-head"><a class="a-text-btn" href="' + back + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( title ) + '</h1><span></span></header>';
+	function arrangeHead( back, title, right ) {
+		return '<header class="a-head"><a class="a-text-btn" href="' + back + '" aria-label="' + esc( __( 'Back', 'stubli' ) ) + '">' + icon( 'back', 22 ) + '</a><h1>' + esc( title ) + '</h1>' + ( right || '<span></span>' ) + '</header>';
 	}
 	function viewArrange() {
 		if ( ! ar.list ) {
@@ -1707,7 +1869,7 @@
 		} );
 	}
 
-	/* ── Edit page: your line and your prompt cards ── */
+	/* ── Edit profile: your line and your prompt cards ── */
 	var ab = null, abPre = null;
 	// Edit page's answers, asked together; also a moment after You opens (0.78.0), so Edit page draws at once.
 	function abFetch() { return Promise.all( [ send( 'GET', 'prompts', null ), me.p ? Promise.resolve( me.p ) : send( 'GET', 'profile', null ), send( 'GET', 'setup', null ) ] ); }
@@ -1718,13 +1880,13 @@
 	function viewAbout() {
 		if ( ! ab ) {
 			ab = { loaded: false, cards: [], choices: [], max: 3, maxA: 150, bio: '', picking: null, own: '', busy: false, error: '' };
-			root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit page', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-feed-skel" aria-hidden="true"><span style="height:200px"></span></div></main>' );
+			root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-feed-skel" aria-hidden="true"><span style="height:200px"></span></div></main>' );
 			var pre = abPre; abPre = null;
 			( pre || abFetch() ).then( function ( r ) {
 				ab.cards = ( r[ 0 ].prompts || [] ).slice(); ab.choices = r[ 0 ].choices || []; ab.max = r[ 0 ].max || 3; ab.maxA = r[ 0 ].max_answer || 150;
 				me.p = me.p || r[ 1 ]; ab.bio = String( r[ 1 ].bio || '' ); ab.d = r[ 2 ]; ab.link = String( r[ 2 ].link || '' ); ab.linkLabel = String( r[ 2 ].linkLabel || '' ); ab.name = String( r[ 2 ].name || '' ); ab.pronouns = String( r[ 2 ].pronouns || '' ); ab.loaded = true;
 				if ( location.hash === '#about' ) { renderAbout(); }
-			}, function ( e ) { ab = null; root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit page', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' ) + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#you">' + __( 'Back', 'stubli' ) + '</a></div></main>' ); } );
+			}, function ( e ) { ab = null; root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' ) + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#you">' + __( 'Back', 'stubli' ) + '</a></div></main>' ); } );
 			return;
 		}
 		if ( ab.loaded ) { renderAbout(); }
@@ -1736,7 +1898,7 @@
 				( '</div><div class="a-inline"><label class="sr" for="a-own-q">' + __( 'Your own prompt', 'stubli' ) + '</label><input id="a-own-q" class="a-field" maxlength="80" placeholder="' + esc( __( 'Or write your own…', 'stubli' ) ) + '" value="' ) + esc( ab.own ) + '"><button type="button" class="a-btn quiet" data-own-q data-slot="' + slot + ( '">' + __( 'Use', 'stubli' ) + '</button></div>' ) +
 				( '<button type="button" class="a-text-btn" data-pick-cancel>' + __( 'Cancel', 'stubli' ) + '</button>' );
 		};
-		root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit page', 'stubli' ) + '</h1><button type="button" class="a-btn" data-ab-save' ) + ( ab.busy ? ' disabled' : '' ) + '>' + ( ab.busy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button></header>' +
+		root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><button type="button" class="a-btn" data-ab-save' ) + ( ab.busy ? ' disabled' : '' ) + '>' + ( ab.busy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button></header>' +
 			'<main class="a-compose" id="main">' + ( ab.error ? '<div class="a-notice" role="alert"><p>' + esc( ab.error ) + '</p></div>' : '' ) +
 			( ab.d ? '<h2 class="a-label">' + __( 'Cover photo', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(optional)', 'stubli' ) + '</span></h2>' +
 				( ab.cc ? coverEditor() : '<div class="a-cover' + ( ab.d.cover ? '' : ' is-empty' ) + '">' + ( ab.d.cover ? '<img src="' + esc( ab.d.cover ) + '" alt="' + esc( __( 'Your cover photo', 'stubli' ) ) + '">' : '<span>' + icon( 'photo', 22 ) + '</span>' ) + '</div>' ) +
@@ -1990,7 +2152,7 @@
 		var d = new Date( iso );
 		return d.toLocaleDateString( [], { weekday: 'long', day: 'numeric', month: 'long' } ) + ', ' + d.toLocaleTimeString( [], { hour: '2-digit', minute: '2-digit' } );
 	}
-	// A letter opened from someone's page or People goes Back there (0.66.0); else to Letters.
+	// A letter opened from someone's page or Following goes Back there (0.66.0); else to Letters.
 	function openedFrom( def ) { var u = nav.h[ tm.idx - 1 ]; return undefined !== u && /^(friend\/\d+|discover)$/.test( u ) ? '#' + u : def; }
 	// In a conversation, the name opens that person's page in the app when you follow them (0.66.0, audit L2).
 	function threadHead( p, back, title, link ) {
@@ -2097,31 +2259,41 @@
 		} );
 	}
 
-	/* ── Your people: who you follow, and who is a friend (Q44) ── */
-	var pp = { loaded: false, loading: false, list: [], open: false, msg: '', ask: 0, busy: false, menu: 0 };
+	/* ── Following: who you follow, and who is a friend (Q44) ── */
+	var pp = { loaded: false, loading: false, list: [], msg: '', at: 0, ask: 0, busy: false, menu: 0 };
+	// The list itself, nothing before it (0.83.0, Celestine 29 Dec: "how can I access my friends list more easily"): a
+	// picture and a name open their page; Friend is a quiet word; Write, Library, Friend and Unfollow are behind ⋯.
 	function peopleCard() {
-		var list = pp.list || [], shown = pp.open ? list : list.slice( 0, 6 );
-		return ( '<section class="a-card" data-people><h2>' + __( 'Your people', 'stubli' ) ) + helpLink( 'friends-and-privacy/friends-only', __( 'friends only posts', 'stubli' ) ) + '</h2>' +
-			( list.length ? ( '<p class="muted">' + __( 'Tick your friends. They see your posts marked "Friends only", in their own Stubli; nobody else does.', 'stubli' ) + '</p><ul class="a-people">' ) + shown.map( function ( f ) {
-				var host = hostOf( f.site_url ), name = f.name || host, open = +pp.menu === +f.id;
-				// A lighter People (0.78.0, iPhone check): one row per person, their picture and name (opens their page),
-				// Friend, and ⋯ for Write, Library and Unfollow, like a post's ⋯ in Home. No small links side by side.
-				return '<li><a class="a-people-face" href="#friend/' + f.id + '" tabindex="-1" aria-hidden="true">' + face( f.avatar_url, name, 40 ) + '</a>' +
-					'<span class="a-people-who"><a class="a-people-name" href="#friend/' + f.id + '"><strong>' + esc( name ) + '</strong></a><small class="muted">' + esc( host ) + ( f.list_name ? ' · ' + esc( f.list_name ) : '' ) + '</small></span>' +
-					'<label class="a-friend"><input type="checkbox" data-friend="' + f.id + '"' + ( f.friend ? ' checked' : '' ) + ( '><span>' + __( 'Friend', 'stubli' ) + '</span><span class="sr"> – ' ) + esc( name ) + '</span></label>' +
-					'<span class="a-people-more"><button type="button" class="a-text-btn" data-people-more="' + f.id + '" aria-haspopup="true" aria-expanded="' + ( open ? 'true' : 'false' ) + '" aria-label="' + esc( __( 'Options', 'stubli' ) ) + '"><span aria-hidden="true">' + icon( 'dots', 20 ) + '</span><span class="sr"> ' + esc( name ) + '</span></button>' +
-					( open ? '<span class="a-fr-menu a-people-menu" data-people-menu><a class="a-fr-menu-i a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 18 ) + __( 'Write', 'stubli' ) + '</a>' +
-						'<a class="a-fr-menu-i a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 18 ) + __( 'Library', 'stubli' ) + '</a>' +
-						'<button type="button" class="a-fr-menu-i a-menu-danger" data-unfollow-ask="' + f.id + '" aria-expanded="' + ( +pp.ask === +f.id ? 'true' : 'false' ) + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span>' : '' ) + '</span></li>' +
-					( +pp.ask === +f.id ? '<li class="a-people-ask" data-unfollow-box><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
-						'<div class="a-actions"><button type="button" class="a-btn" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div></li>' : '' );
-			} ).join( '' ) + '</ul>' + ( list.length > 6 && ! pp.open ? '<button type="button" class="a-btn quiet wide" data-people-all>' + _f( __( 'Show all %s', 'stubli' ), list.length ) + '</button>' : '' ) : ( pp.loaded ? ( '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' ) : '' ) ) +
-			( pp.msg ? '<p class="a-help" role="status">' + esc( pp.msg ) + '</p>' : '' ) +
-			( '<p class="a-label">' + __( 'Follow someone', 'stubli' ) + '</p><p class="muted" style="margin:0 0 8px">' + __( 'Know someone with a Stubli? Type their address.', 'stubli' ) + '</p>' ) + followForm( 'you' ) + '</section>';
+		var list = pp.list || [], nameOf = function ( f ) { return f.name || hostOf( f.site_url ); };
+		var msg = pp.msg ? '<p class="a-help" role="status">' + esc( pp.msg ) + '</p>' : '', there = pp.at && list.some( function ( f ) { return +f.id === +pp.at; } );
+		list = list.slice().sort( function ( a, b ) { return nameOf( a ).localeCompare( nameOf( b ), undefined, { sensitivity: 'base' } ); } );
+		return '<section class="a-card" data-people>' + ( there ? '' : msg ) + ( list.length ? '<ul class="a-people">' + list.map( function ( f ) {
+			var name = nameOf( f ), open = +pp.menu === +f.id;
+			return '<li><a class="a-people-name" href="#friend/' + f.id + '">' + face( f.avatar_url, name, 48 ) + '<strong>' + esc( name ) + '</strong></a>' +
+				( f.friend ? '<span class="a-people-friend">' + __( 'Friend', 'stubli' ) + '</span>' : '' ) +
+				'<span class="a-people-more"><button type="button" class="a-text-btn" data-people-more="' + f.id + '" aria-haspopup="true" aria-expanded="' + ( open ? 'true' : 'false' ) + '" aria-label="' + esc( __( 'Options', 'stubli' ) + ' ' + name ) + '">' + icon( 'dots', 20 ) + '</button>' +
+				( open ? '<span class="a-fr-menu a-people-menu" data-people-menu><a class="a-fr-menu-i a-people-lib" href="#letters/' + encodeURIComponent( originOf( f.site_url ) ) + '" aria-label="' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '">' + icon( 'mail', 18 ) + __( 'Write', 'stubli' ) + '</a>' +
+					'<a class="a-fr-menu-i a-people-lib" href="#library/of/' + f.id + '">' + icon( 'shelf', 18 ) + __( 'Library', 'stubli' ) + '</a>' +
+					'<button type="button" class="a-fr-menu-i a-people-lib" data-friend="' + f.id + '">' + icon( 'people', 18 ) + '<span>' + ( f.friend ? __( 'Remove as friend', 'stubli' ) : __( 'Add as friend', 'stubli' ) ) + '<small>' + __( 'Friends see your friends only posts', 'stubli' ) + '</small></span></button>' +
+					'<button type="button" class="a-fr-menu-i a-menu-danger" data-unfollow-ask="' + f.id + '">' + __( 'Unfollow', 'stubli' ) + '<span class="sr"> ' + esc( name ) + '</span></button></span>' : '' ) + '</span></li>' +
+				( there && +pp.at === +f.id && msg ? '<li class="a-people-ask">' + msg + '</li>' : '' ) +
+				( +pp.ask === +f.id ? '<li class="a-people-ask" data-unfollow-box><p><strong>' + esc( _f( __( 'Unfollow %s?', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( '%s\'s posts leave your Home, and friends only posts stop. Nobody is told.', 'stubli' ), name ) ) + '</p>' +
+					'<div class="a-actions"><button type="button" class="a-btn" data-unfollow-keep>' + __( 'Keep following', 'stubli' ) + '</button><button type="button" class="a-btn quiet" data-unfollow="' + f.id + '"' + ( pp.busy ? ' disabled' : '' ) + '>' + ( pp.busy ? __( 'Unfollowing…', 'stubli' ) : __( 'Unfollow', 'stubli' ) ) + '</button></div></li>' : '' );
+		} ).join( '' ) + '</ul>' : ( pp.loaded ? '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' : '' ) ) + '</section>';
 	}
-	function redrawPeople() { swap( '[data-people]', peopleCard(), function () { bindPeople(); bindFollow(); } ); }
+	// Ways to have more people here: behind the list's + (its own screen), or on the page itself while you follow nobody.
+	function addPeopleCards() {
+		return ( '<section class="a-card" data-invite-card><h2>' + __( 'Invite a friend', 'stubli' ) ) + helpLink( 'reading-and-following/follow', __( 'following and invites', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Send them a link. Once they\'ve set up their own Stubli, you follow each other. Each link works once, for 30 days.', 'stubli' ) + '</p>' ) +
+			( '<div data-invite-out></div><button type="button" class="a-btn" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) +
+			'<section class="a-card"><h2>' + __( 'Follow someone', 'stubli' ) + '</h2><p class="muted">' + __( 'Know someone with a Stubli? Type their address.', 'stubli' ) + '</p>' + followForm( 'you' ) + '</section>' +
+			friendCard();
+	}
+	function viewAddPeople() {
+		root.innerHTML = arrangeHead( '#discover', __( 'Add people', 'stubli' ) ) + '<main class="a-main a-people-page" id="main">' + addPeopleCards() + '</main>';
+		bindInvite(); bindFollow(); bindFriend();
+	}
+	function redrawPeople() { swap( '[data-people]', peopleCard(), bindPeople ); }
 	function bindPeople() {
-		var all = $( '[data-people-all]' ); if ( all ) { all.addEventListener( 'click', function () { pp.open = true; redrawPeople(); } ); }
 		$$( '[data-people-more]' ).forEach( function ( x ) { x.addEventListener( 'click', function () {
 			var id = +x.dataset.peopleMore; pp.menu = +pp.menu === id ? 0 : id; pp.ask = 0; pp.msg = ''; redrawPeople();
 			var go = pp.menu ? $( '[data-people-menu] a, [data-people-menu] button' ) : $( '[data-people-more="' + id + '"]' ); if ( go ) { go.focus( { preventScroll: true } ); }
@@ -2141,22 +2313,23 @@
 				frForget( id );
 				pp.list = pp.list.filter( function ( x ) { return +x.id !== id; } );
 				B.friends = pp.list.filter( function ( x ) { return x.friend; } ).length;
-				pp.ask = 0; pp.busy = false; pp.msg = _f( __( 'You no longer follow %s.', 'stubli' ), name ); feed.loaded = false; feed.items = []; feed.page = 1; feed.more = true;
+				pp.ask = 0; pp.busy = false; pp.at = 0; pp.msg = _f( __( 'You no longer follow %s.', 'stubli' ), name ); feed.loaded = false; feed.items = []; feed.page = 1; feed.more = true;
 				if ( /^#discover\/unfollow\//.test( location.hash ) ) { history.replaceState( history.state, '', '#discover' ); tmSetHere( 'discover' ); }
-				redrawPeople();
-			}, function ( e ) { pp.busy = false; pp.msg = e.message; redrawPeople(); } );
+				if ( pp.list.length ) { redrawPeople(); } else { renderDiscover(); }
+			}, function ( e ) { pp.busy = false; pp.at = id; pp.msg = e.message; redrawPeople(); } );
 		} ); }
-		$$( '[data-friend]' ).forEach( function ( cb ) {
-			cb.addEventListener( 'change', function () {
-				var id = +cb.dataset.friend, on = cb.checked, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ];
-				cb.disabled = true;
+		$$( '[data-friend]' ).forEach( function ( b ) {
+			b.addEventListener( 'click', function () {
+				var id = +b.dataset.friend, f = pp.list.filter( function ( x ) { return +x.id === id; } )[ 0 ], on = !( f && f.friend );
+				var done = function () { pp.at = id; pp.menu = 0; redrawPeople(); var back = $( '[data-people-more="' + id + '"]' ); if ( back ) { back.focus( { preventScroll: true } ); } };
+				b.disabled = true;
 				send( 'PATCH', 'follows/' + id, { friend: on } ).then( function ( r ) {
 					if ( f ) { f.friend = r.friend; }
 					B.friends = pp.list.filter( function ( x ) { return x.friend; } ).length;
 					var name = f && ( f.name || hostOf( f.site_url ) );
 					pp.msg = on ? ( r.sent ? _f( __( '%s is a friend now.', 'stubli' ), name ) : _f( __( '%s is a friend now. Their Stubli couldn\'t be reached just now, so they\'ll see your friends only posts once it can (we keep trying for a week).', 'stubli' ), name ) ) : _f( __( '%s is no longer a friend. Your friends posts leave their feed at its next check.', 'stubli' ), name );
-					redrawPeople();
-				}, function ( e ) { cb.checked = ! on; cb.disabled = false; pp.msg = e.message; redrawPeople(); } );
+					done();
+				}, function ( e ) { pp.msg = e.message; done(); } );
 			} );
 		} );
 	}
@@ -2173,7 +2346,7 @@
 			body = '<button type="button" class="a-btn quiet" data-keep-start' + ( kp.busy || a.supported === false ? ' disabled' : '' ) + '>' + ( kp.busy ? __( 'Starting…', 'stubli' ) : __( 'Download everything', 'stubli' ) ) + '</button>' + ( a.supported === false ? ( '<p class="a-help">' + __( 'This host can\'t make zip files. Ask your host to turn on PHP\'s Zip extension.', 'stubli' ) + '</p>' ) : '' );
 		}
 		return ( '<section class="a-card" data-keep><h2>' + __( 'Yours to keep', 'stubli' ) ) + helpLink( 'moving-and-leaving/download', __( 'downloading everything', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'One zip with your photos and videos as they are on your site, your captions, journal, comments, guest book, Library and the people you follow. It opens offline in any browser.', 'stubli' ) + '</p>' ) + body +
-			( kp.msg ? '<div class="a-notice" role="alert"><p>' + esc( kp.msg ) + '</p></div>' : '' ) + '</section>' + moveCard();
+			( kp.msg ? '<div class="a-notice" role="alert"><p>' + esc( kp.msg ) + '</p></div>' : '' ) + '</section>';
 	}
 	/* Move: out (this site is the old one) and in (this site is the new one). */
 	var mv = { out: null, link: '', expires: '', inState: null, busy: false, msg: '', copied: false };
@@ -2190,7 +2363,7 @@
 			out = '<p class="a-ds-status">' + icon( 'check', 16 ) + _f( __( 'This Stubli has moved to %s.', 'stubli' ), esc( hostOf( o.moved_to ) ) ) + ( '</p><p class="a-help">' + __( 'Your followers switch to the new address by themselves. You can keep this site as it is, or close it once they have.', 'stubli' ) + '</p>' );
 		} else if ( mv.link ) {
 			out = ( '<label class="a-label" for="a-mv-link">' + __( 'Your move link', 'stubli' ) + '</label><div class="a-inline" style="margin-top:0"><input id="a-mv-link" class="a-field" type="text" readonly value="' ) + esc( mv.link ) + '"><button type="button" class="a-btn quiet" data-mv-copy>' + ( mv.copied ? __( 'Copied', 'stubli' ) : __( 'Copy', 'stubli' ) ) + '</button></div>' +
-				'<p class="a-help">' + _f( __( 'Paste it into your new Stubli, in its setup or under You → Settings and more → Move to another site. It works until %s. Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see.', 'stubli' ), esc( mv.expires ) ) + ( '</p><button type="button" class="a-btn quiet" data-mv-stop>' + __( 'Stop this link', 'stubli' ) + '</button>' );
+				'<p class="a-help">' + _f( __( 'Paste it into your new Stubli, in its setup or under Profile → Settings → Move to another site. It works until %s. Keep it private: it lets the new site copy your photos, journal, guest book and people, including entries only you can see.', 'stubli' ), esc( mv.expires ) ) + ( '</p><button type="button" class="a-btn quiet" data-mv-stop>' + __( 'Stop this link', 'stubli' ) + '</button>' );
 		} else {
 			out = ( '<p class="muted">' + __( 'Moving to a new WordPress, for example your own server? Make a move link here and paste it into your new Stubli. It copies everything, and your followers come along.', 'stubli' ) + '</p><button type="button" class="a-btn quiet" data-mv-make' ) + ( mv.busy ? ' disabled' : '' ) + ( '>' + __( 'Make a move link', 'stubli' ) + '</button>' ) + ( o.has_link ? ( '<p class="a-help">' + __( 'A move link is already active. Making a new one stops the old one.', 'stubli' ) + '</p>' ) : '' );
 		}
@@ -2235,10 +2408,10 @@
 		kp.packing = true;
 		var go = function () {
 			send( 'POST', 'archive/step', {} ).then( function ( r ) {
-				kp.ar = r; if ( location.hash === '#more' ) { redrawKeep(); }
+				kp.ar = r; if ( location.hash === '#more/download' ) { redrawKeep(); }
 				if ( r.state === 'packing' ) { return go(); }
 				kp.packing = false;
-			}, function ( e ) { kp.packing = false; kp.msg = e.message; kp.ar = { state: 'none' }; if ( location.hash === '#more' ) { redrawKeep(); } } );
+			}, function ( e ) { kp.packing = false; kp.msg = e.message; kp.ar = { state: 'none' }; if ( location.hash === '#more/download' ) { redrawKeep(); } } );
 		};
 		go();
 	}
@@ -2412,7 +2585,7 @@
 		return '<h2 class="a-label" id="a-aud-' + attr + ( '">' + __( 'Who can see it', 'stubli' ) ) + helpLink( 'friends-and-privacy/friends-only', __( 'who can see a post', 'stubli' ) ) + '</h2><div class="a-chips" role="radiogroup" aria-labelledby="a-aud-' + attr + '">' +
 			'<button type="button" class="a-chip" role="radio" aria-checked="' + ! friends + '" data-' + attr + '="everyone">' + ( ! friends ? icon( 'check', 16 ) : '' ) + ( __( 'Everyone', 'stubli' ) + '</button>' ) +
 			'<button type="button" class="a-chip" role="radio" aria-checked="' + friends + '" data-' + attr + '="friends">' + ( friends ? icon( 'check', 16 ) : '' ) + ( __( 'Friends only', 'stubli' ) + '</button></div>' ) +
-			'<p class="a-help">' + ( friends ? ( B.friends ? ( B.friends === 1 ? __( 'Only the friend you chose sees it, in their own Stubli. It isn\'t on your public page.', 'stubli' ) : _f( __( 'Only the %s friends you chose see it, in their own Stubli. It isn\'t on your public page.', 'stubli' ), B.friends ) ) : __( 'You haven\'t chosen any friends yet. Tick them under You → Settings and more → Your people; until then, nobody else sees this post.', 'stubli' ) ) : __( 'On your page and in your followers\' feeds.', 'stubli' ) ) + '</p>';
+			'<p class="a-help">' + ( friends ? ( B.friends ? ( B.friends === 1 ? __( 'Only the friend you chose sees it, in their own Stubli. It isn\'t on your public page.', 'stubli' ) : _f( __( 'Only the %s friends you chose see it, in their own Stubli. It isn\'t on your public page.', 'stubli' ), B.friends ) ) : __( 'You haven\'t chosen any friends yet. Choose them in Following, with ⋯ next to a name; until then, nobody else sees this post.', 'stubli' ) ) : __( 'On your page and in your followers\' feeds.', 'stubli' ) ) + '</p>';
 	}
 	function renderEdit() {
 		var d = ed.d, cols = ( B.collections || [] ).slice();
@@ -2542,7 +2715,7 @@
 				send( 'DELETE', 'mine/' + id, null ).then( function () {
 					ed = null; mine.loaded = false; feed.loaded = false; op.id = 0; navExit( /^(edit|post)\/\d+$/, '#you' );
 					toast( __( 'Post deleted.', 'stubli' ), function () {
-						send( 'POST', 'mine/' + id + '/restore', {} ).then( function () { mine.loaded = false; if ( location.hash === '#you' ) { viewYou(); } toast( __( 'It\'s back on your page.', 'stubli' ) ); }, function ( e ) { toast( e.message ); } );
+						undelete( id );
 					} );
 				}, function ( e ) { ed.error = e.message; ed.sure = false; renderEdit(); } );
 			} );
@@ -2750,7 +2923,7 @@
 		return [
 			{ k: 'home', done: isStandalone() || !! store.get( 'stubli-installed' ), t: homeTitle(), s: __( 'Opens like an app, one tap away.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#homescreen">' + __( 'Show me', 'stubli' ) + '</a>' },
 			{ k: 'photo', done: !! f.photo, t: __( 'Post your first photo', 'stubli' ), s: __( 'It goes on your page and to your followers.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#new">' + __( 'Post', 'stubli' ) + '</a>' },
-			{ k: 'invite', done: !! f.invited, t: __( 'Invite one friend', 'stubli' ), s: __( 'You follow each other once they join.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#discover">' + __( 'Invite', 'stubli' ) + '</a>' }
+			{ k: 'invite', done: !! f.invited, t: __( 'Invite one friend', 'stubli' ), s: __( 'You follow each other once they join.', 'stubli' ), go: '<a class="a-btn a-fd-go" href="#discover/add">' + __( 'Invite', 'stubli' ) + '</a>' }
 		];
 	}
 	function firstDayCard() {
@@ -2809,7 +2982,7 @@
 					again();
 				}, function ( e ) {
 					store.set( 'stubli-push-asked', '1' ); pa.busy = false;
-					pa.msg = ( e && e.message ) || __( 'That didn\'t work. You can try again later in You → Settings and more → Daily summary.', 'stubli' );
+					pa.msg = ( e && e.message ) || __( 'That didn\'t work. You can try again later in Profile → Settings → Notifications.', 'stubli' );
 					again();
 				} );
 			} );
@@ -2836,10 +3009,10 @@
 		if ( ! B.countsAsk || B.firstDay ) { return ''; }
 		return '<section class="a-card a-counts-ask" aria-labelledby="a-ca-h"><h2 id="a-ca-h">' + __( 'Help make Stubli better?', 'stubli' ) + '</h2><p>' + esc( COUNTS_SHORT() ) + '</p>' +
 			'<div class="a-actions"><button type="button" class="a-btn" data-ca-pick="1">' + __( 'Yes, share counts', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-ca-pick="0">' + __( 'Not now', 'stubli' ) + '</button></div>' +
-			'<p class="muted a-sn-small">' + __( 'You can change it any time in Settings and more,', 'stubli' ) + ' <a href="#more" data-ca-what>' + __( 'where you can also see exactly what\'s sent', 'stubli' ) + '</a>.</p></section>';
+			'<p class="muted a-sn-small">' + __( 'You can change it any time in Settings,', 'stubli' ) + ' <a href="#more/counts" data-ca-what>' + __( 'where you can also see exactly what\'s sent', 'stubli' ) + '</a>.</p></section>';
 	}
 	function bindCountsAsk() {
-		// "See exactly what's sent" lands on the card itself, opened, not at the top of Settings and more (iPhone check, 20 Dec).
+		// "See exactly what's sent" lands on the card itself, opened, on its own screen in Settings (0.84.0).
 		$$( '[data-ca-pick]' ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
 				var yes = b.dataset.caPick === '1';
@@ -2980,10 +3153,20 @@
 				( note ? '<button type="button" class="a-reveal" data-reveal="' + it.id + '"><strong>' + esc( it.content_note ) + ( '</strong><span>' + __( 'Show photo', 'stubli' ) + '</span></button>' ) : '' ) + '</div>' +
 				( imgs.length > 1 ? '<div class="a-dots" aria-hidden="true">' + imgs.map( function ( im, i ) { return '<span' + ( i ? '' : ' class="is-on"' ) + '></span>'; } ).join( '' ) + '</div>' : '' ) : '' ) +
 			( it.caption_html ? '<div class="a-caption">' + foldHtml( 'cap:' + it.id + ':' + fold, it.caption_html, fold, 'div', 'a-cap-in' ) + '</div>' : '' ) +
-			// Your own post (0.66.0): no Comment box here; its comments are behind ⋯.
-			( o && o.own ? '<div class="a-item-acts"><a class="a-text-btn muted" href="' + esc( it.permalink ) + '">' + __( 'Open', 'stubli' ) + '</a></div>' :
-			'<div class="a-item-acts"><button type="button" class="a-text-btn" data-comment="' + it.id + '" aria-haspopup="dialog">' + __( 'Comment', 'stubli' ) + '</button>' + ( it.my_comments ? ( '<span class="muted small">' + __( 'You commented', 'stubli' ) + '</span>' ) : '' ) + '<a class="a-text-btn muted" href="' + esc( fid && ! onPage ? '#friend/' + fid + '/' + it.id : it.permalink ) + ( '">' + __( 'Open', 'stubli' ) + '</a></div>' ) ) +
+			// Comment and Share with their icons, in Instagram's place, under every post (0.84.0). Your own post's Comment opens
+			// its comments, to read and answer. Share hands over the post's own link; a friends only post has none to give.
+			'<div class="a-item-acts">' + ( o && o.own ? '<a class="a-text-btn" href="#comments/' + it.id + '">' + icon( 'bubble', 22 ) + __( 'Comment', 'stubli' ) + '</a>' :
+				'<button type="button" class="a-text-btn" data-comment="' + it.id + '" aria-haspopup="dialog">' + icon( 'bubble', 22 ) + __( 'Comment', 'stubli' ) + '</button>' ) +
+				( canShare( it ) ? '<button type="button" class="a-text-btn" data-share-post="' + it.id + '">' + icon( 'share', 22 ) + __( 'Share', 'stubli' ) + '</button>' : '' ) +
+				( it.my_comments ? '<span class="muted small a-item-said">' + __( 'You commented', 'stubli' ) + '</span>' : '' ) + '</div>' +
 			'</article>';
+	}
+	function canShare( it ) { return it.audience !== 'friends' && /^https?:\/\//.test( it.permalink || '' ); }
+	// The phone's own share menu; where there is none, the link is copied.
+	function shareLink( title, url, copied ) {
+		if ( navigator.share ) { navigator.share( { title: title, url: url } ).catch( function () {} ); return; }
+		var no = function () { toast( url ); };
+		if ( navigator.clipboard ) { navigator.clipboard.writeText( url ).then( function () { toast( copied ); }, no ); } else { no(); }
 	}
 	// redraw and list: the screen the posts are on and its posts (Home's by default; a friend's page, 0.63.0).
 	function bindItems( redraw, list ) {
@@ -3040,6 +3223,10 @@
 		$$( '[data-comment]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 			var id = b.dataset.comment, it = posts().filter( function ( x ) { return String( x.id ) === String( id ); } )[ 0 ];
 			if ( it ) { csOpen( it, '[data-comment="' + id + '"]' ); }
+		} ); } );
+		$$( '[data-share-post]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
+			var it = posts().filter( function ( x ) { return String( x.id ) === b.dataset.sharePost; } )[ 0 ];
+			if ( it ) { shareLink( whoOf( it ), it.permalink, __( 'Link to the post copied.', 'stubli' ) ); }
 		} ); } );
 		$$( '[data-play]' ).forEach( function ( b ) {
 			b.addEventListener( 'click', function () {
@@ -3484,7 +3671,7 @@
 		var b = $( '[data-item-more="' + id + '"]' ); if ( b ) { b.setAttribute( 'aria-expanded', 'false' ); if ( focus ) { b.focus( { preventScroll: true } ); } }
 	}
 	document.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' && feed.menu ) { itemMenuClose( true ); } } );
-	// People's ⋯ (0.78.0): Escape or a tap elsewhere closes it, as in Home.
+	// Following's ⋯ (0.78.0): Escape or a tap elsewhere closes it, as in Home.
 	function peopleMenuClose( back ) {
 		var id = pp.menu; if ( ! id ) { return; }
 		pp.menu = 0; var m = $( '[data-people-menu]' ); if ( m ) { m.parentNode.removeChild( m ); }
@@ -4141,7 +4328,7 @@
 	function viewDiscover() {
 		renderDiscover();
 		disc.error = '';
-		send( 'GET', 'discover', null ).then( function ( l ) { disc.list = Array.isArray( l ) ? l : []; disc.loaded = true; disc.error = ''; }, function ( e ) { disc.loaded = true; disc.error = ( e && e.message ) || __( 'Couldn\'t load suggestions.', 'stubli' ); } ).then( function () { if ( /^#discover/.test( location.hash ) ) { renderDiscover(); } } );
+		send( 'GET', 'discover', null ).then( function ( l ) { disc.list = Array.isArray( l ) ? l : []; disc.loaded = true; disc.error = ''; }, function ( e ) { disc.loaded = true; disc.error = ( e && e.message ) || __( 'Couldn\'t load suggestions.', 'stubli' ); } ).then( function () { if ( /^#discover(\/unfollow\/|$)/.test( location.hash ) ) { renderDiscover(); } } );
 	}
 	function viaText( v ) { return v.length > 2 ? _f( __( '%s and %s more', 'stubli' ), v.slice( 0, 2 ).join( ', ' ), v.length - 2 ) : v.length === 2 ? _f( __( '%s and %s', 'stubli' ), v[ 0 ], v[ 1 ] ) : v.join( '' ); }
 	function renderDiscover() {
@@ -4168,17 +4355,17 @@
 					'<p class="muted small" style="text-align:center">' + _f( __( '%s of %s', 'stubli' ), at + 1, disc.list.length ) + '</p>';
 			} ).join( '' );
 		}
-		// People: bring friends in, the people you follow, then people they follow.
-		// People opens over the tab you were on (0.66.0, audit M1): Back, its name, and that tab stays lit.
-		root.innerHTML = arrangeHead( tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : cameFrom ), __( 'People', 'stubli' ) ) + '<main class="a-main a-people-page" id="main">' +
-			( '<section class="a-card" data-invite-card><h2>' + __( 'Invite a friend', 'stubli' ) ) + helpLink( 'reading-and-following/follow', __( 'following and invites', 'stubli' ) ) + ( '</h2><p class="muted">' + __( 'Send them a link. Once they\'ve set up their own Stubli, you follow each other. Each link works once, for 30 days.', 'stubli' ) + '</p>' ) +
-			( '<div data-invite-out></div><button type="button" class="a-btn" data-invite>' + __( 'Create an invite link', 'stubli' ) + '</button></section>' ) +
-			friendCard() +
-			peopleCard() +
+		// Following (People until 0.83.0): the people you follow, then people they follow; bringing more in is behind +.
+		// It opens over the tab you were on (0.66.0, audit M1): Back, its name, and that tab stays lit.
+		// Home already asked who you follow: its answer draws the list at once, until this screen's own comes.
+		if ( ! pp.loaded && ! pp.list.length ) { pp.list = ( feed.follows || [] ).slice(); }
+		var nobody = pp.loaded && ! pp.list.length;
+		root.innerHTML = arrangeHead( tmPrev() || ( TABS.indexOf( tm.cur ) > -1 ? '#' + tm.cur : cameFrom ), __( 'Following', 'stubli' ), nobody ? '' : '<a class="a-text-btn" href="#discover/add" aria-label="' + esc( __( 'Add people', 'stubli' ) ) + '">' + icon( 'add', 24 ) + '</a>' ) + '<main class="a-main a-people-page" id="main">' +
+			peopleCard() + ( nobody ? addPeopleCards() :
 			( '<h2 class="a-caps" style="margin-top:22px">' + __( 'Discover', 'stubli' ) + '</h2><p class="muted" style="margin:-2px 0 14px">' + __( 'Sites followed by people you follow. No rankings, no algorithm: the newest photos come first.', 'stubli' ) + '</p>' ) +
-			body + '</main>';
+			body ) + '</main>';
 		bindInvite(); bindPeople(); bindFriend();
-		if ( ! pp.loaded && ! pp.loading ) { pp.loading = true; send( 'GET', 'follows', null ).then( function ( r ) { pp.list = Array.isArray( r ) ? r : []; pp.loaded = true; pp.loading = false; if ( $( '[data-people]' ) ) { redrawPeople(); } }, function () { pp.loading = false; } ); }
+		if ( ! pp.loaded && ! pp.loading ) { pp.loading = true; send( 'GET', 'follows', null ).then( function ( r ) { pp.list = Array.isArray( r ) ? r : []; pp.loaded = true; pp.loading = false; if ( $( '[data-people]' ) ) { if ( pp.list.length ) { redrawPeople(); } else { renderDiscover(); } } }, function () { pp.loading = false; } ); }
 		var dr = $( '[data-disc-retry]' ); if ( dr ) { dr.addEventListener( 'click', function () { disc.loaded = false; viewDiscover(); } ); }
 		var dn = $( '[data-disc-next]' ); if ( dn ) { dn.addEventListener( 'click', function () { disc.i++; renderDiscover(); var h = $( '.a-disc strong, .a-end strong' ); if ( h ) { h.setAttribute( 'tabindex', '-1' ); h.focus(); } } ); }
 		var da = $( '[data-disc-again]' ); if ( da ) { da.addEventListener( 'click', function () { disc.i = 0; renderDiscover(); } ); }
@@ -4221,7 +4408,7 @@
 	function bindNews( redraw ) {
 		$$( '[data-news-ask]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 			var yes = b.dataset.newsAsk === '1';
-			newsSet( { on: yes }, yes ? __( 'News is on. You can turn it off in You → Settings and more.', 'stubli' ) : __( 'No news, then. You can turn it on in You → Settings and more.', 'stubli' ) ).then( redraw );
+			newsSet( { on: yes }, yes ? __( 'News is on. You can turn it off in Profile → Settings.', 'stubli' ) : __( 'No news, then. You can turn it on in Profile → Settings.', 'stubli' ) ).then( redraw );
 		} ); } );
 		$$( '[data-news-gone]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { b.disabled = true; newsSet( { dismiss: b.dataset.newsGone } ).then( redraw ); } ); } );
 		var t = $( '[data-news-on]' );
@@ -4229,11 +4416,11 @@
 	}
 	function newsCard() {
 		return '<section class="a-card"><h2>' + __( 'News from Stubli', 'stubli' ) + '</h2>' +
-			'<label class="a-check"><span><strong>' + __( 'Get news from Stubli', 'stubli' ) + '</strong><span class="muted small">' + esc( NEWS_WHY() ) + '</span></span><input type="checkbox" data-news-on' + ( nw.on ? ' checked' : '' ) + ( nw.busy ? ' disabled' : '' ) + '></label>' +
+			'<label class="a-check"><span><strong>' + __( 'Get news from Stubli', 'stubli' ) + '</strong><span class="muted small">' + esc( NEWS_WHY() ) + '</span></span><input type="checkbox" class="a-switch" role="switch" data-news-on' + ( nw.on ? ' checked' : '' ) + ( nw.busy ? ' disabled' : '' ) + '></label>' +
 			( nw.msg ? '<p class="a-help" role="status">' + esc( nw.msg ) + '</p>' : '' ) + '</section>';
 	}
 
-	/* ── Anonymous counts in Settings and more (0.79.0): the switch, and exactly what's sent ── */
+	/* ── Anonymous counts, in Settings (0.79.0; a screen of their own since 0.84.0): the switch, and exactly what's sent ── */
 	var cn = { on: false, loaded: false, loading: false, busy: false, msg: '', message: null, last: 0 };
 	function loadCounts() {
 		return send( 'GET', 'counts/mine', null ).then( function ( r ) { cn.on = !! r.on; cn.message = r.message; cn.last = r.last || 0; cn.loaded = true; }, function () { cn.loaded = true; } );
@@ -4261,30 +4448,17 @@
 	}
 	function countsCard() {
 		return '<section class="a-card a-counts"><h2>' + __( 'Help make Stubli better', 'stubli' ) + '</h2>' +
-			'<label class="a-check"><span><strong>' + __( 'Share anonymous counts', 'stubli' ) + '</strong><span class="muted small">' + esc( COUNTS_WHY() + ' ' + COUNTS_FOR() ) + '</span></span><input type="checkbox" data-counts-on' + ( cn.on ? ' checked' : '' ) + ( cn.busy || ! cn.loaded ? ' disabled' : '' ) + '></label>' +
+			'<label class="a-check"><span><strong>' + __( 'Share anonymous counts', 'stubli' ) + '</strong><span class="muted small">' + esc( COUNTS_WHY() + ' ' + COUNTS_FOR() ) + '</span></span><input type="checkbox" class="a-switch" role="switch" data-counts-on' + ( cn.on ? ' checked' : '' ) + ( cn.busy || ! cn.loaded ? ' disabled' : '' ) + '></label>' +
 			( cn.message ? '<details class="a-counts-what"><summary>' + __( 'See exactly what\'s sent', 'stubli' ) + '</summary><dl>' + countsLines( cn.message ) + '</dl><p class="a-help">' + __( 'Never your site\'s address, names, emails, posts, photos or anything about your visitors.', 'stubli' ) + ' <a href="https://stubli.app/privacy/" target="_blank" rel="noopener">' + __( 'Privacy', 'stubli' ) + '</a></p></details>' : '' ) +
 			( cn.msg ? '<p class="a-help" role="status">' + esc( cn.msg ) + '</p>' : '' ) + '</section>';
 	}
 	function countsJump() {
 		var w = $( '.a-counts-what' );
-		if ( ! cn.jump || ! $( '.a-counts' ) || ! w ) { return; }
+		if ( ! cn.jump || ! w ) { return; }
 		cn.jump = false; w.open = true;
-		// Cards above it (Daily summary, Keep a copy) finish loading after this and grow, so it is held in place
-		// for a moment, until you touch or scroll the page yourself.
-		cn.stick = Date.now() + 3000;
-		setTimeout( countsStick, 0 );
-	}
-	function countsStick() {
-		var c = $( '.a-counts' );
-		if ( ! cn.stick || Date.now() > cn.stick || ! c || location.hash !== '#more' ) { cn.stick = 0; return; }
-		var w = $( '.a-counts-what' ), hd = $( '.a-head' );
-		if ( w ) { w.open = true; }
-		scrTo( Math.max( 0, Math.round( c.getBoundingClientRect().top + window.scrollY - ( hd ? hd.offsetHeight : 0 ) - 12 ) ) );
 	}
 	// "See exactly what's sent" on Home's invitation: caught here, so it works however often Home is drawn again.
 	document.addEventListener( 'click', function ( ev ) { if ( ev.target && ev.target.closest && ev.target.closest( '[data-ca-what]' ) ) { cn.jump = true; } }, true );
-	if ( window.ResizeObserver ) { new ResizeObserver( function () { if ( cn.stick ) { countsStick(); } } ).observe( document.body ); }
-	[ 'wheel', 'touchstart', 'keydown' ].forEach( function ( t ) { window.addEventListener( t, function () { cn.stick = 0; }, { capture: true, passive: true } ); } );
 	function bindCounts( redraw ) {
 		var t = $( '[data-counts-on]' );
 		if ( ! t ) { return; }
@@ -5100,7 +5274,7 @@
 			list = '<div class="a-notice" role="alert">' + esc( fd.err ) + '</div>';
 		} else if ( fd.res && ! res.length ) {
 			list = '<section class="a-card"><p><strong>' + ( fd.q ? esc( _f( __( 'Nobody you follow has “%s” listed.', 'stubli' ), fd.q ) ) : __( 'Nothing like that in the Libraries of the people you follow.', 'stubli' ) ) + '</strong></p>' +
-				( pp.loaded && ! pp.list.length ? '<p class="muted">' + __( 'Follow some people first: this searches their Libraries.', 'stubli' ) + '</p><a class="a-btn quiet" href="#discover">' + __( 'Open People', 'stubli' ) + '</a>' : '<p class="muted">' + __( 'Try another word, or write to the people you follow.', 'stubli' ) + '</p>' ) + '</section>';
+				( pp.loaded && ! pp.list.length ? '<p class="muted">' + __( 'Follow some people first: this searches their Libraries.', 'stubli' ) + '</p><a class="a-btn quiet" href="#discover">' + __( 'Open Following', 'stubli' ) + '</a>' : '<p class="muted">' + __( 'Try another word, or write to the people you follow.', 'stubli' ) + '</p>' ) + '</section>';
 		} else if ( res.length ) {
 			list = '<ul class="a-find-list">' + res.map( function ( r ) {
 				var b = r.item, key = originOf( r.site ) + '|' + b.id, open = fd.open === key, first = libFirst( r.name ) || hostOf( r.site );
@@ -5232,9 +5406,9 @@
 			'<div class="a-actions">' + ( full ? '<p class="a-help">' + __( 'That\'s 100 favourites, the most a page can keep.', 'stubli' ) + '</p>' : '<a class="a-btn" href="#links/new">' + icon( 'plus', 18 ) + __( 'Add a favourite', 'stubli' ) + '</a>' ) +
 			( fav.groups.length ? '<a class="a-btn quiet" href="#links/groups">' + __( 'Edit groups', 'stubli' ) + '</a>' : '' ) + '</div>' +
 			'<p class="a-help" aria-live="polite" data-fav-msg>' + esc( fav.msg ) + '</p></section>' +
-			'<section class="a-card"><h2>' + __( 'Sites you follow', 'stubli' ) + '</h2><p class="muted">' + __( 'The ones you follow publicly show under your favourites. Change who you follow in People.', 'stubli' ) + '</p>' +
+			'<section class="a-card"><h2>' + __( 'Sites you follow', 'stubli' ) + '</h2><p class="muted">' + __( 'The ones you follow publicly show under your favourites. Change the list in Following.', 'stubli' ) + '</p>' +
 			( pp.list.length ? '<ul class="a-lk-sites">' + pp.list.map( function ( f ) { return '<li><strong>' + esc( f.name || hostOf( f.site_url ) ) + '</strong> <span class="muted">' + esc( hostOf( f.site_url ) ) + '</span></li>'; } ).join( '' ) + '</ul>' : '<p class="muted">' + __( 'You don\'t follow anyone yet.', 'stubli' ) + '</p>' ) +
-			'<a class="a-btn quiet" href="#discover">' + __( 'Open People', 'stubli' ) + '</a></section></main>';
+			'<a class="a-btn quiet" href="#discover">' + __( 'Open Following', 'stubli' ) + '</a></section></main>';
 		fav.msg = '';
 		$$( '[data-fav-move]' ).forEach( function ( b ) { b.addEventListener( 'click', function () {
 			var i = +b.dataset.favMove, dir = +b.dataset.dir, g = fav.items[ i ].group, j = i + dir;
@@ -5386,7 +5560,7 @@
 		}
 		if ( st && st.state === 'moving' ) { return '<section class="a-su-move">' + moveProgress( st ) + '</section>'; }
 		return '<section class="a-su-move"><button type="button" class="a-link" data-su-move-open aria-expanded="' + !! su.moveOpen + ( '">' + __( 'Moving here from another Stubli?', 'stubli' ) + '</button>' ) +
-			( su.moveOpen ? ( '<p class="muted">' + __( 'On your old Stubli, open You → Settings and more → Move to another site → Make a move link. Paste it here and everything comes along: photos, journal, guest book, people and settings.', 'stubli' ) + '</p><form class="a-inline" data-su-move style="margin-top:0"><label class="sr" for="a-su-mv">' + __( 'Move link', 'stubli' ) + '</label><input id="a-su-mv" class="a-field" type="text" inputmode="url" autocomplete="off" placeholder="' + esc( __( 'oldsite.com/?stubli_move=…', 'stubli' ) ) + '"><button type="submit" class="a-btn quiet"' ) + ( mv.busy ? ' disabled' : '' ) + ( '>' + __( 'Start', 'stubli' ) + '</button></form>' ) + ( mv.msg ? '<div class="a-notice" role="alert"><p>' + esc( mv.msg ) + '</p></div>' : '' ) : '' ) + '</section>';
+			( su.moveOpen ? ( '<p class="muted">' + __( 'On your old Stubli, open Profile → Settings → Move to another site → Make a move link. Paste it here and everything comes along: photos, journal, guest book, people and settings.', 'stubli' ) + '</p><form class="a-inline" data-su-move style="margin-top:0"><label class="sr" for="a-su-mv">' + __( 'Move link', 'stubli' ) + '</label><input id="a-su-mv" class="a-field" type="text" inputmode="url" autocomplete="off" placeholder="' + esc( __( 'oldsite.com/?stubli_move=…', 'stubli' ) ) + '"><button type="submit" class="a-btn quiet"' ) + ( mv.busy ? ' disabled' : '' ) + ( '>' + __( 'Start', 'stubli' ) + '</button></form>' ) + ( mv.msg ? '<div class="a-notice" role="alert"><p>' + esc( mv.msg ) + '</p></div>' : '' ) : '' ) + '</section>';
 	}
 	function bindSuMove() {
 		var redraw = function () { if ( location.hash === '#setup' ) { renderSetup(); } };
@@ -5434,7 +5608,8 @@
 	function renderSetup() {
 		var d = su.d, n = su.step, body = '';
 		if ( n === 0 ) {
-			body = ( '<h2 class="a-su-title">' + __( 'Hello! Whose Stubli is this?', 'stubli' ) + '</h2><p class="muted">' + __( 'This is what people see at the top of your page. You can change it any time.', 'stubli' ) + '</p>' ) +
+			body = ( d.hadBlog ? '<section class="a-card" data-su-blog><h2>' + __( 'Your blog looks different now', 'stubli' ) + '</h2><p style="margin:0">' + __( 'Your home page is now your Stubli. Your posts are still at their old addresses, and the comments you already have are still there. New comments come from people\'s own Stubli, so the comment form is gone. Nothing was deleted. If you\'d like your blog back as it was, switch Stubli off under Plugins.', 'stubli' ) + '</p></section>' : '' ) +
+				( '<h2 class="a-su-title">' + __( 'Hello! Whose Stubli is this?', 'stubli' ) + '</h2><p class="muted">' + __( 'This is what people see at the top of your page. You can change it any time.', 'stubli' ) + '</p>' ) +
 				'<div class="a-su-photo"><label class="a-su-av" for="a-su-file">' + ( d.avatar ? '<img src="' + esc( d.avatar ) + '" alt="' + ( d.photo ? __( 'Your photo', 'stubli' ) : __( 'Your smiley', 'stubli' ) ) + '">' : '<span aria-hidden="true">' + esc( initials( d.name ) ) + '</span>' ) + '</label>' +
 				'<div><label class="a-btn quiet" for="a-su-file">' + icon( 'photo', 18 ) + ( d.photo ? __( 'Change photo', 'stubli' ) : __( 'Add a photo', 'stubli' ) ) + '</label><input id="a-su-file" class="a-file" type="file" accept="image/*"><p class="a-help" aria-live="polite" data-su-photo-msg>' + esc( su.photoMsg || ( d.photo ? __( 'A face, a place, anything that feels like you.', 'stubli' ) : __( 'Optional. Until then, this smiley is you. Make it yours below.', 'stubli' ) ) ) + '</p></div></div>' +
 				smileyPicker( d ) +
@@ -5449,7 +5624,7 @@
 			if ( ! su.chips ) { su.chips = all.slice(); d.ideas.forEach( function ( p ) { if ( su.chips.map( ikey ).indexOf( ikey( p ) ) < 0 ) { su.chips.push( p ); } } ); }
 			su.picked.forEach( function ( p ) { if ( su.chips.map( ikey ).indexOf( ikey( p ) ) < 0 ) { su.chips.push( p ); } } );
 			all = su.chips.slice();
-			body = ( '<h2 class="a-su-title">' + __( 'What do you like to photograph?', 'stubli' ) + '</h2><p class="muted">' + _f( __( 'Each interest becomes a collection tab on your page and a way to sort the people you follow. Pick up to %s. You can add more when you post, and rename them on your You screen.', 'stubli' ), d.max ) ) + '</p>' +
+			body = ( '<h2 class="a-su-title">' + __( 'What do you like to photograph?', 'stubli' ) + '</h2><p class="muted">' + _f( __( 'Each interest becomes a collection tab on your page and a way to sort the people you follow. Pick up to %s. You can add more when you post, and rename them on your Profile.', 'stubli' ), d.max ) ) + '</p>' +
 				'<div class="a-chips" role="group" aria-label="' + esc( __( 'Interests', 'stubli' ) ) + '" style="margin-top:16px">' + all.map( function ( p ) {
 					var on = su.picked.some( function ( x ) { return ikey( x ) === ikey( p ); } ), has = used[ ikey( p ) ] > 0;
 					return '<button type="button" class="a-chip" aria-pressed="' + on + '" data-int="' + esc( p ) + '"' + ( has ? ' aria-describedby="a-su-has"' : '' ) + '>' + ( on ? icon( 'check', 16 ) : '' ) + esc( p ) + '</button>';
@@ -5500,7 +5675,7 @@
 			body = ( '<h2 class="a-su-title">' + __( 'You\'re ready', 'stubli' ) + '</h2><p class="muted">' + __( 'A few last choices, then your feed.', 'stubli' ) + '</p>' ) +
 				( '<label class="a-label" for="a-su-dig">' + __( 'Your daily summary', 'stubli' ) + '</label><p class="muted" style="margin:0 0 8px">' + __( 'Once a day, at the time you pick, for new posts from your people. Comments and letters from people you follow arrive as they are written. Never one per post.', 'stubli' ) + '</p>' ) +
 				'<select id="a-su-dig" class="a-field a-su-select" data-su-dig>' + times.map( function ( t ) { return '<option' + ( t === d.digest ? ' selected' : '' ) + '>' + t + '</option>'; } ).join( '' ) + '</select>' +
-				( pushSupported() && ! iosNeedsInstall() ? '<div class="a-actions" style="margin-top:10px">' + ( ds.on ? '<p class="a-ds-status">' + icon( 'check', 16 ) + ( __( 'It will arrive on this phone', 'stubli' ) + '</p>' ) : '<button type="button" class="a-btn quiet" data-su-push' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' : ( '<p class="a-help">' + __( 'You can turn on phone notifications later in You → Settings and more → Daily summary.', 'stubli' ) + '</p>' ) ) +
+				( pushSupported() && ! iosNeedsInstall() ? '<div class="a-actions" style="margin-top:10px">' + ( ds.on ? '<p class="a-ds-status">' + icon( 'check', 16 ) + ( __( 'It will arrive on this phone', 'stubli' ) + '</p>' ) : '<button type="button" class="a-btn quiet" data-su-push' + ( ds.busy ? ' disabled' : '' ) + '>' + ( ds.busy ? __( 'Asking your phone…', 'stubli' ) : __( 'Send it to this phone', 'stubli' ) ) + '</button>' ) + '</div>' : ( '<p class="a-help">' + __( 'You can turn on phone notifications later in Profile → Settings → Notifications.', 'stubli' ) + '</p>' ) ) +
 				( ds.msg ? '<p class="a-help" role="status">' + esc( ds.msg ) + '</p>' : '' ) +
 				// Email starts ticked for a new Stubli (0.73.0), so nobody leaves setup without one reminder that works.
 				( '<label class="a-check"><span><strong>' + __( 'Email me my summary too', 'stubli' ) + '</strong><span class="muted small">' + __( 'At most one a day, and only when something is new.', 'stubli' ) + ( d.address ? ' ' + esc( _f( __( 'To %s.', 'stubli' ), d.address ) ) : '' ) + '</span></span><input type="checkbox" data-su-email' ) + ( d.email !== false ? ' checked' : '' ) + '></label>' +
@@ -5666,7 +5841,7 @@
 			if ( sp ) {
 				sp.addEventListener( 'click', function () {
 					ds.busy = true; ds.msg = ''; renderSetup();
-					enablePush().then( function () { ds.busy = false; ds.msg = ''; renderSetup(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. You can try again later in You → Settings and more → Daily summary.', 'stubli' ); renderSetup(); } );
+					enablePush().then( function () { ds.busy = false; ds.msg = ''; renderSetup(); }, function ( e ) { ds.busy = false; ds.msg = ( e && e.message ) || __( 'That didn\'t work. You can try again later in Profile → Settings → Notifications.', 'stubli' ); renderSetup(); } );
 				} );
 			}
 			next.addEventListener( 'click', function () {
@@ -6997,13 +7172,14 @@
 	window.addEventListener( 'touchcancel', ptrEnd, { passive: true } );
 	appBadge( B.unread );
 
-	// A steady screen (0.78.0, iPhone check: Letters, What's new and Edit page showed grey boxes for a second or two).
+	// A steady screen (0.78.0, iPhone check: Letters, What's new and Edit profile showed grey boxes for a second or two).
 	// A moment after the app opens, Letters and What's new are asked quietly, so their tabs draw at once when tapped;
 	// You asks for Edit page's answers the same way. Nothing is kept on the phone, and What's new is marked as seen
 	// only once you open it.
 	function warmBar() {
 		if ( document.hidden || ! B.setupDone ) { return; }
 		if ( ! lt.loaded ) { loadLetters(); }
+		loadFollows();
 		if ( ! wn.loaded && ! wn.fetched ) { wnFetch(); }
 	}
 	setTimeout( warmBar, 2500 );

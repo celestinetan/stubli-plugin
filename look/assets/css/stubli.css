@@ -1019,6 +1019,8 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 .st-gs-label { display: block; flex-basis: 100%; font-weight: 600; font-size: 15px; margin: 0 0 2px; }
 .st-gs-found { margin-top: 12px; display: grid; gap: 10px; }
 .st-gs-found p { margin: 0; }
+.st-gs-site .st-gs-blog { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; color: var(--st-muted); }
+.st-gs-site .st-gs-blog strong { color: var(--st-ink); }
 .st-gs-site-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
 .st-gs-found [data-gs-state] { display: grid; gap: 10px; }
 .st-gs-found [data-gs-state][hidden] { display: none; }
@@ -1154,3 +1156,14 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 @media (prefers-reduced-motion: reduce) { .st-gs-tasks li.is-now .st-gs-tick { animation: none; border-right-color: var(--st-ink); } }
 .st-gs-fail { margin-top: 16px; display: grid; gap: 10px; }
 .st-gs-fail .st-error { margin: 0; }
+
+/* The heads-up before Make your Stubli steps out to WordPress: a small drawing of the screen that comes next. */
+.st-gs-ahead { margin: 8px 0 12px; padding: 14px 16px; border-radius: 14px; background: var(--st-bg); }
+.st-gs-ahead .st-h3 { margin: 0 0 4px; }
+.st-gs-ahead p { margin: 0; }
+.st-gs-wp { margin: 10px 0; border-radius: 10px; overflow: hidden; background: #f0f0f1; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
+.st-gs-wp-bar { display: block; height: 10px; background: #1d2327; }
+.st-gs-wp-page { display: block; margin: 10px; padding: 10px 12px 12px; background: #fff; border-radius: 4px; }
+.st-gs-wp-page i { display: block; height: 6px; width: 70%; margin: 0 0 10px; border-radius: 3px; background: #dcdcde; }
+.st-gs-wp-page b { display: inline-block; padding: 7px 11px; border-radius: 3px; background: #3858e9; color: #fff; font: 500 13px/1.3 system-ui, -apple-system, sans-serif; }
+#gs-connect:has([data-gs-conn-state="approve"]:not([hidden])) > h2 + p { display: none; }

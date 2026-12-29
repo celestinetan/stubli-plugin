@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.81.1
+Stable tag: 0.84.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,7 +65,7 @@ No. Your posts, comments and the list of people you follow stay on your own site
 
 = Can I leave, or take everything with me? =
 
-Yes. In the app, You → Settings and more → Yours to keep makes one zip with your photos and videos as they are on your site, your captions, journal, comments, guest book and the people you follow, as pages that open offline in any browser plus a data file. You → Settings and more → Move to another site copies your photos, journal, guest book, people and settings to a new WordPress site (for example your own server); your old site then points to the new one, and your followers' sites switch over by themselves.
+Yes. In the app, Profile → Settings → Download your photos and words makes one zip with your photos and videos as they are on your site, your captions, journal, comments, guest book and the people you follow, as pages that open offline in any browser plus a data file. Profile → Settings → Move to another site copies your photos, journal, guest book, people and settings to a new WordPress site (for example your own server); your old site then points to the new one, and your followers' sites switch over by themselves.
 
 Your photos and journal are ordinary WordPress posts. Uninstalling Stubli removes its own tables and settings but keeps your posts, photos, journal and guest book.
 
@@ -87,7 +87,7 @@ Stubli connects to other websites only for the features below. Nothing is sent a
 
 * **Sites you follow, comment on or invite.** Your site fetches their public feed and profile (address, name, photos) and sends comments by Webmention. These are other people's Stubli sites, chosen by you.
 * **stubli.app feedback (only when you press Send).** The app's feedback form sends your note, your device type (for example "iPhone, Safari") and your Stubli version, and, if you ticked them, your site address and a screenshot, to stubli.app, the project's own site, so the people who make Stubli can read it. Privacy: https://stubli.app/privacy/
-* **Anonymous counts (only if you turn them on).** Off unless you say yes in setup, on the one card that asks on Home, or in Settings. Once a week your site sends stubli.app a random number made on your site, your Stubli, WordPress and PHP versions, your site's language, whether it's on WordPress.com, which parts of Stubli are on, your reading mode, whether setup is finished, and rough counts of posts in the last 7 days and of people you follow, in bands (such as 1-5). No site address, names, emails, posts, photos or visitor data are sent, and stubli.app doesn't keep your server's network address. Weekly rows are kept for 12 months, and the totals are public on stubli.app. Turning it off, or deleting Stubli, stops it and deletes the random number. You can see exactly what's sent in the app, under You → Settings and more. Privacy: https://stubli.app/privacy/
+* **Anonymous counts (only if you turn them on).** Off unless you say yes in setup, on the one card that asks on Home, or in Settings. Once a week your site sends stubli.app a random number made on your site, your Stubli, WordPress and PHP versions, your site's language, whether it's on WordPress.com, which parts of Stubli are on, your reading mode, whether setup is finished, and rough counts of posts in the last 7 days and of people you follow, in bands (such as 1-5). No site address, names, emails, posts, photos or visitor data are sent, and stubli.app doesn't keep your server's network address. Weekly rows are kept for 12 months, and the totals are public on stubli.app. Turning it off, or deleting Stubli, stops it and deletes the random number. You can see exactly what's sent in the app, under Profile → Settings. Privacy: https://stubli.app/privacy/
 * **News from Stubli (only if you turn it on).** Once a day your site downloads a short list of notes from stubli.app. No site address or personal data is sent. stubli.app's privacy notice applies: https://stubli.app/privacy/
 * **stubli.app host check (only when you press Check).** The host check asks stubli.app to try reaching your site, to tell you whether other sites can reach it. stubli.app receives your site's address. If you press "Check and send the result to the Stubli team", the results, your site's address, your Stubli and PHP versions and the host name you typed are sent as a host report. Privacy: https://stubli.app/privacy/
 * **Videos you embed in a journal entry.** If you paste a YouTube or Vimeo link into a journal entry, visitors who open that entry load the video from YouTube (youtube-nocookie.com) or Vimeo. Nothing loads from them otherwise. YouTube: https://policies.google.com/privacy, Vimeo: https://vimeo.com/privacy
@@ -115,6 +115,22 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.84.0 =
+* App: names you may know from Instagram. You is now Profile, Edit page is Edit profile, Share is Share profile, and Settings and more is Settings.
+* App: Comment and Share, with their icons, sit under every post. Share opens your phone's own share menu with a link to the post. Friends only posts have no Share.
+* App: the ⋯ on your own post has Delete, with the same question and Undo as before.
+* App: Settings is a short list in groups. Who can comment and Take a break are there now too, not only in the WordPress dashboard.
+
+= 0.83.0 =
+* App: People is now called Following, with its name next to the icon at the top right. It opens straight on the list of everyone you follow; tap a name to visit.
+* App: inviting a friend, following by address and sharing Stubli are behind the + at the top of Following. Adding someone as a friend is behind the ⋯ next to their name.
+
+= 0.82.0 =
+* App: the bar at the bottom now floats, rounded and a little see-through, so your photos show softly behind it.
+* Setup on a blog that already has posts or pages now says what changes (your home page, the comment form) and what stays (your posts, their addresses, your comments).
+* Posts without a photo, such as those from before Stubli, are listed in your Journal, with their own title.
+* With Stubli's look switched off, your blog's own comment form works again.
+
 = 0.81.1 =
 * A post with a password stays private with Stubli's look on: only its title and the password box show until the password is given, and it's left out of your page, your journal, your feed's photos and what friends' apps see. Please update if you have such posts.
 * Setup no longer hides an existing blog from search engines. A site with its own posts or pages keeps the setting it has; a new Stubli still starts hidden.
@@ -141,19 +157,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.77.0 =
 * App: one colour, Stubli green, used the way Instagram uses its blue: for the main button, links, switches and what's new. Cards about you are plain paper, things you've chosen are dark, and Next stays grey until there's something to share.
 * Your colour, from the five or any colour you like, is now for your page, the one visitors see. The app always stays Stubli green. Nobody's colour changes.
-
-= 0.76.0 =
-* App: the steps to put Stubli on your home screen now match your phone and browser. Safari's steps show only in Safari, other iPhone browsers use their Share menu, Android shows its menu (Samsung Internet its own), and a computer says to open Stubli on your phone.
-* App: Chrome and other browsers on an iPhone or iPad also get the line on Home about the Home Screen, which notifications need there.
-
-= 0.75.1 =
-* App: on You, your photo and name stay at the top, and your cards about you no longer show through your line. Share looks pressed while it's open.
-* App: a friend's page looks like your You: their collections as a row of names, Journal, Guest book, Favourites and Library as small icons, and their photos edge to edge with no words under them. The Latest box is gone: their newest post is the first photo.
-
-= 0.75.0 =
-* App: a calmer You page. Your photo, name and bio sit on the page without boxes, with two buttons below: Edit page and Share. Invite links are now inside Share.
-* App: your collections are a row of names under your bio, with Journal, Guest book, Favourites and Library as small icons at the end of the row. Your photos run edge to edge, with no words under them.
-* App: to arrange and rename collections, open Edit page, or hold a collection's name.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

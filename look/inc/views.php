@@ -647,7 +647,9 @@ function stubli_view_single() {
 		echo '</main>';
 		return;
 	}
-	if ( has_post_format( 'status', $post ) ) {
+	// A blog's own post without a photo reads like a journal entry (0.2.157).
+	$words = ! has_post_format( 'status', $post ) && stubli_has_plugin() && method_exists( '\\Stubli\\Journal', 'is_words_post' ) && \Stubli\Journal::is_words_post( $post );
+	if ( $words || has_post_format( 'status', $post ) ) {
 		stubli_topbar( home_url( '/journal/' ), __( 'Journal', 'stubli' ) );
 		echo '<main class="st-main st-reading" id="main"><article class="st-entry is-full">';
 		$title = stubli_entry_title( $post );
@@ -657,8 +659,12 @@ function stubli_view_single() {
 		} else {
 			echo '<h1 class="st-entry-date">' . esc_html( get_the_date( 'l, j F Y', $post ) ) . '</h1>';
 		}
-		echo wp_kses( stubli_entry_meta( $post ), stubli_allowed_html() );
-		echo wp_kses( '<div class="st-entry-text">' . stubli_entry_html( $post ) . '</div>', stubli_allowed_html() );
+		if ( $words ) {
+			echo '<div class="st-entry-text">' . stubli_post_html( $post ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cleaned in stubli_post_html() before shortcodes run.
+		} else {
+			echo wp_kses( stubli_entry_meta( $post ), stubli_allowed_html() );
+			echo wp_kses( '<div class="st-entry-text">' . stubli_entry_html( $post ) . '</div>', stubli_allowed_html() );
+		}
 		echo '</article>';
 		stubli_comments( $post->ID );
 		stubli_hub_invite_maybe();
@@ -926,14 +932,17 @@ function stubli_view_journal() {
 			'has_password'   => false, // Behind its password (0.2.155).
 			'posts_per_page' => 500,
 			'no_found_rows'  => true,
-			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		) + ( stubli_has_plugin() && method_exists( '\\Stubli\\Journal', 'listed_ids' ) ? array(
+			'post__in' => \Stubli\Journal::listed_ids(), // Also a blog's own posts without a photo (0.2.157).
+		) : array(
+			'tax_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 				array(
 					'taxonomy' => 'post_format',
 					'field'    => 'slug',
 					'terms'    => array( 'post-format-status' ),
 				),
 			),
-		)
+		) )
 	);
 	if ( ! $entries->have_posts() ) {
 		echo wp_kses( stubli_empty( 'journal' ), stubli_allowed_html() );
@@ -986,7 +995,8 @@ function stubli_view_journal() {
  * @return string
  */
 function stubli_entry_title( $post ) {
-	return (string) get_post_meta( $post->ID, '_stubli_title', true );
+	// The plugin also knows the title of a post written before Stubli (0.2.157).
+	return stubli_has_plugin() ? \Stubli\Journal::title( $post->ID ) : (string) get_post_meta( $post->ID, '_stubli_title', true );
 }
 
 /**
@@ -1245,7 +1255,7 @@ function stubli_view_library() {
 			}
 			// Names, never pronouns (Celestine, 11 Nov).
 			/* translators: 1: the owner's first name, 2: the same name */
-			echo '<p class="st-muted st-small st-lib-hint">' . esc_html( sprintf( __( 'Already have one? Follow %1$s, and once %2$s follows you back, ask from your app: People → Library.', 'stubli' ), $first, $first ) ) . '</p></div>';
+			echo '<p class="st-muted st-small st-lib-hint">' . esc_html( sprintf( __( 'Already have one? Follow %1$s, and once %2$s follows you back, ask from your app: Following → Library.', 'stubli' ), $first, $first ) ) . '</p></div>';
 		}
 		echo '</div></li>';
 	};
