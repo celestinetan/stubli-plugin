@@ -55,14 +55,11 @@ add_action(
 				'friendBy'    => __( '%s thinks you\'d like Stubli', 'stubli' ),
 				/* translators: 1: step number, 2: step name */
 				'badInvite'   => __( 'That doesn\'t look like an invite link. It looks like theirname.com/invite/?t=… Ask your friend to send it again if you can\'t find it.', 'stubli' ),
-				'gs1'         => __( 'You', 'stubli' ),
-				'gs2'         => __( 'A home', 'stubli' ),
+				'gs1'         => __( 'A home', 'stubli' ),
+				'gs2'         => __( 'Connect', 'stubli' ),
 				'gs3'         => __( 'Your Stubli', 'stubli' ),
 				/* translators: %1$s: step number, 1 to 3. */
 				'stepOf'      => __( 'Step %1$s of 3', 'stubli' ),
-				'needName'    => __( 'Add the name people should see.', 'stubli' ),
-				'yourName'    => __( 'Your name', 'stubli' ),
-				'allTab'      => __( 'All', 'stubli' ),
 				// The name the person's own WordPress shows on its Approve screen and under Application Passwords.
 				'setupName'   => __( 'Stubli Setup', 'stubli' ),
 				'cantInstall' => __( 'Your site didn\'t let this account add plugins. You need to be the site\'s administrator, and on WordPress.com plugins need a paid plan. You can still add Stubli by hand.', 'stubli' ),

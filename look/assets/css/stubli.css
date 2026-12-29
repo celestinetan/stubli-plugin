@@ -433,11 +433,11 @@ p { margin: 0 0 .75em; }
 /* ── Remote form ── */
 .st-remote { display: grid; gap: 6px; margin: 18px 0 24px; }
 .st-remote label { font-weight: 600; font-size: 14px; }
-.st-remote input, .st-gs-me-form input[type="text"] {
+.st-remote input {
 	min-height: 48px; padding: 0 14px; border: 1px solid var(--st-field); border-radius: 12px;
 	background: var(--st-bg); color: var(--st-ink); font: 400 16px var(--st-sans);
 }
-.st-remote input:focus, .st-gs-me-form input[type="text"]:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
+.st-remote input:focus { outline: 2px solid var(--st-ink); outline-offset: 1px; }
 .st-remote .st-button { justify-self: start; margin-top: 10px; }
 /* WordPress's own form on a post or page with a password (0.2.155), dressed like Stubli's other forms. */
 .post-password-form { margin: 0 0 24px; }
@@ -678,11 +678,6 @@ html.st-lb-open, html.st-lb-open body { overflow: hidden; }
 .st-gs-end p { margin: 0; }
 
 
-.st-gs-try { margin: 28px 0 4px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 16px; }
-.st-gs-try p { margin: 0; }
-.st-gs-try .st-muted { font-size: 14px; max-width: 38em; }
-.st-gs-try-h { font-weight: 650; }
-.st-gs-try .st-button-quiet { background: var(--st-bg) !important; }
 .st-moved { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; }
 /* stubli.app: welcome card for visitors, and the questions under Join Stubli. */
 .st-welcome { margin: 0 0 14px; padding: 0 2px; font-size: 14px; line-height: 1.45; color: var(--st-muted); }
@@ -946,7 +941,6 @@ a:hover > .stw *, a:focus-visible > .stw *, .stw:hover *, .stw:hover .stw-l { an
 .st-gs.is-live .st-gs-why summary { font-weight: 500; font-size: 15px; color: var(--st-muted); }
 .st-gs.is-live .st-gs-why p, .st-gs.is-live .st-gs-why ul { font-size: 15px; }
 .st-gs.is-live .st-gs-back { margin: 0; }
-.st-gs[data-at]:not([data-at="start"]) > .st-lead, .st-gs[data-at]:not([data-at="start"]) > .st-gs-try { display: none; }
 html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 @media (max-width: 599px) {
 	.st-gs.is-live .st-gs-card { margin-left: -6px; margin-right: -6px; padding: 16px 14px 14px; }
@@ -1117,32 +1111,6 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 
 
 /* Stubli Setup (theme 0.2.144): the questions first, then Connect, then Making your Stubli. */
-.st-gs-me-form { display: grid; gap: 6px; margin-top: 12px; }
-.st-gs-me-form .st-small { margin: 0 0 8px; }
-.st-gs-me-form > .st-button { margin-top: 10px; }
-.st-gs-photo { display: flex; align-items: center; gap: 14px; margin: 4px 0; }
-.st-gs-photo .st-small { margin: 4px 0 0; }
-.st-gs-photo label.st-button { cursor: pointer; }
-.st-gs-av, .st-gs-me-av { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: var(--st-bg); font: 650 20px/1 var(--st-sans); color: var(--st-muted); cursor: pointer; }
-.st-gs-av span, .st-gs-me-av { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
-.st-gs-av img, .st-gs-me-av img { width: 100%; height: 100%; object-fit: cover; }
-.st-gs-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
-.st-gs-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--st-field); background: var(--st-bg); color: var(--st-ink); font: 500 15px/1 var(--st-sans); cursor: pointer; }
-.st-gs-chip[aria-pressed="true"] { background: var(--st-ink); border-color: var(--st-ink); color: var(--st-bg); }
-.st-gs-chip[aria-pressed="true"]::before { content: "✓ "; }
-.st-gs-me { --gs-accent: #4f6a4a; --gs-accent-ink: #fff; display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--st-bg); }
-.st-gs-me-av { width: 56px; height: 56px; background: var(--gs-accent); color: var(--gs-accent-ink); font-size: 18px; cursor: default; }
-.st-gs-me p { margin: 0; }
-.st-gs-me-name { font: 650 18px/1.3 var(--st-sans); }
-.st-gs-me-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px !important; }
-.st-gs-me-tabs span { padding: 3px 10px; border-radius: 8px 8px 0 0; font-size: 13px; font-weight: 600; background: var(--st-tab-off); color: var(--st-muted); }
-.st-gs-me-tabs span.is-on { background: var(--st-surface); color: var(--st-ink); } /* Tabs stay neutral; the colour is for buttons (0.2.146). */
-.st-gs-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
-.st-gs-swatch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--st-bg); cursor: pointer; font-size: 15px; }
-.st-gs-swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.st-gs-swatch span { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-.st-gs-swatch:has(input:checked) { outline: 2px solid var(--st-ink); outline-offset: -2px; font-weight: 650; }
-.st-gs-swatch:has(input:focus-visible) { outline: 3px solid var(--st-ink); }
 .st-gs-tasks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
 .st-gs-tasks li { display: flex; align-items: center; gap: 12px; color: var(--st-muted); font-size: 16px; }
 .st-gs-tasks li.is-now, .st-gs-tasks li.is-done { color: var(--st-ink); }
@@ -1165,5 +1133,21 @@ html[data-gs-at]:not([data-gs-at="start"]) .st-faq { display: none; }
 .st-gs-wp-bar { display: block; height: 10px; background: #1d2327; }
 .st-gs-wp-page { display: block; margin: 10px; padding: 10px 12px 12px; background: #fff; border-radius: 4px; }
 .st-gs-wp-page i { display: block; height: 6px; width: 70%; margin: 0 0 10px; border-radius: 3px; background: #dcdcde; }
+.st-gs-wp-page.is-plugin { display: flex; align-items: center; gap: 10px; padding: 12px; }
+.st-gs-wp-page.is-plugin img { border-radius: 9px; }
+.st-gs-wp-page.is-plugin strong { flex: 1; white-space: nowrap; color: #1d2327; font: 600 15px/1.3 system-ui, -apple-system, sans-serif; }
+.st-gs-ahead p + p { margin-top: 8px; }
+.st-gs-site .st-gs-hint { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--st-muted); }
+.st-gs.is-live .st-gs-step > .st-button + .st-muted, .st-gs-site + .st-muted { margin-top: 12px; }
+.st-gs-host .st-gs-ahead { margin: 0; padding: 0; }
+@media (max-width: 599px) { .st-gs-found .st-button { width: 100%; justify-content: center; } }
+.st-gs-demo { margin: 18px 0 0; }
+.st-gs-demo a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.st-gs-demo span { display: block; margin-top: -6px; font-size: 14px; color: var(--st-muted); }
+.st-gs-choices[data-gs-host-go] { margin-top: 10px; }
+/* Back from WordPress.com: the two buttons trade places. */
+.st-gs.is-live .is-back .st-button-quiet { order: -1; background: var(--st-accent) !important; color: var(--st-accent-ink) !important; }
+.st-gs.is-live .is-back [data-gs-leaves] { background: var(--st-bg); color: var(--st-ink); }
 .st-gs-wp-page b { display: inline-block; padding: 7px 11px; border-radius: 3px; background: #3858e9; color: #fff; font: 500 13px/1.3 system-ui, -apple-system, sans-serif; }
-#gs-connect:has([data-gs-conn-state="approve"]:not([hidden])) > h2 + p { display: none; }
+.st-gs [data-gs-conn-state] > p { margin: 0 0 14px; }
+#gs-connect:has([data-gs-conn-found]:not([hidden])) > h2 + p { display: none; }

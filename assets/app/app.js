@@ -1031,7 +1031,7 @@
 				setRow( 'people', __( 'Tell a friend about Stubli', 'stubli' ), '#more/friend' ),
 				setRow( 'mark', __( 'News from Stubli', 'stubli' ), '#more/news', 'news' ),
 				setRow( 'counts', __( 'Anonymous counts', 'stubli' ), '#more/counts', 'counts' ),
-				setRow( 'heart', __( 'Support Stubli', 'stubli' ), '#more/support' ),
+				setRow( 'heart', __( 'Support Stubli', 'stubli' ), SUPPORT_URL ),
 				setRow( 'gear', __( 'Advanced settings', 'stubli' ), B.settings )
 			] ) +
 			'<p class="a-help a-set-foot">' + __( 'Your name, photo and bio are under Edit profile. Advanced settings open your WordPress dashboard.', 'stubli' ) + '</p></main>';
@@ -1059,7 +1059,6 @@
 				if ( ! cn.loaded && ! cn.loading ) { cn.loading = true; loadCounts().then( function () { cn.loading = false; if ( location.hash === '#more/counts' ) { setDraw(); } } ); }
 			} },
 			friend: { t: __( 'Tell a friend about Stubli', 'stubli' ), html: friendCard, bind: bindFriend },
-			support: { t: __( 'Support Stubli', 'stubli' ), html: function () { return '<section class="a-card a-support"><p class="muted">' + __( 'Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing.', 'stubli' ) + '</p><a class="a-btn quiet" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + __( 'Support Stubli', 'stubli' ) + '</a></section>'; } },
 			homescreen: { t: homeTitle(), html: function () { return '<section class="a-card"><p>' + howToAdd() + ' ' + __( 'It opens like an app, without the browser around it.', 'stubli' ) + '</p></section>'; } }
 		};
 	}

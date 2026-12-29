@@ -7016,10 +7016,6 @@ msgid "Skills"
 msgstr ""
 
 #: assets/app/app.js
-msgid "Stubli is free and always will be. Celestine makes it and looks after it, so it can keep going for the long run. A gift unlocks nothing."
-msgstr ""
-
-#: assets/app/app.js
 msgid "A month in your Stubli"
 msgstr ""
 

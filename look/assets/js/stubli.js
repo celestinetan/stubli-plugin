@@ -75,7 +75,7 @@
 	var gs = document.querySelector( '[data-st-gs]' );
 	if ( gs ) {
 		var steps = gs.querySelectorAll( '[data-gs-step]' ), prog = gs.querySelector( '[data-gs-progress]' );
-		var names = { 1: T.gs1 || 'You', 2: T.gs2 || 'A home', 3: T.gs3 || 'Your Stubli' };
+		var names = { 1: T.gs1 || 'A home', 2: T.gs2 || 'Connect', 3: T.gs3 || 'Your Stubli' };
 		gs.classList.add( 'is-live' );
 		// Remembered on this device only: the step you reached, and a friend's invite.
 		var mem = { get: function ( k ) { try { return localStorage.getItem( k ); } catch ( e ) { return null; } }, set: function ( k, v ) { try { localStorage.setItem( k, v ); } catch ( e ) {} } };
@@ -91,7 +91,7 @@
 			mem.set( 'stubli-gs-invite', JSON.stringify( invite ) );
 			return true;
 		};
-		// Arriving from a friend's invite page: keep the invite, and start at the first question.
+		// Arriving from a friend's invite page: keep the invite, and start at the first screen.
 		try {
 			var qs = new URLSearchParams( location.search );
 			if ( qs.get( 'invite' ) && keepInvite( qs.get( 'invite' ), qs.get( 'from' ) ) ) { history.replaceState( null, '', location.pathname + '#gs-start' ); }
@@ -109,8 +109,9 @@
 			}
 		};
 		// Where a step can be picked up again later. Making your Stubli (doing) isn't: coming back opens Connect.
-		var where = { start: 1, likes: 1, colour: 1, home: 2, host: 2, check: 2, noplugins: 2, connect: 2, install: 2, setup: 3, invite: 3, ready: 3 };
-		var firstOf = { 1: 'start', 2: 'home', 3: 'connect' };
+		// Anything else (the questions this page asked before theme 0.2.159: home, likes, colour) opens the first screen.
+		var where = { start: 1, host: 1, check: 1, noplugins: 1, connect: 2, install: 2, setup: 3, invite: 3, ready: 3 };
+		var firstOf = { 1: 'start', 2: 'connect' };
 		var show = function ( focus ) {
 			var id = ( location.hash || '' ).replace( '#gs-', '' ), cur = gs.querySelector( '[data-gs-step="' + id + '"]' ) || gs.querySelector( '[data-gs-step="start"]' );
 			steps.forEach( function ( s ) { s.hidden = s !== cur; } );
@@ -149,7 +150,10 @@
 			var now = document.createElement( 'p' ); now.className = 'st-gs-now';
 			now.textContent = ( T.stepOf || 'Step %1$s of 3' ).replace( '%1$s', n ) + ' · ' + names[ n ];
 			prog.appendChild( list ); prog.appendChild( now );
-			if ( focus ) { var h = cur.querySelector( 'h2' ); h.setAttribute( 'tabindex', '-1' ); h.focus(); window.scrollTo( 0, Math.max( 0, gs.getBoundingClientRect().top + window.scrollY - 80 ) ); }
+			if ( focus ) { var h = cur.querySelector( 'h2' ); h.setAttribute( 'tabindex', '-1' ); h.focus(); 
+				// Past the green bar or not at all: never a sliver of it at the top.
+				var to = Math.max( 0, gs.getBoundingClientRect().top + window.scrollY - 80 ), bar = document.querySelector( 'header' ), end = bar ? bar.getBoundingClientRect().bottom + window.scrollY : 0;
+				window.scrollTo( 0, to > 0 && to < end ? Math.ceil( end ) : to ); }
 		};
 		var resumed = gs.querySelector( '[data-gs-resumed]' );
 		window.addEventListener( 'hashchange', function () { if ( /^#gs-/.test( location.hash ) || ! location.hash ) { if ( resumed ) { resumed.hidden = true; } show( true ); } } );
@@ -163,6 +167,22 @@
 		var restart = gs.querySelector( '[data-gs-restart]' );
 		if ( restart ) { restart.addEventListener( 'click', function () { mem.set( 'stubli-gs-step', 'start' ); } ); }
 		show( false );
+		// A trip outside Stubli (WordPress.com, their own site, the app): remember that we sent them, and say
+		// "Welcome back" however they return: the Back button, a reload, or from another app or tab.
+		var leave = function () { var at = gs.getAttribute( 'data-at' ) || ''; mem.set( 'stubli-gs-away', at ); if ( 'host' === at ) { mem.set( 'stubli-gs-wpcom', '1' ); } };
+		var welcomeBack = function () {
+			var away = mem.get( 'stubli-gs-away' );
+			if ( ! away ) { return; }
+			mem.set( 'stubli-gs-away', '' );
+			if ( away !== gs.getAttribute( 'data-at' ) ) { return; }
+			if ( resumed ) { resumed.hidden = false; }
+			// Back from WordPress.com: "I'm back, my site is ready" is the button to tap now.
+			var go = 'host' === away && gs.querySelector( '[data-gs-host-go]' );
+			if ( go ) { go.classList.add( 'is-back' ); }
+		};
+		gs.querySelectorAll( '[data-gs-leaves]' ).forEach( function ( a ) { a.addEventListener( 'click', leave ); } );
+		window.addEventListener( 'pageshow', welcomeBack );
+		document.addEventListener( 'visibilitychange', function () { if ( 'visible' === document.visibilityState ) { welcomeBack(); } } );
 		// The browser jumps to #gs-… on load, past the checklist and any invite or welcome-back note: start at the top instead.
 		window.addEventListener( 'load', function () { if ( /^#gs-/.test( location.hash ) ) { window.scrollTo( 0, 0 ); setTimeout( function () { window.scrollTo( 0, 0 ); }, 60 ); } } );
 		var invForm = gs.querySelector( '[data-gs-invite-form]' );
@@ -206,85 +226,54 @@
 		var savedSite = siteOf( mem.get( 'stubli-gs-site' ) );
 		if ( savedSite ) { gs.querySelectorAll( '[data-gs-site] input[name="addr"]' ).forEach( function ( i ) { if ( ! i.value ) { i.value = savedSite.host; } } ); }
 
-		/* Stubli Setup (theme 0.2.144, Celestine 18 Dec): the questions first, kept on this device only; then the
-		   person's own site is connected once with WordPress's Approve screen (application passwords, WordPress 5.6+)
-		   and this page adds Stubli from WordPress.org, switches it on, saves the answers and deletes its key.
+		// name.wordpress.com sends visitors on to the site's real address once it can take plugins, and a browser may
+		// not follow that from here. WordPress.com's public list knows the real address, so ask it first.
+		// A site that never answers must not leave the page waiting: give up after ms.
+		var fetchIn = function ( url, ms ) {
+			var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout( function () { ctl.abort(); }, ms );
+			return fetch( url, { credentials: 'omit', signal: ctl ? ctl.signal : undefined } ).then( function ( r ) { return r.json().then( function ( j ) { clearTimeout( t ); if ( ! r.ok ) { throw new Error( r.status ); } return j; } ); } );
+		};
+		// People see the address they typed, also when the site really lives at another one.
+		var shownHost = function ( s ) { try { var m = JSON.parse( mem.get( 'stubli-gs-shown' ) || 'null' ); if ( m && m.base === s.base && m.host ) { return m.host; } } catch ( e ) {} return s.host; };
+		// WordPress.com: by its address, or because we sent them there to make it.
+		var atWpcom = function ( s ) { return /\.(wordpress|wpcomstaging)\.com$/i.test( s.host ) || !! mem.get( 'stubli-gs-wpcom' ); };
+		var realSite = function ( s ) {
+			if ( ! /\.wordpress\.com$/i.test( s.host ) ) { return Promise.resolve( s ); }
+			return fetchIn( 'https://public-api.wordpress.com/rest/v1.1/sites/' + encodeURIComponent( s.host ) + '?fields=URL', 5000 ).then( function ( j ) {
+				var t = /^https:\/\//.test( ( j && j.URL ) || '' ) ? siteOf( j.URL ) : null;
+				if ( t && t.base !== s.base ) { mem.set( 'stubli-gs-shown', JSON.stringify( { base: t.base, host: s.host } ) ); }
+				return t || s;
+			} ).catch( function () { return s; } );
+		};
+
+		/* Stubli Setup (theme 0.2.144; home first since 0.2.159, Celestine 29 Dec): the person's own site is connected
+		   once with WordPress's Approve screen (application passwords, WordPress 5.6+) and this page adds Stubli from
+		   WordPress.org, switches it on and deletes its key. The app then asks name, likes and colour. Someone who
+		   answered those here before 0.2.159 still has them on this device (stubli-gs-me): they are saved too.
 		   The key lives in this page's memory only, never in storage, and stubli.app's server never uses it. */
 		var me = { name: '', likes: [], colour: 'moss', photo: '' };
 		try { var m0 = JSON.parse( mem.get( 'stubli-gs-me' ) || 'null' ); if ( m0 && 'object' === typeof m0 ) { me.name = String( m0.name || '' ).slice( 0, 60 ); me.likes = Array.isArray( m0.likes ) ? m0.likes.slice( 0, 8 ) : []; me.colour = String( m0.colour || 'moss' ); me.photo = /^data:image\/jpeg;base64,/.test( m0.photo || '' ) ? m0.photo : ''; } } catch ( e ) {}
-		var keepMe = function () {
-			try { localStorage.setItem( 'stubli-gs-me', JSON.stringify( me ) ); } catch ( e ) {
-				// A full storage: keep everything but the photo.
-				try { localStorage.setItem( 'stubli-gs-me', JSON.stringify( { name: me.name, likes: me.likes, colour: me.colour, photo: '' } ) ); } catch ( x ) {}
-			}
-		};
-		var initials = function ( n ) { return String( n || '' ).trim().split( /\s+/ ).slice( 0, 2 ).map( function ( w ) { return w.charAt( 0 ).toUpperCase(); } ).join( '' ) || '☺'; };
-		var paintMe = function () {
-			gs.querySelectorAll( '[data-gs-av]' ).forEach( function ( a ) {
-				a.textContent = '';
-				if ( me.photo ) { var im = document.createElement( 'img' ); im.src = me.photo; im.alt = ''; a.appendChild( im ); } else { a.textContent = initials( me.name ); }
-			} );
-			var pick = gs.querySelector( '[data-gs-colours] input[value="' + me.colour + '"]' ) || gs.querySelector( '[data-gs-colours] input' );
-			if ( pick ) { pick.checked = true; }
-			var pv = gs.querySelector( '[data-gs-preview]' );
-			if ( pv && pick ) { pv.style.setProperty( '--gs-accent', pick.getAttribute( 'data-hex' ) ); pv.style.setProperty( '--gs-accent-ink', pick.getAttribute( 'data-ink' ) ); }
-			var nm = gs.querySelector( '[data-gs-me-name]' ); if ( nm ) { nm.textContent = me.name || ( T.yourName || 'Your name' ); }
-			var tb = gs.querySelector( '[data-gs-me-tabs]' );
-			if ( tb ) { tb.textContent = ''; ( me.likes.length ? me.likes.slice( 0, 4 ) : [ T.allTab || 'All' ] ).forEach( function ( l, i ) { var t = document.createElement( 'span' ); t.textContent = l; if ( ! i ) { t.className = 'is-on'; } tb.appendChild( t ); } ); }
-			gs.querySelectorAll( '[data-like]' ).forEach( function ( c ) { c.setAttribute( 'aria-pressed', me.likes.indexOf( c.getAttribute( 'data-like' ) ) > -1 ? 'true' : 'false' ); } );
-		};
-		var meForm = gs.querySelector( '[data-gs-me]' );
-		if ( meForm ) {
-			if ( me.name ) { meForm.name.value = me.name; }
-			meForm.name.addEventListener( 'input', function () { me.name = meForm.name.value.trim().slice( 0, 60 ); keepMe(); paintMe(); } );
-			// The photo is made small here (a square JPEG, 512 pixels at most), like the app's own setup does.
-			var file = gs.querySelector( '#st-gs-photo' );
-			if ( file ) {
-				file.addEventListener( 'change', function () {
-					var f = file.files && file.files[ 0 ];
-					if ( ! f || ! /^image\//.test( f.type ) ) { return; }
-					var url = URL.createObjectURL( f ), img = new Image();
-					img.onload = function () {
-						var side = Math.min( img.naturalWidth, img.naturalHeight ), out = Math.min( 512, side ), c = document.createElement( 'canvas' );
-						c.width = c.height = out;
-						c.getContext( '2d' ).drawImage( img, ( img.naturalWidth - side ) / 2, ( img.naturalHeight - side ) / 2, side, side, 0, 0, out, out );
-						me.photo = c.toDataURL( 'image/jpeg', 0.85 ); URL.revokeObjectURL( url ); keepMe(); paintMe();
-					};
-					img.src = url;
-				} );
-			}
-			meForm.addEventListener( 'submit', function ( e ) {
-				e.preventDefault();
-				var err = meForm.querySelector( '.st-error' );
-				me.name = meForm.name.value.trim().slice( 0, 60 );
-				if ( ! me.name ) { err.textContent = T.needName || 'Add the name people should see.'; err.hidden = false; meForm.name.focus(); return; }
-				err.hidden = true; keepMe(); location.hash = '#gs-likes';
-			} );
-		}
-		gs.querySelectorAll( '[data-like]' ).forEach( function ( c ) {
-			c.addEventListener( 'click', function () {
-				var l = c.getAttribute( 'data-like' ), i = me.likes.indexOf( l ), max = gs.querySelector( '[data-gs-likes-max]' );
-				if ( i > -1 ) { me.likes.splice( i, 1 ); } else if ( me.likes.length < 8 ) { me.likes.push( l ); }
-				if ( max ) { max.hidden = me.likes.length < 8; }
-				keepMe(); paintMe();
-			} );
-		} );
-		gs.querySelectorAll( '[data-gs-colours] input' ).forEach( function ( r ) { r.addEventListener( 'change', function () { me.colour = r.value; keepMe(); paintMe(); } ); } );
-		paintMe();
+		gs.querySelectorAll( '[data-gs-if-me]' ).forEach( function ( el ) { el.hidden = ! me.name; } );
+		// What the ready screen says next: "new" (the app asks everything), "rest" (it has the answers above), "kept" (set up before).
+		var paintNext = function ( end ) { gs.querySelectorAll( '[data-gs-ready-next]' ).forEach( function ( el ) { el.hidden = el.getAttribute( 'data-gs-ready-next' ) !== end; } ); };
+		paintNext( mem.get( 'stubli-gs-end' ) || 'new' );
 
 		var conn = gs.querySelector( '[data-gs-conn]' ), connFound = gs.querySelector( '[data-gs-conn-found]' ), connWait = gs.querySelector( '[data-gs-conn-wait]' );
 		var cs = null; // { host, base, rest, auth }
 		var connState = function ( st ) {
 			connFound.hidden = ! st; conn.hidden = !! st;
 			connFound.querySelectorAll( '[data-gs-conn-state]' ).forEach( function ( d ) { d.hidden = d.getAttribute( 'data-gs-conn-state' ) !== st; } );
-			if ( cs ) { connFound.querySelector( '[data-gs-conn-host]' ).textContent = cs.host; }
+			if ( cs ) { connFound.querySelector( '[data-gs-conn-host]' ).textContent = shownHost( cs ); }
 		};
 		// The REST address: /wp-json/ on most sites, ?rest_route=/ where pretty addresses are off.
 		var restUrl = function ( root, path ) { return root.indexOf( '?' ) > -1 ? root + path.replace( '?', '&' ) : root + path; };
-		var getJson = function ( url ) { return fetch( url, { credentials: 'omit' } ).then( function ( r ) { if ( ! r.ok ) { throw new Error( r.status ); } return r.json(); } ); };
-		var look = function ( s ) {
-			cs = { host: s.host, base: s.base };
+		var getJson = function ( url ) { return fetchIn( url, 12000 ); };
+		var look = function ( typed ) {
 			conn.hidden = true; connFound.hidden = true; if ( connWait ) { connWait.hidden = false; }
+			return realSite( typed ).then( lookAt );
+		};
+		var lookAt = function ( s ) {
+			cs = { host: s.host, base: s.base };
 			var tries = [ s.base + '/wp-json/', s.base + '/?rest_route=/' ];
 			var next = function ( i ) {
 				if ( i >= tries.length ) { return Promise.reject( new Error( 'none' ) ); }
@@ -297,7 +286,7 @@
 				cs.auth = ap && ap.endpoints && ap.endpoints.authorization;
 				mem.set( 'stubli-gs-site', s.base );
 				connState( cs.auth && /^https?:\/\//.test( cs.auth ) ? 'approve' : 'manual' );
-			}, function () { connState( 'none' ); } ).then( function () { if ( connWait ) { connWait.hidden = true; } } );
+			}, function () { connState( atWpcom( s ) ? 'soon' : 'none' ); } ).then( function () { if ( connWait ) { connWait.hidden = true; } } );
 		};
 		var approveHref = function () {
 			var back = location.origin + location.pathname;
@@ -312,10 +301,12 @@
 				err.hidden = true; look( s );
 			} );
 			connFound.querySelector( '[data-gs-conn-change]' ).addEventListener( 'click', function () { cs = null; connState( null ); conn.addr.focus(); } );
+			connFound.querySelector( '[data-gs-conn-again]' ).addEventListener( 'click', function () { look( siteOf( conn.addr.value ) || cs ); } );
 			// The address goes into the approve link only when tapped, so a changed address is never sent to the old one.
 			connFound.querySelectorAll( '[data-gs-approve]' ).forEach( function ( a ) { a.addEventListener( 'click', function ( e ) { if ( ! cs || ! cs.auth ) { return; } e.preventDefault();
 				// Remember, for this tab only, which site we sent to its Approve screen: the way back is accepted only from it.
 				try { sessionStorage.setItem( 'stubli-gs-pending', JSON.stringify( { base: cs.base, host: cs.host, at: Date.now() } ) ); } catch ( x ) {}
+				leave();
 				location.href = approveHref(); } ); } );
 		}
 
@@ -336,7 +327,7 @@
 				// The site we looked at ourselves, not the address in the link.
 				key = { user: q.get( 'user_login' ), pass: q.get( 'password' ), site: siteOf( pend.base ) };
 			}
-			if ( back ) { history.replaceState( null, '', location.pathname + ( key && key.site ? '#gs-doing' : '#gs-connect' ) ); }
+			if ( back ) { mem.set( 'stubli-gs-away', '' ); history.replaceState( null, '', location.pathname + ( key && key.site ? '#gs-doing' : '#gs-connect' ) ); }
 		} catch ( e ) {}
 
 
@@ -413,12 +404,14 @@
 			} ).then( function ( gone ) {
 				tick( 'key', gone ? 'is-done' : 'is-bad' );
 				gs.querySelector( '[data-gs-key-left]' ).hidden = !! gone;
-				var kept = keptOld;
+				var kept = keptOld, end = kept ? 'kept' : ( me.name ? 'rest' : 'new' );
 				key = null;
+				mem.set( 'stubli-gs-end', end ); paintNext( end );
 				// The answers did their job: nothing of them stays on this device but the address.
 				try { localStorage.removeItem( 'stubli-gs-me' ); } catch ( e ) {}
 				mem.set( 'stubli-gs-site', base ); mem.set( 'stubli-gs-step', 'ready' );
-				gs.querySelector( '[data-gs-ready-host]' ).textContent = base.replace( /^https?:\/\//, '' );
+				gs.querySelector( '[data-gs-ready-host]' ).textContent = shownHost( { base: base, host: base.replace( /^https?:\/\//, '' ) } );
+				gs.querySelector( '[data-gs-ready-soon]' ).hidden = kept || ! atWpcom( siteOf( base ) );
 				gs.querySelector( '[data-gs-ready-kept]' ).hidden = ! kept;
 				gs.querySelector( '[data-gs-app]' ).href = base + '/app/' + ( invite && ! kept ? '?stubli_invite=' + encodeURIComponent( invite.url ) : '' ) + '#' + ( kept ? 'home' : 'setup' );
 				gs.removeAttribute( 'data-gs-running' );
@@ -426,13 +419,13 @@
 			} ).catch( function ( e ) { fail( e.message ); } );
 		};
 		if ( key && key.site ) { run(); }
-		else if ( 'declined' === back && conn ) { var sv = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv ) { cs = sv; conn.addr.value = sv.host; look( sv ).then( function () { if ( cs && cs.auth ) { connState( 'declined' ); } } ); } }
-		else if ( conn ) { var sv2 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv2 ) { conn.addr.value = sv2.host; } }
+		else if ( 'declined' === back && conn ) { var sv = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv ) { cs = sv; conn.addr.value = shownHost( sv ); look( sv ).then( function () { if ( cs && cs.auth ) { connState( 'declined' ); } } ); } }
+		else if ( conn ) { var sv2 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv2 ) { conn.addr.value = shownHost( sv2 ); } }
 		// Back from the Approve screen: show Making your Stubli (or Connect) now; the page first showed where it was.
 		if ( back ) { show( false ); }
 		// Ready, coming back later: the address is all we know.
 		var rh = gs.querySelector( '[data-gs-ready-host]' );
-		if ( rh && ! rh.textContent ) { var sv3 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv3 ) { rh.textContent = sv3.host; gs.querySelector( '[data-gs-app]' ).href = sv3.base + '/app/'; } }
+		if ( rh && ! rh.textContent ) { var sv3 = siteOf( mem.get( 'stubli-gs-site' ) ); if ( sv3 ) { rh.textContent = shownHost( sv3 ); gs.querySelector( '[data-gs-ready-soon]' ).hidden = 'kept' === mem.get( 'stubli-gs-end' ) || ! atWpcom( sv3 ); gs.querySelector( '[data-gs-app]' ).href = sv3.base + '/app/'; } }
 		if ( wp ) {
 			var find = wp.querySelector( '[data-gs-find]' ), found = wp.querySelector( '[data-gs-found]' ), site = null, checking = false;
 			var setState = function ( on ) {
@@ -443,14 +436,14 @@
 			var check = function () {
 				if ( ! site || checking ) { return; }
 				checking = true;
-				fetch( site.base + '/wp-json/', { credentials: 'omit' } ).then( function ( r ) { return r.json(); } ).then( function ( j ) {
+				realSite( site ).then( function ( s ) { return fetch( s.base + '/wp-json/', { credentials: 'omit' } ); } ).then( function ( r ) { return r.json(); } ).then( function ( j ) {
 					setState( !! ( j && j.namespaces && j.namespaces.indexOf( 'stubli/v1' ) > -1 ) );
 				} ).catch( function () {} ).then( function () { checking = false; } );
 			};
 			var paintSite = function () {
 				find.hidden = !! site; found.hidden = ! site;
 				if ( ! site ) { return; }
-				found.querySelector( '[data-gs-host]' ).textContent = site.host;
+				found.querySelector( '[data-gs-host]' ).textContent = shownHost( site );
 				// Their own address, not wordpress.com: that would open the WordPress or Jetpack app on a phone that has it.
 				found.querySelector( '[data-gs-add]' ).href = site.base + '/wp-admin/plugin-install.php?tab=plugin-information&plugin=stubli';
 				// Your answers ride along (name, likes, colour; not the photo), for the app to fill in.
@@ -475,6 +468,12 @@
 			document.addEventListener( 'visibilitychange', function () { if ( 'visible' === document.visibilityState ) { check(); } } );
 			window.addEventListener( 'pageshow', check );
 			if ( savedSite ) { site = savedSite; find.addr.value = savedSite.host; paintSite(); }
+			// From Connect: the address typed there comes along, so it is never asked twice.
+			window.addEventListener( 'hashchange', function () {
+				if ( '#gs-install' !== location.hash || ! cs || ( site && site.base === cs.base ) ) { return; }
+				find.addr.value = shownHost( cs );
+				if ( cs.rest ) { site = { host: cs.host, base: cs.base }; paintSite(); }
+			} );
 		}
 	}
 
