@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.88.0
+Stable tag: 0.89.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,12 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.89.0 =
+* New card for your profile: "I can help with…". List up to five things you can help people with, one on each line, in Edit profile, Cards about you. It's the last card in the deck and doesn't use up one of your three.
+* App: on a friend's card, Ask for help writes them a letter that quotes it. It shows when they follow you back.
+* Skills have moved from the Library to this card. The ones everyone could see moved by themselves; friends-only ones wait in Edit profile until you add them. "Find something nearby" still finds skills, also from people without a Library.
+* App: Back from a friend's profile no longer jumps into the letter you just left.
+
 = 0.88.0 =
 * App: a new site at WordPress.com stays hidden behind its "Coming soon" page until you launch it. While it is, a card on Home says so and takes you to the button; it goes by itself once your site is launched.
 * Launching your site at WordPress.com no longer undoes "Keep out of search engines", if you chose it in Stubli.
@@ -160,11 +166,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 * Setup on a blog that already has posts or pages now says what changes (your home page, the comment form) and what stays (your posts, their addresses, your comments).
 * Posts without a photo, such as those from before Stubli, are listed in your Journal, with their own title.
 * With Stubli's look switched off, your blog's own comment form works again.
-
-= 0.81.1 =
-* A post with a password stays private with Stubli's look on: only its title and the password box show until the password is given, and it's left out of your page, your journal, your feed's photos and what friends' apps see. Please update if you have such posts.
-* Setup no longer hides an existing blog from search engines. A site with its own posts or pages keeps the setting it has; a new Stubli still starts hidden.
-* App: comments under a friend's post now show for sites with readable addresses, which is most of them.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

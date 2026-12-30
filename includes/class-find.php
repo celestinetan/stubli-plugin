@@ -107,6 +107,8 @@ class Find {
 				'follow' => (int) $f['id'],
 				'name'   => (string) ( $f['name'] ?? '' ),
 				'via'    => array(),
+				// They follow you back, as far as this site knows: enough to offer Ask for help (0.89.0).
+				'back'   => in_array( $self, (array) json_decode( (string) ( $f['their_follows'] ?? '' ), true ), true ),
 			);
 		}
 		$extra = 0;
@@ -192,9 +194,46 @@ class Find {
 			$r     = $responses[ $o ] ?? null;
 			$data  = ( $r instanceof \WpOrg\Requests\Response && 200 === (int) $r->status_code ) ? json_decode( $r->body, true ) : null;
 			$shelf = ( is_array( $data ) && ! empty( $data['on'] ) ) ? Library::clean_shelf( $data, (string) ( $sources[ $o ]['name'] ?? '' ) ) : null;
+			// Skills are on their profile's card since 0.89.0; they're found with or without a Library.
+			$skills = is_array( $data ) ? Skills::clean( $data['skills'] ?? null ) : array();
+			if ( $skills ) {
+				$shelf           = $shelf ? $shelf : array(
+					'name'  => mb_substr( sanitize_text_field( (string) ( $data['name'] ?? '' ) ), 0, 80 ),
+					'area'  => '',
+					'items' => array(),
+				);
+				$shelf['skills'] = $skills;
+			}
 			$known = $r instanceof \WpOrg\Requests\Response && in_array( (int) $r->status_code, array( 200, 404 ), true );
 			set_transient( $t['cache'], $shelf ? $shelf : 0, $known ? self::TTL : self::TTL_MISS );
 			$out[ $o ] = $shelf;
+		}
+		return $out;
+	}
+
+	/**
+	 * The skills on someone's card, in the shape of shelf items, so they match and sort like the rest.
+	 *
+	 * @param string[] $skills Cleaned skills.
+	 * @return array[]
+	 */
+	private static function skill_items( array $skills ) {
+		$out = array();
+		foreach ( array_values( $skills ) as $k => $s ) {
+			$out[] = array(
+				'id'      => -1 - $k,
+				'title'   => $s,
+				'author'  => '',
+				'year'    => '',
+				'note'    => '',
+				'cover'   => '',
+				'onLoan'  => false,
+				'kind'    => 'skill',
+				'friends' => false,
+				'reading' => '',
+				'just'    => false,
+				'card'    => true,
+			);
 		}
 		return $out;
 	}
@@ -226,12 +265,13 @@ class Find {
 			if ( ! $shelf ) {
 				continue;
 			}
-			foreach ( $shelf['items'] as $item ) {
+			$skills = (array) ( $shelf['skills'] ?? array() );
+			foreach ( array_merge( $shelf['items'], self::skill_items( $skills ) ) as $item ) {
 				// Something kept only under Now reading is never to borrow.
 				if ( $item['just'] || ! self::matches( $item, $words, $kind, $shelf['area'] ) ) {
 					continue;
 				}
-				$found[] = array(
+				$row = array(
 					'site'   => $src['site'],
 					'follow' => $src['follow'],
 					'name'   => '' !== $src['name'] ? $src['name'] : $shelf['name'],
@@ -239,6 +279,11 @@ class Find {
 					'via'    => $src['via'],
 					'item'   => $item,
 				);
+				if ( ! empty( $item['card'] ) ) {
+					$row['skills']  = $skills;
+					$row['can_ask'] = $src['follow'] && ! empty( $src['back'] );
+				}
+				$found[] = $row;
 			}
 		}
 		usort(

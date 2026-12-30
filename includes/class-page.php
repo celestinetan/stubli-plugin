@@ -591,6 +591,10 @@ class Page {
 			'why'     => is_array( $page ) ? '' : ( 'old' === $page ? 'old' : 'unreachable' ),
 			'library' => false,
 		);
+		// Ask for help shows only when they follow you back (0.89.0).
+		if ( ! empty( $out['profile']['skills'] ) ) {
+			$out['profile']['can_ask'] = Follows::follows_us( $f );
+		}
 		if ( is_array( $out['page'] ) ) {
 			$out['library'] = $out['page']['library'];
 			// The Latest card (0.69.0): null from a Stubli older than 0.69.0, which doesn't send it.
@@ -638,6 +642,8 @@ class Page {
 				'text' => mb_substr( sanitize_text_field( (string) ( $link['text'] ?? '' ) ), 0, 80 ),
 			) : null,
 			'prompts'  => $prompts,
+			// What they can help with (0.89.0); empty from an older Stubli.
+			'skills'   => Skills::clean( $p['skills'] ?? null ),
 			'on_break' => ! empty( $p['on_break'] ),
 			'moved_to' => esc_url_raw( (string) ( $p['moved_to'] ?? '' ), array( 'http', 'https' ) ),
 			'guestbook' => '' !== $gb && Follows::origin( $gb ) === $origin ? $gb : '',

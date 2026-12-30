@@ -357,6 +357,9 @@ class Move {
 		if ( isset( $p['prompts'] ) && is_array( $p['prompts'] ) ) {
 			Prompts::save( $p['prompts'] );
 		}
+		if ( ! empty( $p['skills'] ) && is_array( $p['skills'] ) ) {
+			Skills::save( Skills::clean( $p['skills'] ) );
+		}
 		if ( isset( $p['favourites']['items'] ) && is_array( $p['favourites']['items'] ) ) {
 			$fav = Links::save( $p['favourites']['items'], is_array( $p['favourites']['groups'] ?? null ) ? $p['favourites']['groups'] : array() );
 			if ( is_wp_error( $fav ) ) {

@@ -845,9 +845,10 @@
 		if ( h === 'library/order' ) { return viewLibraryOrder(); }
 		if ( h === 'library/add' ) { return viewLibraryKinds(); }
 		if ( h === 'library/add/book' ) { return viewLibraryAdd(); }
-		if ( /^library\/new\/(game|tool|electronics|other|skill)$/.test( h ) ) { return viewLibraryBookForm( 0, h.split( '/' )[ 2 ] ); }
+		if ( /^library\/new\/(game|tool|electronics|other)$/.test( h ) ) { return viewLibraryBookForm( 0, h.split( '/' )[ 2 ] ); }
 		if ( /^library\/of\/\d+$/.test( h ) ) { return viewLibraryOf( +h.split( '/' )[ 2 ] ); }
 		if ( /^library\/of\/\d+\/ask\/\d+$/.test( h ) ) { return viewLibraryAsk( +h.split( '/' )[ 2 ], +h.split( '/' )[ 4 ] ); }
+		if ( h === 'library/new/skill' ) { goReplace( '#about' ); return; } // Skills are a card on your profile since 0.89.0.
 		if ( h === 'library/scan' ) { return viewLibraryScan(); }
 		if ( h === 'library/new' ) { return viewLibraryBookForm( 0, 'book' ); }
 		if ( /^library\/\d+$/.test( h ) ) { return viewLibraryBook( +h.split( '/' )[ 1 ] ); }
@@ -861,7 +862,7 @@
 		if ( /^note\/\d+$/.test( h ) ) { goReplace( '#letters' ); return; }
 		if ( h === 'letters' ) { return viewLetters(); }
 		if ( h === 'letters/new' ) { return viewNewLetter(); }
-		if ( /^letters\/.+\/write$/.test( h ) ) { return viewWrite( decodeURIComponent( h.slice( 8, -6 ) ) ); }
+		var lw = /^letters\/(.+)\/write(?:\/(\d|s))?$/.exec( h ); if ( lw ) { return viewWrite( decodeURIComponent( lw[ 1 ] ), lw[ 2 ] || '' ); }
 		if ( /^letters\//.test( h ) ) { return viewThread( decodeURIComponent( h.slice( 8 ) ) ); }
 		if ( h === 'feedback' ) { return viewFeedback(); }
 		if ( h === 'import' ) { if ( imp && ( imp.state === 'done' || imp.state === 'empty' ) ) { imp = null; } return viewImport(); }
@@ -887,7 +888,8 @@
 		// A friend's page goes Back to the screen it was opened from; opened again from elsewhere, it is fetched afresh.
 		// Back from a screen their page opened (their Library, a letter) keeps the tab you were on and what was fetched.
 		var back = /^friend\/(\d+)$/.exec( now );
-		if ( /^friend\/\d+$/.test( was ) && /^(library\/of\/\d+|letters\/[^/]+)$/.test( now ) ) { fr.leftTo = now; }
+		if ( /^friend\/\d+$/.test( was ) && /^(library\/of\/\d+|letters\/[^/]+(?:\/write(?:\/(?:\d|s))?)?)$/.test( now ) ) { fr.leftTo = now; }
+		else if ( fr.leftTo && was === fr.leftTo && now === was + '/write' ) { fr.leftTo = now; } // An empty conversation opens as a new letter (0.89.0).
 		else if ( back && fr.leftTo && was === fr.leftTo && +back[ 1 ] === fr.id && fr.d ) { fr.leftTo = ''; }
 		else if ( /^friend\//.test( now ) && ! /^friend\//.test( was ) ) { fr.from = '#' + ( was || 'home' ); fr.fresh = true; fr.tab = ''; fr.leftTo = ''; }
 		else if ( ! /^friend\//.test( now ) && now !== fr.leftTo ) { fr.leftTo = ''; }
@@ -1181,15 +1183,19 @@
 		return send( 'GET', 'profile', null ).then( function ( p ) { me.p = p || {}; me.loading = false; }, function () { me.loading = false; me.p = me.p || {}; } );
 	}
 	function deckOf( p ) {
-		return [ { bio: true } ].concat( ( p && p.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ) );
+		return [ { bio: true } ].concat( ( p && p.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ), skillsCard( p && p.skills ) );
 	}
+	// "I can help with…" (0.89.0): a card of its own after the prompts, pale with a ruled list, so it reads as a list to
+	// use and not as one more answer.
+	function skillsCard( s ) { return s && s.length ? [ { sk: s } ] : []; }
+	function skillsHtml( s ) { return '<p class="a-pcard-q">' + __( 'I can help with…', 'stubli' ) + '</p><ul class="a-skills' + ( s.length > 3 ? ' is-many' : '' ) + '">' + s.map( function ( x ) { return '<li>' + esc( x ) + '</li>'; } ).join( '' ) + '</ul>'; }
 	function stackHtml( deck, i, bioHtml, opts ) {
 		var n = deck.length;
 		i = ( ( i % n ) + n ) % n;
 		var cards = deck.map( function ( c, k ) {
 			var pos = ( k - i + n ) % n, front = pos === 0;
-			var inner = c.bio ? bioHtml : '<p class="a-pcard-q">' + esc( c.q ) + '</p><p class="a-pcard-a' + ( String( c.a ).length <= 28 ? ' is-short' : String( c.a ).length <= 80 ? ' is-mid' : '' ) + '">' + esc( c.a ) + '</p>' + ( opts && opts.reply ? opts.reply( k - 1 ) : '' );
-			return '<div class="a-pcard' + ( c.bio ? ' a-pcard-bio' : ' t-' + ( ( k - 1 ) % 4 ) ) + '" data-pos="' + ( pos > 2 ? 'hide' : pos ) + '"' + ( front ? '' : ' aria-hidden="true" inert' ) + '>' + inner + '</div>';
+			var inner = c.bio ? bioHtml : c.sk ? skillsHtml( c.sk ) + ( opts && opts.help ? opts.help() : '' ) : '<p class="a-pcard-q">' + esc( c.q ) + '</p><p class="a-pcard-a' + ( String( c.a ).length <= 28 ? ' is-short' : String( c.a ).length <= 80 ? ' is-mid' : '' ) + '">' + esc( c.a ) + '</p>' + ( opts && opts.reply ? opts.reply( k - 1 ) : '' );
+			return '<div class="a-pcard' + ( c.bio ? ' a-pcard-bio' : c.sk ? ' a-pcard-skills' : ' t-' + ( ( k - 1 ) % 4 ) ) + '" data-pos="' + ( pos > 2 ? 'hide' : pos ) + '"' + ( front ? '' : ' aria-hidden="true" inert' ) + '>' + inner + '</div>';
 		} ).join( '' );
 		var nav = n > 1 ? '<div class="a-stack-nav"><button type="button" class="a-stack-btn" data-stack-prev aria-label="' + esc( __( 'Previous card', 'stubli' ) ) + '">' + icon( 'back', 18 ) + '</button><span class="a-stack-dots" aria-hidden="true">' + deck.map( function ( _, k ) { return '<span' + ( k === i ? ' class="is-on"' : '' ) + '></span>'; } ).join( '' ) + '</span><button type="button" class="a-stack-btn" data-stack-next aria-label="' + esc( __( 'Next card', 'stubli' ) ) + '">' + icon( 'chev', 18 ) + '</button><span class="sr" aria-live="polite" data-stack-status></span></div>' : '';
 		return '<div class="a-stack' + ( n > 1 ? ' is-deck' : '' ) + '" data-stack>' + cards + '</div>' + nav;
@@ -1953,7 +1959,7 @@
 	/* ── Edit profile: your line and your prompt cards ── */
 	var ab = null, abPre = null;
 	// Edit page's answers, asked together; also a moment after You opens (0.78.0), so Edit page draws at once.
-	function abFetch() { return Promise.all( [ send( 'GET', 'prompts', null ), me.p ? Promise.resolve( me.p ) : send( 'GET', 'profile', null ), send( 'GET', 'setup', null ) ] ); }
+	function abFetch() { return Promise.all( [ send( 'GET', 'prompts', null ), me.p ? Promise.resolve( me.p ) : send( 'GET', 'profile', null ), send( 'GET', 'setup', null ), send( 'GET', 'skills', null ) ] ); }
 	function abWarm() {
 		if ( ab || abPre || document.hidden || ! /^#you/.test( location.hash ) ) { return; }
 		abPre = abFetch(); abPre.catch( function () { abPre = null; } );
@@ -1965,6 +1971,7 @@
 			var pre = abPre; abPre = null;
 			( pre || abFetch() ).then( function ( r ) {
 				ab.cards = ( r[ 0 ].prompts || [] ).slice(); ab.choices = r[ 0 ].choices || []; ab.max = r[ 0 ].max || 3; ab.maxA = r[ 0 ].max_answer || 150;
+				ab.skD = r[ 3 ] || {}; ab.sk = ( ab.skD.skills || [] ).join( '\n' ) || null; // null: no card.
 				me.p = me.p || r[ 1 ]; ab.bio = String( r[ 1 ].bio || '' ); ab.d = r[ 2 ]; ab.link = String( r[ 2 ].link || '' ); ab.linkLabel = String( r[ 2 ].linkLabel || '' ); ab.name = String( r[ 2 ].name || '' ); ab.pronouns = String( r[ 2 ].pronouns || '' ); ab.loaded = true;
 				if ( location.hash === '#about' ) { renderAbout(); }
 			}, function ( e ) { ab = null; root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' ) + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#you">' + __( 'Back', 'stubli' ) + '</a></div></main>' ); } );
@@ -1974,10 +1981,15 @@
 	}
 	function renderAbout() {
 		var used = ab.cards.map( function ( c ) { return c.q; } );
+		var room = ab.cards.length < ab.max, skLines = function () { return String( ab.sk || '' ).split( '\n' ).map( function ( x ) { return x.trim(); } ).filter( Boolean ); };
+		// Skills that were in your Library and aren't on the card: the card is public, so you choose (0.89.0).
+		var skKept = ( ab.skD.kept || [] ).filter( function ( x ) { return skLines().indexOf( x ) < 0; } );
 		var picker = function ( slot ) {
-			return '<div class="a-picker" role="group" aria-label="' + esc( __( 'Choose a prompt', 'stubli' ) ) + '">' + ab.choices.filter( function ( q ) { return used.indexOf( q ) < 0; } ).map( function ( q ) { return '<button type="button" class="a-chip" data-pick-q="' + esc( q ) + '" data-slot="' + slot + '">' + esc( q ) + '</button>'; } ).join( '' ) +
+			var help = slot === 'new' && ab.sk === null ? '<button type="button" class="a-chip" data-pick-skills>' + __( 'I can help with…', 'stubli' ) + '</button>' : '', stop = '<button type="button" class="a-text-btn" data-pick-cancel>' + __( 'Cancel', 'stubli' ) + '</button>';
+			if ( slot === 'new' && ! room ) { return '<div class="a-picker">' + help + '</div>' + stop; }
+			return '<div class="a-picker" role="group" aria-label="' + esc( __( 'Choose a prompt', 'stubli' ) ) + '">' + help + ab.choices.filter( function ( q ) { return used.indexOf( q ) < 0; } ).map( function ( q ) { return '<button type="button" class="a-chip" data-pick-q="' + esc( q ) + '" data-slot="' + slot + '">' + esc( q ) + '</button>'; } ).join( '' ) +
 				( '</div><div class="a-inline"><label class="sr" for="a-own-q">' + __( 'Your own prompt', 'stubli' ) + '</label><input id="a-own-q" class="a-field" maxlength="80" placeholder="' + esc( __( 'Or write your own…', 'stubli' ) ) + '" value="' ) + esc( ab.own ) + '"><button type="button" class="a-btn quiet" data-own-q data-slot="' + slot + ( '">' + __( 'Use', 'stubli' ) + '</button></div>' ) +
-				( '<button type="button" class="a-text-btn" data-pick-cancel>' + __( 'Cancel', 'stubli' ) + '</button>' );
+				stop;
 		};
 		root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><button type="button" class="a-btn" data-ab-save' ) + ( ab.busy ? ' disabled' : '' ) + '>' + ( ab.busy ? __( 'Saving…', 'stubli' ) : __( 'Save', 'stubli' ) ) + '</button></header>' +
 			'<main class="a-compose" id="main">' + ( ab.error ? '<div class="a-notice" role="alert"><p>' + esc( ab.error ) + '</p></div>' : '' ) +
@@ -2001,7 +2013,10 @@
 					'<div class="a-row"><label class="a-label" style="margin:0" for="a-pa-' + k + '">' + esc( c.q ) + '</label><span><button type="button" class="a-text-btn" data-change="' + k + ( '">' + __( 'Change', 'stubli' ) + '</button><button type="button" class="a-text-btn" data-remove="' ) + k + '" aria-label="' + esc( _f( __( 'Remove %s', 'stubli' ), c.q ) ) + ( '">' + __( 'Remove', 'stubli' ) + '</button></span></div>' ) +
 					'<textarea id="a-pa-' + k + '" class="a-field a-grow a-pedit-a" rows="2" maxlength="' + ab.maxA + '" data-answer="' + k + '">' + esc( c.a ) + '</textarea><p class="a-count" data-answer-n="' + k + '">' + c.a.length + ' / ' + ab.maxA + '</p>' ) + '</div>';
 			} ).join( '' ) +
-			( ab.cards.length < ab.max ? ( ab.picking === 'new' ? '<div class="a-card a-pedit">' + picker( 'new' ) + '</div>' : '<button type="button" class="a-btn quiet wide" data-add-card>' + icon( 'plus', 18 ) + ( __( 'Add a card', 'stubli' ) + '</button>' ) ) : '' ) +
+			( ab.sk === null ? '' : '<div class="a-card a-pedit"><div class="a-row"><label class="a-label" style="margin:0" for="a-pa-sk">' + __( 'I can help with…', 'stubli' ) + '</label><span><button type="button" class="a-text-btn" data-skills-off aria-label="' + esc( _f( __( 'Remove %s', 'stubli' ), __( 'I can help with…', 'stubli' ) ) ) + '">' + __( 'Remove', 'stubli' ) + '</button></span></div>' +
+				'<textarea id="a-pa-sk" class="a-field a-grow a-pedit-a" rows="3" aria-describedby="a-pa-sk-h">' + esc( ab.sk ) + '</textarea><p class="a-help" id="a-pa-sk-h">' + __( 'One on each line, up to five.', 'stubli' ) + '</p>' +
+				( skKept.length ? '<p class="a-help">' + __( 'From your Library:', 'stubli' ) + '</p><div class="a-picker">' + skKept.map( function ( x ) { return '<button type="button" class="a-chip" data-skill-add="' + esc( x ) + '">' + icon( 'plus', 16 ) + esc( x ) + '</button>'; } ).join( '' ) + '</div>' : '' ) + '</div>' ) +
+			( room || ab.sk === null ? ( ab.picking === 'new' ? '<div class="a-card a-pedit">' + picker( 'new' ) + '</div>' : '<button type="button" class="a-btn quiet wide" data-add-card>' + icon( 'plus', 18 ) + ( __( 'Add a card', 'stubli' ) + '</button>' ) ) : '' ) +
 			// Arranging and renaming collections moved here from You's tab row (0.75.0); holding a tab on You still works.
 			( '<h2 class="a-label" style="margin-top:24px">' + __( 'Collections', 'stubli' ) + '</h2><button type="button" class="a-btn quiet wide" data-ab-arrange>' + icon( 'sort', 18 ) + __( 'Arrange and rename collections', 'stubli' ) + '</button>' ) +
 			'</main>';
@@ -2044,6 +2059,11 @@
 		$$( '[data-pick-q]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { setQ( b.dataset.slot, b.dataset.pickQ ); } ); } );
 		var own = $( '[data-own-q]' ); if ( own ) { var oi = $( '#a-own-q' ); oi.addEventListener( 'input', function () { ab.own = oi.value; } ); own.addEventListener( 'click', function () { var v = oi.value.trim(); if ( ! v ) { oi.focus(); return; } setQ( own.dataset.slot, /[…?:]$/.test( v ) ? v : v + '…' ); } ); }
 		var pc = $( '[data-pick-cancel]' ); if ( pc ) { pc.addEventListener( 'click', function () { ab.picking = null; renderAbout(); } ); }
+		var sk = $( '#a-pa-sk' ), skOn = function ( text ) { ab.sk = text; ab.picking = null; renderAbout(); var t = $( '#a-pa-sk' ); if ( t ) { t.focus(); t.setSelectionRange( t.value.length, t.value.length ); } };
+		if ( sk ) { grow( sk ); sk.addEventListener( 'input', function () { ab.sk = sk.value; grow( sk ); } ); }
+		$$( '[data-pick-skills]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { skOn( '' ); } ); } );
+		$$( '[data-skill-add]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { skOn( skLines().concat( [ b.dataset.skillAdd ] ).join( '\n' ) ); } ); } );
+		var so = $( '[data-skills-off]' ); if ( so ) { so.addEventListener( 'click', function () { ab.sk = null; renderAbout(); } ); }
 		var add = $( '[data-add-card]' ); if ( add ) { add.addEventListener( 'click', function () { ab.picking = 'new'; renderAbout(); var f = $( '[data-pick-q]' ); if ( f ) { f.focus(); } } ); }
 		$$( '[data-change]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { ab.picking = +b.dataset.change; renderAbout(); } ); } );
 		$$( '[data-remove]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { ab.cards.splice( +b.dataset.remove, 1 ); renderAbout(); } ); } );
@@ -2053,7 +2073,7 @@
 			if ( ! ab.name.trim() ) { ab.error = __( 'Add the name people should see.', 'stubli' ); renderAbout(); $( '#a-ab-name' ).focus(); return; }
 			var cover = ab.cc && ab.ccUse ? ab.ccUse() : Promise.resolve();
 			ab.busy = true; ab.error = ''; renderAbout();
-			cover.then( function () { return Promise.all( [ send( 'POST', 'prompts', { prompts: ab.cards } ), send( 'POST', 'setup', { bio: ab.bio, name: ab.name.trim(), pronouns: ab.pronouns.trim(), link: ( ab.link || '' ).trim(), link_label: ( ab.linkLabel || '' ).trim() } ) ] ); } ).then( function ( r ) {
+			cover.then( function () { return send( 'POST', 'skills', { skills: skLines() } ); } ).then( function () { return Promise.all( [ send( 'POST', 'prompts', { prompts: ab.cards } ), send( 'POST', 'setup', { bio: ab.bio, name: ab.name.trim(), pronouns: ab.pronouns.trim(), link: ( ab.link || '' ).trim(), link_label: ( ab.linkLabel || '' ).trim() } ) ] ); } ).then( function ( r ) {
 				me.p = null; me.i = 0; ab = null; abPre = null; navExit( /^about$/, '#you' ); toast( __( 'Your page is updated.', 'stubli' ) );
 			}, function ( e ) { ab.busy = false; ab.error = e.message; renderAbout(); } );
 		} );
@@ -2254,7 +2274,7 @@
 		if ( letters && ! letters.length && p.site && ! p.guest && ! th.error ) { goReplace( '#letters/' + enc + '/write' ); return; }
 		var body = ! letters ? '<div class="a-feed-skel" aria-hidden="true"><span style="height:120px"></span><span style="height:120px"></span></div>' : letters.map( function ( l ) {
 			var out = '';
-			if ( l.prompt ) { out += '<div class="a-lt-card"><span>' + ( l.dir === 'in' ? __( 'Replying to your card', 'stubli' ) : __( 'Replying to their card', 'stubli' ) ) + '</span><q>' + esc( l.prompt.q ) + ' ' + esc( l.prompt.a ) + '</q></div>'; }
+			if ( l.prompt ) { out += letterCard( l.prompt, l.dir === 'in' ? __( 'Replying to your card', 'stubli' ) : __( 'Replying to their card', 'stubli' ) ); }
 			// Your own letter can change for 15 minutes after sending (0.71.0); a changed letter says so on both sides.
 			var editing = l.id && th.editing === l.id, canEdit = l.dir === 'out' && l.id && l.edit_by && new Date( l.edit_by ).getTime() > Date.now();
 			var words = editing ? '<label class="sr" for="a-lt-edit">' + __( 'Your letter', 'stubli' ) + '</label><textarea id="a-lt-edit" class="a-field a-lt-edit" rows="6" maxlength="1000">' + esc( th.editText ) + '</textarea>' +
@@ -2309,9 +2329,19 @@
 			if ( navigator.clipboard && navigator.clipboard.writeText ) { navigator.clipboard.writeText( v ).then( ok, function () {} ); }
 		} ); }
 	}
+	// The card of theirs a letter answers, as this app last saw it (0.89.0): key is a prompt's place, or s for what they
+	// can help with. Null after a reload; the letter still carries the card, their site quotes it.
+	function theirCard( w, key ) {
+		var pr = fr.d && originOf( fr.d.site_url ) === w && fr.live && fr.live.profile, sk = pr && pr.skills;
+		if ( key !== 's' ) { return ( pr && pr.prompts && pr.prompts[ +key ] ) || null; }
+		if ( ! sk || ! sk.length ) { sk = ( ( lib.find.res || [] ).filter( function ( r ) { return originOf( r.site ) === w && r.skills; } )[ 0 ] || {} ).skills; }
+		return sk && sk.length ? { q: __( 'I can help with…', 'stubli' ), a: sk.join( ', ' ) } : null;
+	}
+	function letterCard( c, words ) { return '<div class="a-lt-card"><span>' + words + '</span><q>' + esc( c.q ) + ' ' + esc( c.a ) + '</q></div>'; }
 	// Writing a letter: a page of its own, "To <name>", with the letter being answered quoted underneath.
-	function viewWrite( w ) {
+	function viewWrite( w, key ) {
 		var th = threadFor( w );
+		th.key = key || ''; th.card = th.key ? theirCard( w, th.key ) : null;
 		renderWrite();
 		if ( ! th.letters ) { loadThread( th, function () { if ( $( '#a-lt-text' ) ) { th.text = $( '#a-lt-text' ).value; } renderWrite(); } ); }
 	}
@@ -2321,8 +2351,8 @@
 		var intro = first ? '<div class="a-lt-first">' + ( p.av ? face( p.av, name, 56 ) : '' ) + '<p><strong>' + esc( _f( __( 'Write to %s', 'stubli' ), name ) ) + '</strong></p><p class="muted small">' + esc( _f( __( 'Only you two see it. If %s doesn\'t follow you yet, your first letter waits for %s\'s OK.', 'stubli' ), name, name ) ) + '</p></div>' : '';
 		var quote = last ? '<div class="a-lt-quote"><p class="muted small">' + esc( last.dir === 'out' ? _f( __( 'You wrote on %s:', 'stubli' ), letterWhen( last.date ) ) : _f( __( '%1$s wrote on %2$s:', 'stubli' ), name, letterWhen( last.date ) ) ) + '</p><p>' + esc( last.text.length > 600 ? last.text.slice( 0, 600 ) + '…' : last.text ) + '</p></div>' : '';
 		var can = p.site && ! p.guest;
-		root.innerHTML = threadHead( p, first ? openedFrom( '#letters' ) : '#letters/' + enc, _f( __( 'To %s', 'stubli' ), name ) ) +
-			'<main class="a-main a-lt-writing" id="main">' + intro + ( th.error ? '<div class="a-notice" role="alert"><p>' + esc( th.error ) + '</p></div>' : '' ) +
+		root.innerHTML = threadHead( p, first ? openedFrom( '#letters' ) : th.key ? openedFrom( '#letters/' + enc ) : '#letters/' + enc, _f( __( 'To %s', 'stubli' ), name ) ) +
+			'<main class="a-main a-lt-writing" id="main">' + intro + ( th.card ? letterCard( th.card, __( 'Replying to their card', 'stubli' ) ) : '' ) + ( th.error ? '<div class="a-notice" role="alert"><p>' + esc( th.error ) + '</p></div>' : '' ) +
 			( can ? '<label class="sr" for="a-lt-text">' + __( 'Your letter', 'stubli' ) + '</label><textarea id="a-lt-text" class="a-field" rows="10" maxlength="1000" placeholder="' + esc( _f( __( 'Dear %s,', 'stubli' ), name.split( ' ' )[ 0 ] ) ) + '">' + esc( th.text ) + '</textarea>' +
 				'<div class="a-actions a-lt-send"><button type="button" class="a-btn" data-lt-send' + ( th.busy || ! th.text.trim() ? ' disabled' : '' ) + '>' + ( th.busy ? __( 'Sending…', 'stubli' ) : __( 'Send letter', 'stubli' ) ) + '</button></div>' : '' ) +
 			quote + '</main>';
@@ -2332,8 +2362,8 @@
 		t.addEventListener( 'input', function () { th.text = t.value; b.disabled = ! th.text.trim() || th.busy; } );
 		b.addEventListener( 'click', function () {
 			th.busy = true; th.error = ''; b.disabled = true; b.textContent = __( 'Sending…', 'stubli' );
-			send( 'POST', 'notes/send', { to: p.site, text: th.text, reply: p.lastIn ? p.lastIn.id : 0 } ).then( function () {
-				th.letters = ( th.letters || [] ).concat( [ { id: 0, dir: 'out', text: th.text, date: new Date().toISOString(), state: 'sent' } ] );
+			send( 'POST', 'notes/send', { to: p.site, text: th.text, reply: p.lastIn ? p.lastIn.id : 0, prompt: th.key === 's' ? -2 : th.key ? +th.key : -1 } ).then( function () {
+				th.letters = ( th.letters || [] ).concat( [ { id: 0, dir: 'out', text: th.text, prompt: th.card, date: new Date().toISOString(), state: 'sent' } ] );
 				th.text = ''; th.busy = false; lt.loaded = false; toast( __( 'Letter sent.', 'stubli' ) );
 				goReplace( '#letters/' + enc );
 			}, function ( e ) { th.busy = false; th.error = e.message; renderWrite(); } );
@@ -4404,7 +4434,8 @@
 			// Their profile on its way: the tabs' row and a grey grid hold its place, so nothing below moves when it comes.
 			var liveWait = ! fr.live && fr.liveBusy === fid && ! fr.err;
 			var bio = ( prof && prof.bio ) || ( d && d.bio ) || '', o = originOf( d && d.site_url );
-			var deck = prof && prof.prompts && prof.prompts.length ? prof.prompts.map( function ( c ) { return { q: c.q, a: c.a }; } ) : [];
+			var deck = ( prof && prof.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ).concat( skillsCard( prof && prof.skills ) );
+			var cardLink = function ( key, words ) { return prof.on_break || ! o ? '' : '<a class="a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write/' + key + '"><span>' + words + '</span></a>'; };
 			// One row of folder tabs, as on their page (0.86.0): collections, Journal, then Guest book, Favourites and Library,
 			// each still opening here in the app.
 			var row = tabs ? '<div class="a-you-tabs"><div class="a-ctabs-row a-fr-tabs" data-a-tabs role="group" aria-label="' + esc( _f( __( '%s\'s page', 'stubli' ), libFirst( name ) ) ) + '">' + tabs.map( function ( t ) {
@@ -4420,7 +4451,7 @@
 				bio: bio ? '<p class="a-you-bio a-fr-bio">' + esc( unent( bio ) ) + '</p>' : '' }, frActs( d, fid, name, 'btns' ),
 				frBy( d ) + ( prof && prof.on_break ? '<p class="a-help a-prof-break">' + esc( _f( __( '%s is taking a break from comments.', 'stubli' ), name ) ) + '</p>' : '' ) ) : '';
 			root.innerHTML = head + '<main class="a-main a-fr a-prof' + ( arrive ? ' is-arrive' : '' ) + '" id="main">' + notice +
-				( d ? '<div data-fr-cards' + profColour( prof && prof.colour ) + '>' + stackHtml( [ { bio: true } ].concat( deck ), fr.ci, card, { reply: function () { return prof.on_break || ! o ? '' : '<a class="a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write"><span>' + __( 'Reply to this', 'stubli' ) + '</span></a>'; } } ) + '</div>' + frActs( d, fid, name ) +
+				( d ? '<div data-fr-cards' + profColour( prof && prof.colour ) + '>' + stackHtml( [ { bio: true } ].concat( deck ), fr.ci, card, { reply: function ( k ) { return cardLink( k, __( 'Reply to this', 'stubli' ) ); }, help: function () { return prof.can_ask ? cardLink( 's', __( 'Ask for help', 'stubli' ) ) : ''; } } ) + '</div>' + frActs( d, fid, name ) +
 					( prof && prof.moved_to ? '<p class="a-notice calm">' + _f( esc( __( 'This Stubli has moved to %s.', 'stubli' ) ), '<a href="' + esc( prof.moved_to ) + '" target="_blank" rel="noopener">' + esc( hostOf( prof.moved_to ) ) + '</a>' ) + '</p>' : '' ) + frLatest( fid, d ) :
 					! fr.err ? '<div class="a-stack"><section class="a-pcard a-pcard-bio a-fr-head-wait" data-pos="0" aria-hidden="true"><div class="a-prof-head"><span class="a-av"></span><span class="a-fr-who"><span></span><span></span></span></div></section></div>' : '' ) +
 				row + panel + ( list.length && ! fr.d && ! fr.err ? '<p class="sr" role="status">' + __( 'Loading…', 'stubli' ) + '</p>' : '' ) + '</main>';
@@ -5194,8 +5225,8 @@
 	function viewLibraryKinds() {
 		libStopScan();
 		root.innerHTML = arrangeHead( '#library', __( 'Add something', 'stubli' ) ) + '<main class="a-main" id="main"><ul class="a-lib-kinds">' +
-			libKinds().map( function ( k ) { return '<li><a href="' + ( k[ 0 ] === 'book' ? '#library/add/book' : '#library/new/' + k[ 0 ] ) + '"><span class="a-lib-kind-i" aria-hidden="true">' + k[ 5 ] + '</span><span><strong>' + esc( k[ 1 ] ) + '</strong><small class="muted">' + esc( k[ 2 ] ) + '</small></span></a></li>'; } ).join( '' ) +
-			'</ul><p class="a-help">' + __( 'Things can be lent and marked On loan. A skill is help people can ask you for. Anything can be for friends only.', 'stubli' ) + '</p></main>';
+			libKinds().filter( function ( k ) { return k[ 0 ] !== 'skill'; } ).map( function ( k ) { return '<li><a href="' + ( k[ 0 ] === 'book' ? '#library/add/book' : '#library/new/' + k[ 0 ] ) + '"><span class="a-lib-kind-i" aria-hidden="true">' + k[ 5 ] + '</span><span><strong>' + esc( k[ 1 ] ) + '</strong><small class="muted">' + esc( k[ 2 ] ) + '</small></span></a></li>'; } ).join( '' ) +
+			'</ul><p class="a-help">' + __( 'Things can be lent and marked On loan. Anything can be for friends only.', 'stubli' ) + '</p><p class="a-help">' + _f( esc( __( 'Something you can help with? Add it to %s.', 'stubli' ) ), '<a href="#about">' + __( 'your profile', 'stubli' ) + '</a>' ) + '</p></main>';
 	}
 	// Adding a book: scan the barcode, type its ISBN, or type it all in.
 	function viewLibraryAdd() {
@@ -5272,23 +5303,23 @@
 		var b = id ? libBook( id ) : ( kind && kind !== 'book' ? { kind: kind, title: '', author: '', year: '', note: '', coverUrl: '' } : ( lib.found || { isbn: '', title: '', author: '', year: '', coverUrl: '', note: '' } ) );
 		if ( ! b ) { goReplace( '#library' ); return; }
 		kind = b.kind || kind || 'book';
-		var isBook = kind === 'book', isSkill = kind === 'skill', k = libKind( kind );
+		var isBook = kind === 'book', k = libKind( kind );
 		if ( ! lib.draft || lib.draft.key !== ( id || kind ) ) { lib.draft = { key: id || kind, friends: !! b.friends, just: false, photo: null, f: null }; }
 		var d = lib.draft;
 		if ( d.f ) { b = Object.assign( {}, b, d.f ); }
 		var cover = d.photo ? d.photo.url : ( d.pick ? d.pick : ( id ? b.cover : b.coverUrl ) );
-		var addLabel = { book: __( 'Add a book', 'stubli' ), game: __( 'Add a game', 'stubli' ), tool: __( 'Add a tool', 'stubli' ), electronics: __( 'Add electronics', 'stubli' ), skill: __( 'Add a skill', 'stubli' ), other: __( 'Add something else', 'stubli' ) }[ kind ];
+		var addLabel = { book: __( 'Add a book', 'stubli' ), game: __( 'Add a game', 'stubli' ), tool: __( 'Add a tool', 'stubli' ), electronics: __( 'Add electronics', 'stubli' ), other: __( 'Add something else', 'stubli' ) }[ kind ];
 		root.innerHTML = arrangeHead( id ? '#library/' + id : ( isBook ? '#library/add/book' : '#library/add' ), id ? __( 'Change details', 'stubli' ) : addLabel ) + '<main class="a-main" id="main">' +
 			( lib.msg ? '<div class="a-notice" role="status">' + esc( lib.msg ) + '</div>' : '' ) +
 			'<section class="a-card">' +
 			( isBook ? '' :
 				'<div class="a-lib-photo">' + ( cover ? '<img src="' + esc( cover ) + '" alt="">' : '<span aria-hidden="true">' + k[ 5 ] + '</span>' ) + '</div>' +
-				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( cover ? __( 'Change the photo', 'stubli' ) : ( isSkill ? __( 'Add a photo (optional)', 'stubli' ) : __( 'Take a photo or choose one', 'stubli' ) ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
+				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( cover ? __( 'Change the photo', 'stubli' ) : __( 'Take a photo or choose one', 'stubli' ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
 				'<p class="a-help" data-lib-photo-msg>' + __( 'Tip: check what else is in the picture before you add it.', 'stubli' ) + '</p>' ) +
-			'<label class="a-label" for="a-lb-title">' + ( isBook ? __( 'Title', 'stubli' ) : ( isSkill ? __( 'What can you help with?', 'stubli' ) : __( 'Name', 'stubli' ) ) ) + '</label><input id="a-lb-title" class="a-field" maxlength="200" value="' + esc( b.title ) + '"' + ( isBook ? '' : ' placeholder="' + esc( isSkill ? __( 'e.g. Bike repairs', 'stubli' ) : kind === 'tool' ? __( 'e.g. Cordless drill', 'stubli' ) : kind === 'electronics' ? __( 'e.g. A projector', 'stubli' ) : ( kind === 'game' ? __( 'e.g. a board game\'s name', 'stubli' ) : __( 'e.g. A two-person tent', 'stubli' ) ) ) + '"' ) + '>' +
+			'<label class="a-label" for="a-lb-title">' + ( isBook ? __( 'Title', 'stubli' ) : __( 'Name', 'stubli' ) ) + '</label><input id="a-lb-title" class="a-field" maxlength="200" value="' + esc( b.title ) + '"' + ( isBook ? '' : ' placeholder="' + esc( kind === 'tool' ? __( 'e.g. Cordless drill', 'stubli' ) : kind === 'electronics' ? __( 'e.g. A projector', 'stubli' ) : ( kind === 'game' ? __( 'e.g. a board game\'s name', 'stubli' ) : __( 'e.g. A two-person tent', 'stubli' ) ) ) + '"' ) + '>' +
 			( isBook ? '<label class="a-label" for="a-lb-author">' + __( 'Author (optional)', 'stubli' ) + '</label><input id="a-lb-author" class="a-field" maxlength="200" value="' + esc( b.author ) + '">' +
 				'<label class="a-label" for="a-lb-year">' + __( 'Year (optional)', 'stubli' ) + '</label><input id="a-lb-year" class="a-field" inputmode="numeric" maxlength="4" value="' + esc( b.year ) + '">' : '' ) +
-			'<label class="a-label" for="a-lb-note">' + ( isSkill ? __( 'A short note (optional)', 'stubli' ) : __( 'A note for borrowers (optional)', 'stubli' ) ) + '</label><textarea id="a-lb-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( isBook ? __( 'e.g. Lovely for a slow weekend', 'stubli' ) : isSkill ? __( 'e.g. Punctures, brakes, gears. Weekends, bring the bike.', 'stubli' ) : ( kind === 'tool' ? __( 'e.g. Comes with two batteries', 'stubli' ) : kind === 'electronics' ? __( 'e.g. Charger and cables included', 'stubli' ) : ( kind === 'game' ? __( 'e.g. 2–5 players, ages 8 and up', 'stubli' ) : __( 'e.g. Fits in a backpack', 'stubli' ) ) ) ) + '">' + esc( b.note ) + '</textarea></section>' +
+			'<label class="a-label" for="a-lb-note">' + __( 'A note for borrowers (optional)', 'stubli' ) + '</label><textarea id="a-lb-note" class="a-field" maxlength="280" rows="3" placeholder="' + esc( isBook ? __( 'e.g. Lovely for a slow weekend', 'stubli' ) : ( kind === 'tool' ? __( 'e.g. Comes with two batteries', 'stubli' ) : kind === 'electronics' ? __( 'e.g. Charger and cables included', 'stubli' ) : ( kind === 'game' ? __( 'e.g. 2–5 players, ages 8 and up', 'stubli' ) : __( 'e.g. Fits in a backpack', 'stubli' ) ) ) ) + '">' + esc( b.note ) + '</textarea></section>' +
 			( isBook ? '<section class="a-card"><h2 class="a-label">' + __( 'Cover', 'stubli' ) + '</h2>' + ( cover ? '<img class="a-lib-cover a-lib-cover-big" src="' + esc( cover ) + '" alt="">' + ( id || d.photo ? '' : '<p class="a-help">' + __( 'Cover from Open Library. Your Stubli keeps a copy, so visitors load it from your site.', 'stubli' ) + '</p>' ) : '' ) +
 				'<label class="a-btn quiet a-lib-photo-btn">' + icon( 'camera', 18 ) + ( d.photo ? __( 'Change the photo', 'stubli' ) : ( cover ? __( 'Use my own photo of the cover', 'stubli' ) : __( 'Take a photo of the cover', 'stubli' ) ) ) + '<input type="file" accept="image/*" class="sr" data-lib-photo></label>' +
 				'<p class="a-help" data-lib-photo-msg>' + ( cover ? '' : ( ! id && lib.found ? __( 'Open Library has no cover for this one. A photo of the front works well.', 'stubli' ) : __( 'Optional. A photo of the front works well.', 'stubli' ) ) ) + '</p>' +
@@ -5347,7 +5378,7 @@
 		var since = b.loan ? day( b.loan.since ) : '', readSince = day( b.reading );
 		var readCard = ! isBook ? '' : ( b.reading ? '<section class="a-card"><p><strong>' + __( 'Now reading', 'stubli' ) + '</strong>' + ( readSince ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), readSince ) ) : '' ) + '</p><button type="button" class="a-btn" data-lb-finish>' + __( 'Finished', 'stubli' ) + '</button><p class="a-help">' + ( b.just ? __( 'It leaves your Library: you were just reading it.', 'stubli' ) : __( 'It goes back on your shelf, ready to lend.', 'stubli' ) ) + '</p></section>' :
 			( b.loan ? '' : '<section class="a-card"><button type="button" class="a-btn quiet" data-lb-read>' + __( 'I\'m reading this', 'stubli' ) + '</button><p class="a-help">' + __( 'It shows under Now reading. While you read it, it isn\'t offered to borrow.', 'stubli' ) + '</p></section>' ) );
-		var lendCard = kind === 'skill' ? '<section class="a-card"><p class="a-help">' + __( 'People you follow back can ask you for help with this. You\'ll see it in What\'s new, and you agree the rest in Letters.', 'stubli' ) + '</p></section>' : b.just ? '' : ( b.loan ? '<section class="a-card"><p><strong>' + esc( _f( __( 'With %s', 'stubli' ), b.loan.name ) ) + '</strong>' + ( since ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), since ) ) : '' ) + '</p><p class="a-help">' + __( 'Only you see this. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-back>' + __( 'It\'s back', 'stubli' ) + '</button></section>' :
+		var lendCard = b.just ? '' : ( b.loan ? '<section class="a-card"><p><strong>' + esc( _f( __( 'With %s', 'stubli' ), b.loan.name ) ) + '</strong>' + ( since ? ' · ' + esc( _f( __( 'since %s', 'stubli' ), since ) ) : '' ) + '</p><p class="a-help">' + __( 'Only you see this. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-back>' + __( 'It\'s back', 'stubli' ) + '</button></section>' :
 			( b.reading ? '' : '<section class="a-card"><h2>' + __( 'Lend it', 'stubli' ) + '</h2><label class="a-label" for="a-lb-who">' + __( 'Who has it? A first name is enough.', 'stubli' ) + '</label><input id="a-lb-who" class="a-field" maxlength="80" list="a-lb-people" autocomplete="off">' +
 				'<datalist id="a-lb-people">' + lib.people.map( function ( p ) { return '<option value="' + esc( p.name ) + '">'; } ).join( '' ) + '</datalist>' +
 				'<p class="a-help">' + __( 'Only you see the name. Visitors see "On loan".', 'stubli' ) + '</p><button type="button" class="a-btn" data-lb-lend>' + __( 'Mark as on loan', 'stubli' ) + '</button></section>' ) );
@@ -5356,7 +5387,7 @@
 			'<section class="a-card"><div class="a-lib-book">' + libCover( b, 'a-lib-cover a-lib-cover-big' ) + '<div><h2>' + esc( b.title ) + '</h2>' + ( b.author || b.year ? '<p class="muted">' + esc( [ b.author, b.year ].filter( Boolean ).join( ' · ' ) ) + '</p>' : '' ) + ( b.note ? '<p>' + esc( b.note ) + '</p>' : '' ) + '</div></div></section>' +
 			readCard + lendCard +
 			'<section class="a-card">' + libAudience( b.friends ) + '</section>' +
-			'<section class="a-card"><div class="a-actions"><a class="a-btn quiet" href="#library/' + id + '/edit">' + __( 'Change details', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-lb-remove>' + ( kind === 'skill' ? __( 'Take it out of my Library', 'stubli' ) : __( 'Take it off the shelf', 'stubli' ) ) + '</button></div></section></main>';
+			'<section class="a-card"><div class="a-actions"><a class="a-btn quiet" href="#library/' + id + '/edit">' + __( 'Change details', 'stubli' ) + '</a><button type="button" class="a-btn quiet" data-lb-remove>' + __( 'Take it off the shelf', 'stubli' ) + '</button></div></section></main>';
 		lib.msg = '';
 		var done = function ( saved, msg ) { lib.books = lib.books.map( function ( x ) { return x.id === id ? saved : x; } ); lib.msg = msg; viewLibraryBook( id ); };
 		var fail = function ( e ) { lib.msg = e.message; viewLibraryBook( id ); };
@@ -5393,7 +5424,7 @@
 		return '<section class="a-card a-find-card"><form class="a-find-form" role="search" data-find-form><label class="sr" for="a-find-q">' + __( 'Find something nearby', 'stubli' ) + '</label>' +
 			'<input id="a-find-q" class="a-field" type="search" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="' + esc( __( 'Find something nearby', 'stubli' ) ) + '" value="' + esc( q ) + '">' +
 			'<button type="submit" class="a-btn quiet">' + __( 'Find', 'stubli' ) + '</button></form>' +
-			'<p class="a-help">' + __( 'Searches the Libraries of the people you follow, and the people they follow.', 'stubli' ) + '</p></section>';
+			'<p class="a-help">' + __( 'Searches the Libraries and skills of the people you follow, and the people they follow.', 'stubli' ) + '</p></section>';
 	}
 	function libBindFindForm() {
 		var f = $( '[data-find-form]' );
@@ -5430,7 +5461,7 @@
 		} else if ( fd.err ) {
 			list = '<div class="a-notice" role="alert">' + esc( fd.err ) + '</div>';
 		} else if ( fd.res && ! res.length ) {
-			list = '<section class="a-card"><p><strong>' + ( fd.q ? esc( _f( __( 'Nobody you follow has “%s” listed.', 'stubli' ), fd.q ) ) : __( 'Nothing like that in the Libraries of the people you follow.', 'stubli' ) ) + '</strong></p>' +
+			list = '<section class="a-card"><p><strong>' + ( fd.q ? esc( _f( __( 'Nobody you follow has “%s” listed.', 'stubli' ), fd.q ) ) : fd.kind === 'skill' ? __( 'Nobody you follow has a skill listed yet.', 'stubli' ) : __( 'Nothing like that in the Libraries of the people you follow.', 'stubli' ) ) + '</strong></p>' +
 				( pp.loaded && ! pp.list.length ? '<p class="muted">' + __( 'Follow some people first: this searches their Libraries.', 'stubli' ) + '</p><a class="a-btn quiet" href="#discover">' + __( 'Open Following', 'stubli' ) + '</a>' : '<p class="muted">' + __( 'Try another word, or write to the people you follow.', 'stubli' ) + '</p>' ) + '</section>';
 		} else if ( res.length ) {
 			list = '<ul class="a-find-list">' + res.map( function ( r ) {
@@ -5440,7 +5471,13 @@
 				var more = '';
 				if ( open ) {
 					more = '<div class="a-find-more">' + ( b.note ? '<p>' + esc( b.note ) + '</p>' : '' );
-					if ( r.follow ) {
+					if ( b.card ) {
+						// On their profile's card (0.89.0): ask by letter once they follow you back.
+						var so = originOf( r.site ), page = '<a class="a-btn quiet" href="' + ( r.follow ? '#friend/' + r.follow : esc( r.site ) + '" target="_blank" rel="noopener' ) + '">' + esc( _f( __( 'See %s\'s page', 'stubli' ), first ) ) + '</a>';
+						more += r.can_ask ? '<div class="a-actions"><a class="a-btn" href="#letters/' + encodeURIComponent( so ) + '/write/s">' + __( 'Ask for help', 'stubli' ) + '</a>' + page + '</div>' :
+							'<p class="a-help">' + esc( r.follow ? _f( __( 'Once %s follows you back, you can ask from here.', 'stubli' ), first ) : _f( __( 'Follow %1$s to ask. Once %1$s follows you back, you can ask from here.', 'stubli' ), first ) ) + '</p><div class="a-actions">' +
+							( r.follow ? '' : '<button type="button" class="a-btn" data-find-follow="' + esc( r.site ) + '">' + esc( _f( __( 'Follow %s', 'stubli' ), first ) ) + '</button>' ) + page + '</div>';
+					} else if ( r.follow ) {
 						more += b.onLoan ? '<p class="muted">' + __( 'On loan just now.', 'stubli' ) + '</p>' : '';
 						more += '<div class="a-actions"><a class="a-btn" href="#library/of/' + r.follow + '" data-find-of="' + b.id + '">' + ( b.onLoan || b.reading ? esc( _f( __( 'Open %s\'s Library', 'stubli' ), first ) ) : ( b.kind === 'skill' ? __( 'Ask for help', 'stubli' ) : __( 'Ask to borrow', 'stubli' ) ) ) + '</a></div>';
 					} else {
@@ -5468,7 +5505,7 @@
 			var r = res.filter( function ( x ) { return x.site === b.dataset.findFollow; } )[ 0 ], first = r ? ( libFirst( r.name ) || hostOf( r.site ) ) : '';
 			send( 'POST', 'follows', { url: b.dataset.findFollow } ).then( function () {
 				pp.loaded = false;
-				fd.msg = _f( __( 'You\'re following %1$s. Once %1$s follows you back, you can ask to borrow.', 'stubli' ), first );
+				fd.msg = _f( r && r.item.kind === 'skill' ? __( 'You\'re following %1$s. Once %1$s follows you back, you can ask for help.', 'stubli' ) : __( 'You\'re following %1$s. Once %1$s follows you back, you can ask to borrow.', 'stubli' ), first );
 				libFindRun( fd.q, fd.kind, true );
 			}, function ( e ) { b.disabled = false; fd.msg = e.message; viewLibraryFind(); } );
 		} ); } );

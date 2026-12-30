@@ -187,7 +187,8 @@ class Library {
 	}
 
 	/**
-	 * All books, in the owner's order (newest first unless pinned or arranged).
+	 * All books, in the owner's order (newest first unless pinned or arranged). Skills from before 0.89.0 stay stored but
+	 * aren't shown: they're on the profile's card (class-skills.php).
 	 *
 	 * @param bool $owner Include who has each book.
 	 * @return array[]
@@ -202,6 +203,7 @@ class Library {
 				'order'          => 'DESC',
 			)
 		);
+		$posts = array_values( array_filter( $posts, static fn( $p ) => 'skill' !== self::kind_of( $p->ID ) ) );
 		return array_map( static fn( $p ) => self::book( $p, $owner ), self::arrange( $posts ) );
 	}
 
@@ -533,8 +535,12 @@ class Library {
 	 */
 	public static function shelf_data() {
 		$s = self::settings();
+		$skills = Skills::get(); // On your profile's card since 0.89.0, sent along so Find something nearby still finds them.
 		if ( ! $s['on'] ) {
-			return array( 'on' => false );
+			return array( 'on' => false ) + ( $skills ? array(
+				'name'   => Posts::site_name(),
+				'skills' => $skills,
+			) : array() );
 		}
 		$friend = '' !== Friends::viewer();
 		$items  = array_map(
@@ -551,6 +557,7 @@ class Library {
 			'handover' => $s['handover'],
 			'friend'   => $friend,
 			'items'    => $items,
+			'skills'   => $skills,
 			// What the page lists under Borrowed (0.69.0): titles and kinds only, never who lent them.
 			'borrowed' => class_exists( Borrow::class ) ? Borrow::public_borrowed() : array(),
 		);

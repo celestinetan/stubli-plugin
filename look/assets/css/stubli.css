@@ -773,6 +773,15 @@ html:not(.st-js) .st-stack-nav { display: none; }
 .st-stack-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--st-field); transition: width .2s; }
 .st-stack-dots span.is-on { width: 18px; background: var(--st-accent); }
 @media (prefers-reduced-motion: reduce) { .st-stack.is-live > .st-card { transition: none; } }
+/* "I can help with…" (0.89.0): pale, with a ruled list, so it stands apart from the prompts. Same look in app.css. */
+.st-skills, .st-stack.is-live > .st-card.st-skills[data-pos] { background: color-mix(in srgb, var(--st-accent) 13%, var(--st-bg)); border: 0; }
+.st-skills { display: flex; flex-direction: column; padding: 18px; color: var(--st-ink); }
+.st-stack:not(.is-live) > .st-skills { margin-top: 10px; }
+.st-skills-q { margin: 0 0 6px; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.st-skills ul { list-style: none; margin: 0; padding: 0; font-family: var(--st-serif, Literata, Georgia, serif); font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.st-skills li { margin: 0; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--st-accent) 28%, transparent); }
+.st-skills ul.is-many { font-size: 17px; }
+.st-skills ul.is-many li { padding: 5px 0; }
 /* Reply to a prompt card. */
 .st-note-quote { margin: 8px 0 18px; }
 .st-note-tabs { display: flex; padding: 3px; border-radius: 999px; background: var(--st-surface); margin: 0 0 18px; }

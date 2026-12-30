@@ -1044,6 +1044,7 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-lib-order .is-drag { opacity: .6; }
 /* Library filters as icons (0.50.0): the chosen one shows its name. */
 .a-lib-chips { flex-wrap: nowrap; }
+@media (max-width: 389px) { .a-lib-chips { flex-wrap: wrap; } } /* Seven kinds no longer push the page sideways on a small phone (0.89.0). */
 .a-lib-chips { gap: 6px; }
 .a-lib-chip { gap: 6px; min-width: 44px; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .a-lib-chip-i { font-size: 18px; line-height: 1; }
@@ -1565,6 +1566,16 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-prof .has-cap .a-mine-paper { padding: 16px 14px 14px; gap: 8px; }
 .a-prof .a-mine-paper b { font-size: 16px; }
 .a-prof .a-mine-paper span { font-size: 14px; line-height: 1.5; }
+/* "I can help with…" (0.89.0): pale, with a ruled list, so it stands apart from the prompts. Same look in stubli.css. */
+.a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio), .a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio)[data-pos] { align-items: stretch; text-align: left; gap: 0; padding: 18px 18px 12px; color: var(--ink); background: color-mix(in srgb, var(--own, var(--accent)) 13%, var(--bg)); }
+.a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio) .a-pcard-q { margin: 0 0 6px; max-width: none; font-weight: 650; opacity: 1; }
+.a-skills { list-style: none; margin: 0 0 auto; padding: 0; font-family: var(--serif); font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.a-skills li { padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--own, var(--accent)) 28%, transparent); }
+.a-skills.is-many { font-size: 17px; }
+.a-skills.is-many li { padding: 5px 0; }
+.a-prof .a-pcard-skills .a-pcard-reply { margin-top: 6px; }
+.a-prof .a-pcard-skills .a-pcard-reply span { background: var(--own, var(--accent)); color: var(--own-ink, var(--accent-ink)); }
+.a-lt-writing > .a-lt-card { max-width: none; margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .a-prof .a-pcard, .a-prof-cover img { transition: none; } }
 
 /* Waiting for rows, not photos (0.86.1): Journal, Guest book and Favourites. */

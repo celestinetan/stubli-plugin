@@ -236,6 +236,33 @@ class Follows {
 	}
 
 	/**
+	 * Does someone we follow follow us back? Read from their public Following list, kept here and refreshed a few times
+	 * a day; when it doesn't name us yet it is asked again, at most every ten minutes. Someone who follows us privately
+	 * isn't given away: the answer is no.
+	 *
+	 * @param array $follow Follow row.
+	 * @return bool
+	 */
+	public static function follows_us( array $follow ) {
+		$me  = self::origin( home_url() );
+		$has = static function ( $row ) use ( $me ) {
+			$theirs = json_decode( (string) ( $row['their_follows'] ?? '' ), true );
+			return is_array( $theirs ) && in_array( $me, $theirs, true );
+		};
+		if ( $has( $follow ) ) {
+			return true;
+		}
+		$key = 'stubli_backcheck_' . (int) $follow['id'];
+		if ( get_transient( $key ) ) {
+			return false;
+		}
+		set_transient( $key, 1, 10 * MINUTE_IN_SECONDS );
+		self::refresh_their_follows( $follow );
+		$fresh = self::get( (int) $follow['id'] );
+		return $fresh && $has( (array) $fresh );
+	}
+
+	/**
 	 * Is this URL on a site followed by someone we follow (but not by us)?
 	 * Design Q15/Q26: friends of friends may comment without waiting.
 	 *

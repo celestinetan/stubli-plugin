@@ -40,6 +40,7 @@ class Bundle {
 			'favourites' => Links::data(),
 			'interests' => array_column( Setup::interests(), 'name' ),
 			'prompts'   => Prompts::get(),
+			'skills'    => Skills::get(),
 		);
 	}
 

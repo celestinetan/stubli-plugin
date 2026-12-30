@@ -213,10 +213,16 @@ function stubli_profile_cards() {
 	$latest = $recent ? $recent[0] : null;
 	stubli_prime_photos( $recent );
 	?>
-	<?php $prompts = ! empty( $p['prompts'] ) && is_array( $p['prompts'] ) ? $p['prompts'] : array(); ?>
+	<?php
+	$prompts = ! empty( $p['prompts'] ) && is_array( $p['prompts'] ) ? $p['prompts'] : array();
+	// "I can help with…" (plugin 0.89.0): after the prompts, a pale card with a ruled list. Asking is done in the app, by
+	// people the owner follows back, so the page shows no button.
+	$skills = ! empty( $p['skills'] ) && is_array( $p['skills'] ) ? $p['skills'] : array();
+	$cards  = count( $prompts ) + ( $skills ? 1 : 0 );
+	?>
 	<div class="st-cards">
 		<div class="st-stack-wrap">
-		<div class="st-stack<?php echo $prompts ? ' has-cards' : ''; ?>" data-st-stack aria-roledescription="<?php esc_attr_e( 'cards', 'stubli' ); ?>">
+		<div class="st-stack<?php echo $cards ? ' has-cards' : ''; ?>" data-st-stack aria-roledescription="<?php esc_attr_e( 'cards', 'stubli' ); ?>">
 		<?php $cover = (string) ( $p['cover'] ?? '' ); ?>
 		<section class="st-card st-profile is-front<?php echo '' !== $cover ? ' has-cover' : ''; ?>" data-st-card aria-label="<?php esc_attr_e( 'About', 'stubli' ); ?>">
 			<?php if ( '' !== $cover ) : ?>
@@ -267,11 +273,21 @@ function stubli_profile_cards() {
 				<?php endif; ?>
 			</section>
 		<?php endforeach; ?>
+		<?php if ( $skills ) : ?>
+			<section class="st-card st-skills" data-st-card aria-label="<?php esc_attr_e( 'I can help with…', 'stubli' ); ?>">
+				<p class="st-skills-q"><?php esc_html_e( 'I can help with…', 'stubli' ); ?></p>
+				<ul<?php echo count( $skills ) > 3 ? ' class="is-many"' : ''; ?>>
+					<?php foreach ( $skills as $skill ) : ?>
+						<li><?php echo esc_html( $skill ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+		<?php endif; ?>
 		</div>
-		<?php if ( $prompts ) : ?>
+		<?php if ( $cards ) : ?>
 			<div class="st-stack-nav" data-st-stack-nav>
 				<button type="button" class="st-stack-btn" data-st-prev aria-label="<?php esc_attr_e( 'Previous card', 'stubli' ); ?>"><?php echo wp_kses( stubli_icon( 'back', 18 ), stubli_allowed_html() ); ?></button>
-				<span class="st-stack-dots" aria-hidden="true"><?php echo wp_kses( str_repeat( '<span></span>', count( $prompts ) + 1 ), stubli_allowed_html() ); ?></span>
+				<span class="st-stack-dots" aria-hidden="true"><?php echo wp_kses( str_repeat( '<span></span>', $cards + 1 ), stubli_allowed_html() ); ?></span>
 				<button type="button" class="st-stack-btn" data-st-next aria-label="<?php /* translators: %s: name */ echo esc_attr( sprintf( __( 'Next card: more about %s', 'stubli' ), $p['name'] ) ); ?>"><?php echo wp_kses( stubli_icon( 'chev', 18 ), stubli_allowed_html() ); ?></button>
 				<span class="st-sr" aria-live="polite" data-st-stack-status></span>
 			</div>

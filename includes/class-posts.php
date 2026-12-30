@@ -130,6 +130,7 @@ class Posts {
 			'link'        => Setup::bio_link(),
 			'recent'      => self::recent_photos( 3 ),
 			'prompts'     => Prompts::get(),
+			'skills'      => Skills::get(),
 			'generator'   => 'stubli/' . VERSION,
 			'moved_to'    => (string) get_option( 'stubli_moved_to', '' ),
 			'moved_from'  => (string) get_option( 'stubli_moved_from', '' ),

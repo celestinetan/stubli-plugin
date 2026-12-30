@@ -66,7 +66,7 @@ class Install {
 	 * Settings read on almost every request but not loaded with WordPress's own (0.80.0, code audit 20 Dec). Missing
 	 * ones count too: WordPress asks again for each until it knows it isn't there.
 	 */
-	const EVERY_REQUEST_OPTIONS = array( 'stubli_schema_version', 'og_schema_version', 'stubli_tables_migrated', 'stubli_flush_rules', 'stubli_letters_read_marked', 'stubli_news', 'stubli_counts', 'stubli_mode', 'stubli_accent', 'stubli_demo', 'stubli_coll_order', 'stubli_moved_to', 'stubli_moved_from', 'stubli_avatar', 'stubli_cover', 'stubli_bio_link', 'stubli_prompts', 'stubli_library', 'stubli_hand', 'stubli_pins', 'stubli_credit' );
+	const EVERY_REQUEST_OPTIONS = array( 'stubli_schema_version', 'og_schema_version', 'stubli_tables_migrated', 'stubli_flush_rules', 'stubli_letters_read_marked', 'stubli_news', 'stubli_counts', 'stubli_mode', 'stubli_accent', 'stubli_demo', 'stubli_coll_order', 'stubli_moved_to', 'stubli_moved_from', 'stubli_avatar', 'stubli_cover', 'stubli_bio_link', 'stubli_prompts', 'stubli_skills', 'stubli_library', 'stubli_hand', 'stubli_pins', 'stubli_credit' );
 
 	/**
 	 * Load the settings above in one database lookup instead of one each (0.80.0).
@@ -171,6 +171,7 @@ class Install {
 		}
 		self::migrate_tables();
 		Friends::tidy_once();
+		Skills::move_once();
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
 			wp_schedule_event( time() + MINUTE_IN_SECONDS, 'stubli_fifteen_minutes', self::CRON_HOOK );
 		}

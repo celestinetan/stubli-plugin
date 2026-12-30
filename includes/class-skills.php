@@ -1,0 +1,197 @@
+<?php
+/**
+ * "I can help with…" (0.89.0, Celestine 30 Dec): up to five things you can help people with, on a card of their own
+ * after your prompt cards. Skills were a kind of Library thing from 0.64.0 to 0.88.0; a skill is part of who you are,
+ * not something to borrow.
+ *
+ * Asking is a letter that quotes the card. The app shows Ask for help only on the card of someone who follows you
+ * back, as the Library's Ask for help did; everyone else sees the skills without it.
+ *
+ * Skills people had put in their Library stay stored as they were (nothing is deleted), but the Library no longer shows
+ * them. Those everyone could already see move to the card by themselves, once. Any others (for friends only, more than
+ * five, or a Library that was off) are offered in Edit profile, because the card is public.
+ *
+ * @package Stubli
+ */
+
+namespace Stubli;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Skills.
+ */
+class Skills {
+
+	const OPTION = 'stubli_skills';
+	const MAX    = 5;
+	const LENGTH = 40;
+
+	/** In a letter's "prompt" number: it answers the skills card. An older Stubli takes any number below 0 as no card. */
+	const CARD = -2;
+
+	/**
+	 * Hooks.
+	 */
+	public static function init() {
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
+	}
+
+	/**
+	 * What the owner can help with, in order.
+	 *
+	 * @return string[]
+	 */
+	public static function get() {
+		$s = get_option( self::OPTION, null );
+		return self::clean( null === $s ? self::from_library()['card'] : $s );
+	}
+
+	/**
+	 * A list as short plain lines: no empty ones, none twice, at most MAX. Used for our own and for other sites'.
+	 *
+	 * @param mixed $list Anything.
+	 * @return string[]
+	 */
+	public static function clean( $list ) {
+		$out = array();
+		foreach ( is_array( $list ) ? $list : array() as $s ) {
+			if ( ! is_scalar( $s ) ) {
+				continue;
+			}
+			$s   = trim( mb_substr( trim( sanitize_text_field( (string) $s ) ), 0, self::LENGTH ) );
+			$key = mb_strtolower( $s );
+			if ( '' !== $s && ! isset( $out[ $key ] ) ) {
+				$out[ $key ] = $s;
+			}
+			if ( count( $out ) >= self::MAX ) {
+				break;
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * Save the owner's list. Too many or too long is said, never cut off quietly.
+	 *
+	 * @param mixed $list Lines.
+	 * @return string[]|\WP_Error
+	 */
+	public static function save( $list ) {
+		if ( ! is_array( $list ) ) {
+			return new \WP_Error( 'stubli_bad_skills', __( 'Something about those cards didn\'t look right. Try again.', 'stubli' ), array( 'status' => 400 ) );
+		}
+		$list = array_values( array_filter( array_map( static fn( $s ) => is_scalar( $s ) ? trim( sanitize_text_field( (string) $s ) ) : '', $list ), 'strlen' ) );
+		if ( count( $list ) > self::MAX ) {
+			/* translators: %s: how many skills fit on the card */
+			return new \WP_Error( 'stubli_skills_many', sprintf( __( 'The “I can help with…” card holds up to %s lines.', 'stubli' ), self::MAX ), array( 'status' => 400 ) );
+		}
+		foreach ( $list as $s ) {
+			if ( mb_strlen( $s ) > self::LENGTH ) {
+				/* translators: 1: characters, 2: the line that is too long */
+				return new \WP_Error( 'stubli_skill_long', sprintf( __( 'Keep each thing you can help with under %1$s characters: “%2$s”', 'stubli' ), self::LENGTH, $s ), array( 'status' => 400 ) );
+			}
+		}
+		$list = self::clean( $list );
+		update_option( self::OPTION, $list, true ); // Autoloaded: every visit to your page shows the card.
+		return $list;
+	}
+
+	/**
+	 * Skills from before 0.89.0, kept in the Library: those for the card, and the rest.
+	 *
+	 * @return array { card: string[], rest: string[] }
+	 */
+	private static function from_library() {
+		$posts = get_posts(
+			array(
+				'post_type'      => Library::TYPE,
+				'post_status'    => 'private',
+				'posts_per_page' => 50,
+				'orderby'        => 'date',
+				'order'          => 'ASC',
+				'meta_key'       => '_stubli_kind', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => 'skill', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		$on   = Library::is_on();
+		$card = array();
+		$rest = array();
+		foreach ( $posts as $p ) {
+			$t = html_entity_decode( $p->post_title, ENT_QUOTES, 'UTF-8' );
+			// Only what everyone could already see goes on the public card by itself, and only if it fits whole.
+			if ( $on && count( $card ) < self::MAX && mb_strlen( $t ) <= self::LENGTH && 'friends' !== get_post_meta( $p->ID, '_stubli_audience', true ) ) {
+				$card[] = $t;
+			} else {
+				$rest[] = $t;
+			}
+		}
+		return array(
+			'card' => $card,
+			'rest' => $rest,
+		);
+	}
+
+	/**
+	 * Move Library skills to the card, once (from Install::maybe_upgrade).
+	 */
+	public static function move_once() {
+		if ( null === get_option( self::OPTION, null ) ) {
+			add_option( self::OPTION, self::clean( self::from_library()['card'] ), '', true );
+		}
+	}
+
+	/**
+	 * Skills kept from the Library that aren't on the card, to offer in Edit profile.
+	 *
+	 * @return string[]
+	 */
+	public static function kept() {
+		$all  = self::from_library();
+		$have = array_map( 'mb_strtolower', self::get() );
+		return array_values( array_unique( array_filter( array_merge( $all['card'], $all['rest'] ), static fn( $t ) => ! in_array( mb_strtolower( $t ), $have, true ) ) ) );
+	}
+
+	/**
+	 * The card as a letter quotes it.
+	 *
+	 * @param string[] $list Skills.
+	 * @return array|null { q, a }
+	 */
+	public static function quote( array $list ) {
+		return $list ? array(
+			'q' => __( 'I can help with…', 'stubli' ),
+			'a' => implode( ', ', $list ),
+		) : null;
+	}
+
+	/**
+	 * REST, owner only.
+	 */
+	public static function routes() {
+		$answer = static fn() => array(
+			'skills' => self::get(),
+			'kept'   => self::kept(),
+			'max'    => self::MAX,
+			'length' => self::LENGTH,
+		);
+		Rest::register(
+			'/skills',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => static fn() => rest_ensure_response( $answer() ),
+					'permission_callback' => array( Rest::class, 'is_owner' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => static function ( \WP_REST_Request $r ) use ( $answer ) {
+						$res = self::save( $r['skills'] );
+						return is_wp_error( $res ) ? $res : rest_ensure_response( $answer() );
+					},
+					'permission_callback' => array( Rest::class, 'is_owner' ),
+				),
+			)
+		);
+	}
+}

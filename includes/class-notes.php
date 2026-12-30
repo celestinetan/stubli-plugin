@@ -425,7 +425,7 @@ class Notes {
 		if ( Follows::origin( $to ) === Follows::origin( home_url() ) ) {
 			return new \WP_Error( 'stubli_self', __( 'That\'s your own site.', 'stubli' ), array( 'status' => 400 ) );
 		}
-		$quote = (int) $prompt >= 0 ? self::their_prompt( $to, (int) $prompt ) : null;
+		$quote = (int) $prompt >= 0 || Skills::CARD === (int) $prompt ? self::their_prompt( $to, (int) $prompt ) : null;
 		$token = strtolower( wp_generate_password( 32, false ) );
 		$id    = wp_insert_post(
 			wp_slash(
@@ -504,6 +504,9 @@ class Notes {
 	public static function their_prompt( $site, $i ) {
 		$res  = Rest::remote( $site, '/profile', array( 'timeout' => 10 ) );
 		$data = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
+		if ( Skills::CARD === (int) $i ) {
+			return is_array( $data ) ? Skills::quote( Skills::clean( $data['skills'] ?? null ) ) : null;
+		}
 		$p    = is_array( $data ) && isset( $data['prompts'][ $i ] ) && is_array( $data['prompts'][ $i ] ) ? $data['prompts'][ $i ] : null;
 		return $p ? array(
 			'q' => mb_substr( sanitize_text_field( (string) ( $p['q'] ?? '' ) ), 0, Prompts::MAX_Q ),
@@ -687,8 +690,9 @@ class Notes {
 			return $text;
 		}
 		$pidx   = isset( $data['prompt'] ) ? (int) $data['prompt'] : -1;
-		$quote  = $pidx >= 0 ? Prompts::at( $pidx ) : null;
 		$follow = Follows::find_by_site( $origin . '/' );
+		// The skills card (0.89.0) takes letters only from people you follow back; anyone else's arrives as a plain letter.
+		$quote  = $pidx >= 0 ? Prompts::at( $pidx ) : ( Skills::CARD === $pidx && $follow ? Skills::quote( Skills::get() ) : null );
 		$state  = $follow || self::is_trusted( $origin ) ? 'inbox' : 'request';
 		// Letters from people you don't follow: a cap for all of them together, however many addresses they use.
 		if ( 'request' === $state && ! self::under_limit( 'requests', self::REQUESTS_PER_DAY, DAY_IN_SECONDS ) ) {
