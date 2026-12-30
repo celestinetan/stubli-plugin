@@ -538,8 +538,9 @@ class Library {
 		$skills = Skills::get(); // On your profile's card since 0.89.0, sent along so Find something nearby still finds them.
 		if ( ! $s['on'] ) {
 			return array( 'on' => false ) + ( $skills ? array(
-				'name'   => Posts::site_name(),
-				'skills' => $skills,
+				'name'        => Posts::site_name(),
+				'skills'      => $skills,
+				'skills_area' => Skills::area(),
 			) : array() );
 		}
 		$friend = '' !== Friends::viewer();
@@ -558,6 +559,7 @@ class Library {
 			'friend'   => $friend,
 			'items'    => $items,
 			'skills'   => $skills,
+			'skills_area' => Skills::area(),
 			// What the page lists under Borrowed (0.69.0): titles and kinds only, never who lent them.
 			'borrowed' => class_exists( Borrow::class ) ? Borrow::public_borrowed() : array(),
 		);

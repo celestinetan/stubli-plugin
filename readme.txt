@@ -5,7 +5,7 @@ Tags: indieweb, webmention, photo-sharing, instagram, social-network
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.89.0
+Stable tag: 0.90.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,11 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 
 == Changelog ==
 
+= 0.90.0 =
+* The "I can help with…" card is now a yellow note, so it stands out from your other cards.
+* Add roughly where you live, like your town or postcode, and the card says "If you live near me, I'm happy to help with…" with the area below. It's optional, everyone can see it, and Stubli never looks it up. Edit profile, Cards about you.
+* "Find something nearby" shows that area beside a skill, and finds it by area too.
+
 = 0.89.0 =
 * New card for your profile: "I can help with…". List up to five things you can help people with, one on each line, in Edit profile, Cards about you. It's the last card in the deck and doesn't use up one of your three.
 * App: on a friend's card, Ask for help writes them a letter that quotes it. It shows when they follow you back.
@@ -160,12 +165,6 @@ Everything in this plugin is the readable source: the PHP, the app (assets/app/a
 = 0.83.0 =
 * App: People is now called Following, with its name next to the icon at the top right. It opens straight on the list of everyone you follow; tap a name to visit.
 * App: inviting a friend, following by address and sharing Stubli are behind the + at the top of Following. Adding someone as a friend is behind the ⋯ next to their name.
-
-= 0.82.0 =
-* App: the bar at the bottom now floats, rounded and a little see-through, so your photos show softly behind it.
-* Setup on a blog that already has posts or pages now says what changes (your home page, the comment form) and what stays (your posts, their addresses, your comments).
-* Posts without a photo, such as those from before Stubli, are listed in your Journal, with their own title.
-* With Stubli's look switched off, your blog's own comment form works again.
 
 = 0.52.3 =
 * Behind the scenes: this list now shows the newest changes only, so WordPress.org shows it whole. Every older version is in changelog.txt, in the plugin.

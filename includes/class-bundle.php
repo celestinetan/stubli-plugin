@@ -41,6 +41,7 @@ class Bundle {
 			'interests' => array_column( Setup::interests(), 'name' ),
 			'prompts'   => Prompts::get(),
 			'skills'    => Skills::get(),
+			'skills_area' => Skills::area(),
 		);
 	}
 

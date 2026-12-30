@@ -644,6 +644,7 @@ class Page {
 			'prompts'  => $prompts,
 			// What they can help with (0.89.0); empty from an older Stubli.
 			'skills'   => Skills::clean( $p['skills'] ?? null ),
+			'skills_area' => Skills::clean_area( $p['skills_area'] ?? '' ),
 			'on_break' => ! empty( $p['on_break'] ),
 			'moved_to' => esc_url_raw( (string) ( $p['moved_to'] ?? '' ), array( 'http', 'https' ) ),
 			'guestbook' => '' !== $gb && Follows::origin( $gb ) === $origin ? $gb : '',

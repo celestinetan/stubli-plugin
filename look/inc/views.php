@@ -215,9 +215,12 @@ function stubli_profile_cards() {
 	?>
 	<?php
 	$prompts = ! empty( $p['prompts'] ) && is_array( $p['prompts'] ) ? $p['prompts'] : array();
-	// "I can help with…" (plugin 0.89.0): after the prompts, a pale card with a ruled list. Asking is done in the app, by
+	// "I can help with…" (plugin 0.89.0): after the prompts, a yellow note since 0.90.0. With a rough area it speaks to
+	// neighbours. Asking is done in the app, by
 	// people the owner follows back, so the page shows no button.
 	$skills = ! empty( $p['skills'] ) && is_array( $p['skills'] ) ? $p['skills'] : array();
+	$near   = $skills ? (string) ( $p['skills_area'] ?? '' ) : '';
+	$help   = '' !== $near ? __( 'If you live near me, I’m happy to help with…', 'stubli' ) : __( 'I can help with…', 'stubli' );
 	$cards  = count( $prompts ) + ( $skills ? 1 : 0 );
 	?>
 	<div class="st-cards">
@@ -274,13 +277,16 @@ function stubli_profile_cards() {
 			</section>
 		<?php endforeach; ?>
 		<?php if ( $skills ) : ?>
-			<section class="st-card st-skills" data-st-card aria-label="<?php esc_attr_e( 'I can help with…', 'stubli' ); ?>">
-				<p class="st-skills-q"><?php esc_html_e( 'I can help with…', 'stubli' ); ?></p>
+			<section class="st-card st-skills" data-st-card aria-label="<?php echo esc_attr( $help ); ?>">
+				<p class="st-skills-q"><?php echo esc_html( $help ); ?></p>
 				<ul<?php echo count( $skills ) > 3 ? ' class="is-many"' : ''; ?>>
 					<?php foreach ( $skills as $skill ) : ?>
 						<li><?php echo esc_html( $skill ); ?></li>
 					<?php endforeach; ?>
 				</ul>
+				<?php if ( '' !== $near ) : ?>
+					<p class="st-skills-area"><?php echo wp_kses( stubli_icon( 'place', 16 ), stubli_allowed_html() ); ?><span><?php echo esc_html( $near ); ?></span></p>
+				<?php endif; ?>
 			</section>
 		<?php endif; ?>
 		</div>

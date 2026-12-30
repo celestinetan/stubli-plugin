@@ -2,6 +2,12 @@
 
 The newest changes are in readme.txt. These are the older versions, newest first.
 
+= 0.82.0 =
+* App: the bar at the bottom now floats, rounded and a little see-through, so your photos show softly behind it.
+* Setup on a blog that already has posts or pages now says what changes (your home page, the comment form) and what stays (your posts, their addresses, your comments).
+* Posts without a photo, such as those from before Stubli, are listed in your Journal, with their own title.
+* With Stubli's look switched off, your blog's own comment form works again.
+
 = 0.81.1 =
 * A post with a password stays private with Stubli's look on: only its title and the password box show until the password is given, and it's left out of your page, your journal, your feed's photos and what friends' apps see. Please update if you have such posts.
 * Setup no longer hides an existing blog from search engines. A site with its own posts or pages keeps the setting it has; a new Stubli still starts hidden.

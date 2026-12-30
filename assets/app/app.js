@@ -1183,18 +1183,19 @@
 		return send( 'GET', 'profile', null ).then( function ( p ) { me.p = p || {}; me.loading = false; }, function () { me.loading = false; me.p = me.p || {}; } );
 	}
 	function deckOf( p ) {
-		return [ { bio: true } ].concat( ( p && p.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ), skillsCard( p && p.skills ) );
+		return [ { bio: true } ].concat( ( p && p.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ), skillsCard( p ) );
 	}
-	// "I can help with…" (0.89.0): a card of its own after the prompts, pale with a ruled list, so it reads as a list to
-	// use and not as one more answer.
-	function skillsCard( s ) { return s && s.length ? [ { sk: s } ] : []; }
-	function skillsHtml( s ) { return '<p class="a-pcard-q">' + __( 'I can help with…', 'stubli' ) + '</p><ul class="a-skills' + ( s.length > 3 ? ' is-many' : '' ) + '">' + s.map( function ( x ) { return '<li>' + esc( x ) + '</li>'; } ).join( '' ) + '</ul>'; }
+	// "I can help with…" (0.89.0): a card of its own after the prompts. Since 0.90.0 a yellow note, the same on every
+	// profile, so it reads as a note on a board and not as one more answer. With a rough area it speaks to neighbours.
+	function skillsHead( area ) { return area ? __( 'If you live near me, I’m happy to help with…', 'stubli' ) : __( 'I can help with…', 'stubli' ); }
+	function skillsCard( p ) { return p && p.skills && p.skills.length ? [ { sk: p.skills, area: p.skills_area || '' } ] : []; }
+	function skillsHtml( s, area, act ) { return '<p class="a-pcard-q">' + skillsHead( area ) + '</p><ul class="a-skills' + ( s.length > 3 ? ' is-many' : '' ) + '">' + s.map( function ( x ) { return '<li>' + esc( x ) + '</li>'; } ).join( '' ) + '</ul>' + ( area || act ? '<div class="a-skills-foot">' + ( area ? '<span class="a-skills-area">' + icon( 'place', 16 ) + '<span>' + esc( area ) + '</span></span>' : '' ) + ( act || '' ) + '</div>' : '' ); }
 	function stackHtml( deck, i, bioHtml, opts ) {
 		var n = deck.length;
 		i = ( ( i % n ) + n ) % n;
 		var cards = deck.map( function ( c, k ) {
 			var pos = ( k - i + n ) % n, front = pos === 0;
-			var inner = c.bio ? bioHtml : c.sk ? skillsHtml( c.sk ) + ( opts && opts.help ? opts.help() : '' ) : '<p class="a-pcard-q">' + esc( c.q ) + '</p><p class="a-pcard-a' + ( String( c.a ).length <= 28 ? ' is-short' : String( c.a ).length <= 80 ? ' is-mid' : '' ) + '">' + esc( c.a ) + '</p>' + ( opts && opts.reply ? opts.reply( k - 1 ) : '' );
+			var inner = c.bio ? bioHtml : c.sk ? skillsHtml( c.sk, c.area, opts && opts.help ? opts.help() : '' ) : '<p class="a-pcard-q">' + esc( c.q ) + '</p><p class="a-pcard-a' + ( String( c.a ).length <= 28 ? ' is-short' : String( c.a ).length <= 80 ? ' is-mid' : '' ) + '">' + esc( c.a ) + '</p>' + ( opts && opts.reply ? opts.reply( k - 1 ) : '' );
 			return '<div class="a-pcard' + ( c.bio ? ' a-pcard-bio' : c.sk ? ' a-pcard-skills' : ' t-' + ( ( k - 1 ) % 4 ) ) + '" data-pos="' + ( pos > 2 ? 'hide' : pos ) + '"' + ( front ? '' : ' aria-hidden="true" inert' ) + '>' + inner + '</div>';
 		} ).join( '' );
 		var nav = n > 1 ? '<div class="a-stack-nav"><button type="button" class="a-stack-btn" data-stack-prev aria-label="' + esc( __( 'Previous card', 'stubli' ) ) + '">' + icon( 'back', 18 ) + '</button><span class="a-stack-dots" aria-hidden="true">' + deck.map( function ( _, k ) { return '<span' + ( k === i ? ' class="is-on"' : '' ) + '></span>'; } ).join( '' ) + '</span><button type="button" class="a-stack-btn" data-stack-next aria-label="' + esc( __( 'Next card', 'stubli' ) ) + '">' + icon( 'chev', 18 ) + '</button><span class="sr" aria-live="polite" data-stack-status></span></div>' : '';
@@ -1972,6 +1973,7 @@
 			( pre || abFetch() ).then( function ( r ) {
 				ab.cards = ( r[ 0 ].prompts || [] ).slice(); ab.choices = r[ 0 ].choices || []; ab.max = r[ 0 ].max || 3; ab.maxA = r[ 0 ].max_answer || 150;
 				ab.skD = r[ 3 ] || {}; ab.sk = ( ab.skD.skills || [] ).join( '\n' ) || null; // null: no card.
+				ab.skA = String( ab.skD.area || '' );
 				me.p = me.p || r[ 1 ]; ab.bio = String( r[ 1 ].bio || '' ); ab.d = r[ 2 ]; ab.link = String( r[ 2 ].link || '' ); ab.linkLabel = String( r[ 2 ].linkLabel || '' ); ab.name = String( r[ 2 ].name || '' ); ab.pronouns = String( r[ 2 ].pronouns || '' ); ab.loaded = true;
 				if ( location.hash === '#about' ) { renderAbout(); }
 			}, function ( e ) { ab = null; root.innerHTML = ( '<header class="a-head"><a class="a-text-btn" href="#you">' + __( 'Close', 'stubli' ) + '</a><h1>' + __( 'Edit profile', 'stubli' ) + '</h1><span></span></header><main class="a-compose" id="main"><div class="a-notice" role="alert"><p>' ) + esc( e.message ) + ( '</p><a class="a-btn quiet" href="#you">' + __( 'Back', 'stubli' ) + '</a></div></main>' ); } );
@@ -2015,7 +2017,10 @@
 			} ).join( '' ) +
 			( ab.sk === null ? '' : '<div class="a-card a-pedit"><div class="a-row"><label class="a-label" style="margin:0" for="a-pa-sk">' + __( 'I can help with…', 'stubli' ) + '</label><span><button type="button" class="a-text-btn" data-skills-off aria-label="' + esc( _f( __( 'Remove %s', 'stubli' ), __( 'I can help with…', 'stubli' ) ) ) + '">' + __( 'Remove', 'stubli' ) + '</button></span></div>' +
 				'<textarea id="a-pa-sk" class="a-field a-grow a-pedit-a" rows="3" aria-describedby="a-pa-sk-h">' + esc( ab.sk ) + '</textarea><p class="a-help" id="a-pa-sk-h">' + __( 'One on each line, up to five.', 'stubli' ) + '</p>' +
-				( skKept.length ? '<p class="a-help">' + __( 'From your Library:', 'stubli' ) + '</p><div class="a-picker">' + skKept.map( function ( x ) { return '<button type="button" class="a-chip" data-skill-add="' + esc( x ) + '">' + icon( 'plus', 16 ) + esc( x ) + '</button>'; } ).join( '' ) + '</div>' : '' ) + '</div>' ) +
+				( skKept.length ? '<p class="a-help">' + __( 'From your Library:', 'stubli' ) + '</p><div class="a-picker">' + skKept.map( function ( x ) { return '<button type="button" class="a-chip" data-skill-add="' + esc( x ) + '">' + icon( 'plus', 16 ) + esc( x ) + '</button>'; } ).join( '' ) + '</div>' : '' ) +
+				// Roughly where they live (0.90.0): typed, never looked up. The Library's area is only offered.
+				'<label class="a-label a-sk-al" for="a-pa-ar">' + __( 'Roughly where you live', 'stubli' ) + ' <span class="muted" style="font-weight:400">' + __( '(optional)', 'stubli' ) + '</span></label><input id="a-pa-ar" class="a-field" type="text" autocomplete="off" maxlength="' + ( ab.skD.area_length || 40 ) + '" aria-describedby="a-pa-ar-h" value="' + esc( ab.skA ) + '"><p class="a-help" id="a-pa-ar-h">' + __( 'Everyone can see this. Your town or postcode is enough, never your street.', 'stubli' ) + '</p>' +
+				( ab.skD.near && ! ab.skA.trim() ? '<p class="a-help">' + __( 'From your Library:', 'stubli' ) + '</p><div class="a-picker"><button type="button" class="a-chip" data-area-add>' + icon( 'plus', 16 ) + esc( ab.skD.near ) + '</button></div>' : '' ) + '</div>' ) +
 			( room || ab.sk === null ? ( ab.picking === 'new' ? '<div class="a-card a-pedit">' + picker( 'new' ) + '</div>' : '<button type="button" class="a-btn quiet wide" data-add-card>' + icon( 'plus', 18 ) + ( __( 'Add a card', 'stubli' ) + '</button>' ) ) : '' ) +
 			// Arranging and renaming collections moved here from You's tab row (0.75.0); holding a tab on You still works.
 			( '<h2 class="a-label" style="margin-top:24px">' + __( 'Collections', 'stubli' ) + '</h2><button type="button" class="a-btn quiet wide" data-ab-arrange>' + icon( 'sort', 18 ) + __( 'Arrange and rename collections', 'stubli' ) + '</button>' ) +
@@ -2061,7 +2066,9 @@
 		var pc = $( '[data-pick-cancel]' ); if ( pc ) { pc.addEventListener( 'click', function () { ab.picking = null; renderAbout(); } ); }
 		var sk = $( '#a-pa-sk' ), skOn = function ( text ) { ab.sk = text; ab.picking = null; renderAbout(); var t = $( '#a-pa-sk' ); if ( t ) { t.focus(); t.setSelectionRange( t.value.length, t.value.length ); } };
 		if ( sk ) { grow( sk ); sk.addEventListener( 'input', function () { ab.sk = sk.value; grow( sk ); } ); }
-		$$( '[data-pick-skills]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { skOn( '' ); } ); } );
+		$$( '[data-pick-skills]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { ab.skA = ab.skA || ab.skD.near || ''; skOn( '' ); } ); } );
+		var ar = $( '#a-pa-ar' ), aa = $( '[data-area-add]' ); if ( ar ) { ar.addEventListener( 'input', function () { ab.skA = ar.value; } ); }
+		if ( aa ) { aa.addEventListener( 'click', function () { ab.skA = ab.skD.near; renderAbout(); $( '#a-pa-ar' ).focus(); } ); }
 		$$( '[data-skill-add]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { skOn( skLines().concat( [ b.dataset.skillAdd ] ).join( '\n' ) ); } ); } );
 		var so = $( '[data-skills-off]' ); if ( so ) { so.addEventListener( 'click', function () { ab.sk = null; renderAbout(); } ); }
 		var add = $( '[data-add-card]' ); if ( add ) { add.addEventListener( 'click', function () { ab.picking = 'new'; renderAbout(); var f = $( '[data-pick-q]' ); if ( f ) { f.focus(); } } ); }
@@ -2073,7 +2080,7 @@
 			if ( ! ab.name.trim() ) { ab.error = __( 'Add the name people should see.', 'stubli' ); renderAbout(); $( '#a-ab-name' ).focus(); return; }
 			var cover = ab.cc && ab.ccUse ? ab.ccUse() : Promise.resolve();
 			ab.busy = true; ab.error = ''; renderAbout();
-			cover.then( function () { return send( 'POST', 'skills', { skills: skLines() } ); } ).then( function () { return Promise.all( [ send( 'POST', 'prompts', { prompts: ab.cards } ), send( 'POST', 'setup', { bio: ab.bio, name: ab.name.trim(), pronouns: ab.pronouns.trim(), link: ( ab.link || '' ).trim(), link_label: ( ab.linkLabel || '' ).trim() } ) ] ); } ).then( function ( r ) {
+			cover.then( function () { return send( 'POST', 'skills', { skills: skLines(), area: ab.skA.trim() } ); } ).then( function () { return Promise.all( [ send( 'POST', 'prompts', { prompts: ab.cards } ), send( 'POST', 'setup', { bio: ab.bio, name: ab.name.trim(), pronouns: ab.pronouns.trim(), link: ( ab.link || '' ).trim(), link_label: ( ab.linkLabel || '' ).trim() } ) ] ); } ).then( function ( r ) {
 				me.p = null; me.i = 0; ab = null; abPre = null; navExit( /^about$/, '#you' ); toast( __( 'Your page is updated.', 'stubli' ) );
 			}, function ( e ) { ab.busy = false; ab.error = e.message; renderAbout(); } );
 		} );
@@ -2332,10 +2339,10 @@
 	// The card of theirs a letter answers, as this app last saw it (0.89.0): key is a prompt's place, or s for what they
 	// can help with. Null after a reload; the letter still carries the card, their site quotes it.
 	function theirCard( w, key ) {
-		var pr = fr.d && originOf( fr.d.site_url ) === w && fr.live && fr.live.profile, sk = pr && pr.skills;
+		var pr = fr.d && originOf( fr.d.site_url ) === w && fr.live && fr.live.profile, sk = pr && pr.skills, area = pr && pr.skills_area, f;
 		if ( key !== 's' ) { return ( pr && pr.prompts && pr.prompts[ +key ] ) || null; }
-		if ( ! sk || ! sk.length ) { sk = ( ( lib.find.res || [] ).filter( function ( r ) { return originOf( r.site ) === w && r.skills; } )[ 0 ] || {} ).skills; }
-		return sk && sk.length ? { q: __( 'I can help with…', 'stubli' ), a: sk.join( ', ' ) } : null;
+		if ( ! sk || ! sk.length ) { f = ( lib.find.res || [] ).filter( function ( r ) { return originOf( r.site ) === w && r.skills; } )[ 0 ] || {}; sk = f.skills; area = f.skills_area; }
+		return sk && sk.length ? { q: skillsHead( area ), a: sk.join( ', ' ) } : null;
 	}
 	function letterCard( c, words ) { return '<div class="a-lt-card"><span>' + words + '</span><q>' + esc( c.q ) + ' ' + esc( c.a ) + '</q></div>'; }
 	// Writing a letter: a page of its own, "To <name>", with the letter being answered quoted underneath.
@@ -4434,7 +4441,7 @@
 			// Their profile on its way: the tabs' row and a grey grid hold its place, so nothing below moves when it comes.
 			var liveWait = ! fr.live && fr.liveBusy === fid && ! fr.err;
 			var bio = ( prof && prof.bio ) || ( d && d.bio ) || '', o = originOf( d && d.site_url );
-			var deck = ( prof && prof.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ).concat( skillsCard( prof && prof.skills ) );
+			var deck = ( prof && prof.prompts || [] ).map( function ( c ) { return { q: c.q, a: c.a }; } ).concat( skillsCard( prof ) );
 			var cardLink = function ( key, words ) { return prof.on_break || ! o ? '' : '<a class="a-pcard-reply" href="#letters/' + encodeURIComponent( o ) + '/write/' + key + '"><span>' + words + '</span></a>'; };
 			// One row of folder tabs, as on their page (0.86.0): collections, Journal, then Guest book, Favourites and Library,
 			// each still opening here in the app.

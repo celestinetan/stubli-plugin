@@ -203,6 +203,7 @@ class Find {
 					'items' => array(),
 				);
 				$shelf['skills'] = $skills;
+				$shelf['skills_area'] = Skills::clean_area( $data['skills_area'] ?? '' );
 			}
 			$known = $r instanceof \WpOrg\Requests\Response && in_array( (int) $r->status_code, array( 200, 404 ), true );
 			set_transient( $t['cache'], $shelf ? $shelf : 0, $known ? self::TTL : self::TTL_MISS );
@@ -266,21 +267,24 @@ class Find {
 				continue;
 			}
 			$skills = (array) ( $shelf['skills'] ?? array() );
+			$near   = (string) ( $shelf['skills_area'] ?? '' ); // The card's own area (0.90.0), else the Library's.
 			foreach ( array_merge( $shelf['items'], self::skill_items( $skills ) ) as $item ) {
 				// Something kept only under Now reading is never to borrow.
-				if ( $item['just'] || ! self::matches( $item, $words, $kind, $shelf['area'] ) ) {
+				$area = ! empty( $item['card'] ) && '' !== $near ? $near : $shelf['area'];
+				if ( $item['just'] || ! self::matches( $item, $words, $kind, $area ) ) {
 					continue;
 				}
 				$row = array(
 					'site'   => $src['site'],
 					'follow' => $src['follow'],
 					'name'   => '' !== $src['name'] ? $src['name'] : $shelf['name'],
-					'area'   => $shelf['area'],
+					'area'   => $area,
 					'via'    => $src['via'],
 					'item'   => $item,
 				);
 				if ( ! empty( $item['card'] ) ) {
 					$row['skills']  = $skills;
+					$row['skills_area'] = $near;
 					$row['can_ask'] = $src['follow'] && ! empty( $src['back'] );
 				}
 				$found[] = $row;

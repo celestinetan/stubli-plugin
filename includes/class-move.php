@@ -359,6 +359,7 @@ class Move {
 		}
 		if ( ! empty( $p['skills'] ) && is_array( $p['skills'] ) ) {
 			Skills::save( Skills::clean( $p['skills'] ) );
+			Skills::save_area( Skills::clean_area( $p['skills_area'] ?? '' ) );
 		}
 		if ( isset( $p['favourites']['items'] ) && is_array( $p['favourites']['items'] ) ) {
 			$fav = Links::save( $p['favourites']['items'], is_array( $p['favourites']['groups'] ?? null ) ? $p['favourites']['groups'] : array() );

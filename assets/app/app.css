@@ -1567,14 +1567,19 @@ button.a-people-lib { background: none; border: 0; padding: 0; font: inherit; fo
 .a-prof .a-mine-paper b { font-size: 16px; }
 .a-prof .a-mine-paper span { font-size: 14px; line-height: 1.5; }
 /* "I can help with…" (0.89.0): pale, with a ruled list, so it stands apart from the prompts. Same look in stubli.css. */
-.a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio), .a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio)[data-pos] { align-items: stretch; text-align: left; gap: 0; padding: 18px 18px 12px; color: var(--ink); background: color-mix(in srgb, var(--own, var(--accent)) 13%, var(--bg)); }
+.a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio), .a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio)[data-pos] { align-items: stretch; text-align: left; gap: 0; padding: 18px 18px 12px; color: #2b2715; background: linear-gradient(180deg, #f3e07c 0, #f8e88f 34px, #fbeea3 100%); border-radius: 3px 3px 26px 3px / 3px 3px 10px 3px; }
+.a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio)[data-pos="0"] { box-shadow: 0 1px 1px rgba(60,48,0,.12), 0 10px 16px -10px rgba(60,48,0,.42); }
 .a-prof .a-pcard.a-pcard-skills:not(.a-pcard-bio) .a-pcard-q { margin: 0 0 6px; max-width: none; font-weight: 650; opacity: 1; }
 .a-skills { list-style: none; margin: 0 0 auto; padding: 0; font-family: var(--serif); font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
-.a-skills li { padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--own, var(--accent)) 28%, transparent); }
+.a-skills li { padding: 6px 0; }
 .a-skills.is-many { font-size: 17px; }
-.a-skills.is-many li { padding: 5px 0; }
-.a-prof .a-pcard-skills .a-pcard-reply { margin-top: 6px; }
+.a-skills.is-many li { padding: 3px 0; }
+.a-skills-foot { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; }
+.a-skills-area { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 14px; line-height: 1.3; }
+.a-skills-area > span { overflow-wrap: anywhere; } .a-skills-area svg { flex: none; }
+.a-prof .a-pcard-skills .a-pcard-reply { flex: none; margin: 0 0 0 auto; }
 .a-prof .a-pcard-skills .a-pcard-reply span { background: var(--own, var(--accent)); color: var(--own-ink, var(--accent-ink)); }
+.a-sk-al { margin: 14px 0 6px; }
 .a-lt-writing > .a-lt-card { max-width: none; margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .a-prof .a-pcard, .a-prof-cover img { transition: none; } }
 

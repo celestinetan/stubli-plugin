@@ -505,7 +505,7 @@ class Notes {
 		$res  = Rest::remote( $site, '/profile', array( 'timeout' => 10 ) );
 		$data = is_wp_error( $res ) ? null : json_decode( (string) wp_remote_retrieve_body( $res ), true );
 		if ( Skills::CARD === (int) $i ) {
-			return is_array( $data ) ? Skills::quote( Skills::clean( $data['skills'] ?? null ) ) : null;
+			return is_array( $data ) ? Skills::quote( Skills::clean( $data['skills'] ?? null ), Skills::clean_area( $data['skills_area'] ?? '' ) ) : null;
 		}
 		$p    = is_array( $data ) && isset( $data['prompts'][ $i ] ) && is_array( $data['prompts'][ $i ] ) ? $data['prompts'][ $i ] : null;
 		return $p ? array(
@@ -692,7 +692,7 @@ class Notes {
 		$pidx   = isset( $data['prompt'] ) ? (int) $data['prompt'] : -1;
 		$follow = Follows::find_by_site( $origin . '/' );
 		// The skills card (0.89.0) takes letters only from people you follow back; anyone else's arrives as a plain letter.
-		$quote  = $pidx >= 0 ? Prompts::at( $pidx ) : ( Skills::CARD === $pidx && $follow ? Skills::quote( Skills::get() ) : null );
+		$quote  = $pidx >= 0 ? Prompts::at( $pidx ) : ( Skills::CARD === $pidx && $follow ? Skills::quote( Skills::get(), Skills::area() ) : null );
 		$state  = $follow || self::is_trusted( $origin ) ? 'inbox' : 'request';
 		// Letters from people you don't follow: a cap for all of them together, however many addresses they use.
 		if ( 'request' === $state && ! self::under_limit( 'requests', self::REQUESTS_PER_DAY, DAY_IN_SECONDS ) ) {

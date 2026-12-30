@@ -131,6 +131,7 @@ class Posts {
 			'recent'      => self::recent_photos( 3 ),
 			'prompts'     => Prompts::get(),
 			'skills'      => Skills::get(),
+			'skills_area' => Skills::area(),
 			'generator'   => 'stubli/' . VERSION,
 			'moved_to'    => (string) get_option( 'stubli_moved_to', '' ),
 			'moved_from'  => (string) get_option( 'stubli_moved_from', '' ),
